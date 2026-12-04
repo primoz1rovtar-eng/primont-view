@@ -38,7 +38,9 @@ jobs:
           git add alerts.json
           git commit -m "alarmi: posodobitev [skip ci]"
           git pull --rebase origin main && git push origin HEAD:main || (git rebase --abort || true; echo "alarmi: konflikt, poskusim ob naslednjem zagonu")
-      - run: mkdir -p _site && cp index.html watchlist.json tv_drawings.json _site/ && cp -r data _site/ && sed -i "s/__BUILD__/${GITHUB_SHA}/" _site/index.html && echo "${GITHUB_SHA}" > _site/version.txt
+      - run: mkdir -p _site && cp index.html watchlist.json tv_drawings.json bars_patterns.json barspattern.js _site/ && cp -r data _site/ && sed -i "s/__BUILD__/${GITHUB_SHA}/" _site/index.html && echo "${GITHUB_SHA}" > _site/version.txt
+      # barspattern.js se vklopi takoj za knjižnico klinecharts (pred glavnim skriptom), da je overlay registriran, ko se risbe naložijo
+      - run: sed -i 's#klinecharts.min.js"></script>#klinecharts.min.js"></script><script src="barspattern.js"></script>#' _site/index.html && grep -c 'barspattern.js' _site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
