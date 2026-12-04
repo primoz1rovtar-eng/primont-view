@@ -4,6 +4,10 @@ import pandas as pd
 import yfinance as yf
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+try:
+    import patches; patches.apply()
+except Exception as e:  # noqa
+    print('patches failed:', e)
 OUT = os.path.join(ROOT, "data")
 os.makedirs(OUT, exist_ok=True)
 INTERVALS = {"1d": "max", "1h": "730d", "15m": "60d"}
