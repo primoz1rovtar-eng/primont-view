@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>PriMont View</title>
+<style>
+:root{--bg:#000000;--chart:#0f0f0f;--panel:#1e1e1e;--pop:#1e1e1e;--line:#2a2a2a;--hov:#2a2a2a;--ink:#d1d4dc;--mute:#787b86;--acc:#2962ff;--up:#089981;--dn:#f23645}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.3 -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button,select,input{font:inherit;color:var(--ink);background:transparent;border:0;border-radius:4px}
+button{cursor:pointer;padding:6px 8px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+button:hover{background:var(--hov)}
+button.on{color:#2962ff}
+button:disabled{opacity:.3;cursor:default;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+input[type=text],input[type=search]{background:var(--chart);border:1px solid var(--line);padding:8px 10px;font-size:14px;-webkit-user-select:text;user-select:text}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#app{display:grid;grid-template-rows:42px 1fr 32px;grid-template-columns:48px 1fr 300px 46px;height:100dvh}
+#app.nowl{grid-template-columns:48px 1fr 0 46px}
+#top{grid-column:1/5;display:flex;align-items:center;gap:1px;padding:0 6px;background:var(--bg);border-bottom:4px solid var(--bg);overflow-x:auto;scrollbar-width:none}
+#top::-webkit-scrollbar{display:none}
+#top>*{flex:none}
+.vs{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
+#symBtn{font-weight:700;padding:6px 10px;border-radius:16px;background:var(--panel);min-width:96px;justify-content:flex-start}
+#tfFav button{padding:6px 7px;font-weight:600}
+.caret{font-size:9px;color:var(--mute)}
+#price{font-weight:700;font-variant-numeric:tabular-nums;padding:0 4px 0 6px}
+#chg{font-variant-numeric:tabular-nums;padding-right:6px}
+#hx{font-variant-numeric:tabular-nums;padding-right:6px;font-size:12px;color:var(--mute);white-space:nowrap}#hx:empty{display:none}
+@media(max-width:900px){#hx{display:none}}
+#cur{color:#d1d4dc;font-size:12px;font-weight:600;padding-right:6px}
+#curTag{position:absolute;top:6px;right:8px;z-index:5;pointer-events:none;font-size:12px;font-weight:600;color:#d1d4dc;background:#2a2e39;padding:2px 7px;border-radius:4px}
+#curTag:empty{display:none}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.grow{flex:1 1 auto!important}
+#left{display:flex;flex-direction:column;align-items:center;padding:4px 0;background:var(--bg);border-right:4px solid var(--bg);overflow-y:auto;scrollbar-width:none}
+#left::-webkit-scrollbar{display:none}
+.tg{position:relative;display:flex;width:44px;flex:none}
+.tg>button:first-child{width:36px;height:36px;padding:0;justify-content:center}
+.tg>.more{width:8px;padding:0;height:36px;justify-content:center;opacity:0;font-size:8px;color:var(--mute)}
+.tg:hover>.more{opacity:1}
+@media(pointer:coarse){.tg>.more{opacity:.7}}
+#left .hs{width:28px;height:1px;background:var(--line);margin:5px 0;flex:none}
+#chart{position:relative;overflow:hidden;background:var(--chart);border-radius:0 6px 6px 0}
+#k{position:absolute;inset:0}
+#wl{background:var(--chart);margin-left:4px;border-radius:6px 0 0 6px;display:flex;flex-direction:column;overflow:hidden}
+#app.nowl #wl{display:none}
+#rstrip{background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:4px 0;gap:2px;border-left:4px solid var(--bg)}
+#rstrip button{width:38px;height:38px;padding:0;justify-content:center}
+#rstrip button.on{background:var(--hov);color:#fff}
+.wlTop{display:flex;align-items:center;padding:8px 8px 4px 12px;gap:4px}
+.wlTop b{flex:1;font-size:14px}
+.wlh{display:grid;grid-template-columns:1fr 78px 62px;padding-left:40px!important;padding:6px 12px;color:var(--mute);font-size:12px;border-bottom:1px solid var(--line)}
+.wlList{overflow-y:auto;flex:1}
+.grp{padding:12px 12px 4px;color:var(--mute);font-size:11px;cursor:pointer}
+.grp::before{content:"⌄  "}.grp.closed::before{content:"›  "}
+.row .ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;margin-right:8px}
+.row .a{display:none}
+.row .ed{display:none}
+.wlList.edit .row .n,.wlList.edit .row .a,.wlList.edit .row .p,.wlList.edit .row .x{display:none!important}
+.wlList.edit .row .ed{display:flex;gap:4px;grid-column:3/5;grid-row:1/3;justify-self:end;align-items:center}
+.ed button{width:30px;height:28px;border-radius:6px;background:#2a2a2a;color:#d1d4dc;font-size:15px;line-height:1;padding:0}
+.ed button[data-a=rm]{color:#f23645}
+.ed button:disabled{opacity:.3}
+.row.drag{position:relative;z-index:5;background:#1e1e1e!important;box-shadow:0 4px 14px rgba(0,0,0,.6);opacity:.95;pointer-events:none}
+.row.dropB{box-shadow:inset 0 2px 0 #2962ff}
+.row.dropA{box-shadow:inset 0 -2px 0 #2962ff}
+.wlList.edit .row{touch-action:none}
+#wlList{user-select:none;-webkit-user-select:none}
+#wlEdit.on{color:#2962ff}
+@media(max-width:900px){.ed button{width:42px;height:38px;font-size:19px}}
+.row .sy{display:inline}
+.row{display:grid;grid-template-columns:28px 1fr 78px 62px;align-items:center;padding:6px 12px;cursor:pointer;border:1px solid transparent;font-variant-numeric:tabular-nums}
+.row:hover{background:var(--hov)}
+.row.sel{border-color:#5d606b;border-radius:4px;background:var(--panel)}
+.row b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .n,.row .p{text-align:right;white-space:nowrap;overflow:hidden}
+.row .x{grid-column:2/5;text-align:right;font-size:11px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.row .x .xs{color:#9598a1}
+.row small{display:block;color:var(--mute);font-size:10px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--up);margin-left:5px;vertical-align:middle}
+.wlf{padding:12px;color:var(--mute);font-size:11px;line-height:1.5}
+#bottom{grid-column:2/3;display:flex;align-items:center;gap:1px;padding:0 6px;background:var(--bg);overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+#bottom::-webkit-scrollbar{display:none}
+#bottom>*{flex:none}
+#bottom button{padding:4px 7px;font-size:12px}
+#bottomL{grid-column:1/2;background:var(--bg)}
+#bottomR{grid-column:3/5;background:var(--bg);display:flex;align-items:center;padding:0 10px;gap:8px;color:var(--mute);font-size:11px;overflow:hidden;white-space:nowrap}
+#dot{width:7px;height:7px;border-radius:50%;background:var(--mute);flex:none}
+#dot.ok{background:var(--up)}#dot.bad{background:var(--dn)}#dot.delay{background:#f7a600}
+#clock{font-variant-numeric:tabular-nums}
+.pop{position:fixed;z-index:40;background:var(--pop);border-radius:6px;padding:6px 0;box-shadow:0 2px 4px #0006,0 8px 28px #000a;display:none;min-width:200px;max-height:80vh;overflow:auto}
+.pop.open{display:block}
+.pop .it{display:flex;align-items:center;gap:10px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.pop .it:hover{background:var(--hov)}
+.pop .it.on{color:var(--acc)}
+.pop .it kbd{margin-left:auto;padding-left:16px;color:var(--mute);font-size:11px;font-family:inherit}
+.pop .hd{padding:8px 14px 4px;color:var(--mute);font-size:11px}
+.pop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.modal{position:fixed;inset:0;z-index:50;background:#0009;display:none;align-items:flex-start;justify-content:center;padding-top:8vh}
+.modal.open{display:flex}
+.dlg{background:var(--pop);border-radius:8px;width:min(560px,94vw);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 8px 40px #000c}
+.dlg header{display:flex;align-items:center;padding:14px 16px;font-size:18px;font-weight:600}
+.dlg header button{margin-left:auto;font-size:18px}
+.dlg .srch{padding:0 16px 10px}
+.dlg .srch input{width:100%}
+.dlg .body{overflow-y:auto;padding-bottom:8px}
+.dlg .li{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 16px;cursor:pointer}
+.dlg .li:hover{background:var(--hov)}
+.dlg .li small{color:var(--mute)}
+.dlg .sec{padding:10px 16px 4px;color:var(--mute);font-size:11px;text-transform:uppercase}
+.dlg .act{display:flex;gap:6px;align-items:center}
+.dlg .act input{width:120px;padding:5px 8px;font-size:12px}
+.dlg .frm{padding:6px 16px 16px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.dlg .frm input[type=color]{width:44px;height:30px;padding:0;border:0}
+#dtb{position:absolute;z-index:30;top:10px;left:50%;transform:translateX(-50%);background:var(--pop);border-radius:6px;box-shadow:0 4px 18px #000a;display:none;align-items:center;padding:3px}
+#dtb.open{display:flex}
+#dtb button{height:32px;padding:0 8px}
+#dtb .sw{width:18px;height:18px;border-radius:3px;border:1px solid #fff4}
+#toast{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);background:var(--pop);padding:8px 14px;border-radius:6px;display:none;z-index:60;box-shadow:0 4px 18px #000a}
+#optCard{position:absolute;right:70px;top:8px;z-index:20;background:rgba(19,23,34,0.92);border:1px solid #2a2a2a;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.55;max-width:360px;box-shadow:0 4px 14px #0008}
+#optCard .oh{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+#optCard .oh button{padding:2px 6px;font-size:14px}
+#optCard.min>*:not(.oh){display:none}
+#optCard .oh{cursor:pointer}
+#optCard .oh2{margin-top:6px;border-top:1px solid #2a2a2a;padding-top:5px}
+#optCard .om{color:#9598a1;font-size:11px}
+#optCard table{border-collapse:collapse;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+#optCard th{color:#9598a1;font-weight:400;text-align:left;padding:0 8px 0 0;font-size:11px}
+#optCard td{padding:0 8px 0 0;white-space:nowrap}
+#optCard tr.pexp td{color:#8a8a8a;font-size:11px;padding-bottom:3px;white-space:normal}
+#app.optmode #optBtn{background:#2962ff;color:#fff}
+@media(max-width:900px){#optCard{top:6px;right:62px;font-size:11px;max-width:calc(100% - 70px);padding:6px 8px}}
+@media(max-width:390px){#chg{display:none}#symBtn{font-size:19px!important}}
+@media(max-width:900px){#symBtn.long{font-size:17px!important;padding:6px 4px!important}}
+#tpad{position:absolute;inset:0;z-index:24;touch-action:none}
+#tpad .tpx{position:absolute;left:0;right:0;height:0;border-top:1px dashed #9598a1}
+#tpad .tpy{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed #9598a1}
+#tpad .tpd{position:absolute;width:9px;height:9px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #2962ff}
+#tpad .tpl{position:absolute;right:0;transform:translateY(-50%);background:#2962ff;color:#fff;font-size:12px;padding:3px 6px;border-radius:3px;font-variant-numeric:tabular-nums}
+#tpad .tpc{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#1e1e1e;color:#fff;border-radius:20px;padding:10px 18px;font-size:15px;box-shadow:0 2px 10px #000a}
+#hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--acc);color:#fff;padding:5px 12px;border-radius:4px;font-size:12px;display:none;z-index:25;pointer-events:none;white-space:nowrap}
+.monly{display:none!important}
+#maEye{position:absolute;right:66px;bottom:14px;z-index:20;height:30px;padding:0 9px;border-radius:15px;background:rgba(42,46,57,0.9);color:#d1d4dc;font-size:12px;font-weight:600;gap:5px;box-shadow:0 2px 8px #0008}
+#maEye svg{width:17px;height:17px}
+#maEye.off{color:#787b86}
+@media(max-width:900px){#maEye{right:118px;bottom:22px;height:34px;font-size:13px}}
+#fab{position:absolute;right:62px;bottom:14px;z-index:20;width:46px;height:46px;border-radius:50%;background:#2a2a2a;justify-content:center;box-shadow:0 4px 14px #000a}
+#mnav{background:var(--bg);border-top:1px solid var(--line);justify-content:space-around;align-items:stretch;padding-bottom:env(safe-area-inset-bottom)}
+#mnav button{flex:1;flex-direction:column;gap:2px;font-size:11px;color:var(--mute);border-radius:0;justify-content:center}
+#mnav button.on{color:#fff}
+.pop.sheet{left:0!important;right:0!important;top:auto!important;bottom:0!important;border-radius:14px 14px 0 0;max-height:72vh;padding:8px 0 calc(12px + env(safe-area-inset-bottom));min-width:0}
+.pop.sheet::before{content:"";display:block;width:38px;height:4px;border-radius:2px;background:#434651;margin:2px auto 8px}
+.pop.sheet .it{padding:13px 18px;font-size:15px}
+.tgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:2px 10px 6px}
+.tgrid .it{flex-direction:column;gap:6px;padding:10px 4px!important;font-size:11px!important;text-align:center;white-space:normal;border-radius:8px}
+.tgrid .it.on{background:#2962ff22}
+@media(max-width:900px){
+  .monly{display:flex!important}
+  #app,#app.nowl{grid-template-rows:65px minmax(0,1fr) 58px!important;grid-template-columns:minmax(0,1fr)!important}
+  #top{grid-column:1/-1;border-bottom:1px solid var(--line);gap:0}
+  #top #resetBtn{display:none!important}
+  #top .vs,#tfFav,#tfMore,#redoBtn,#setBtn,#alertBtn,#fsBtn,#snap,#wlBtnM,#indBtn span,#optBtn{display:none!important}
+  #symBtn{min-width:0;padding:8px 12px;background:transparent;font-size:21.5px}
+  #top button{padding:6px 7px}
+  #top svg.i{width:26px;height:26px}
+  #top #undoBtn{display:none!important}
+  #symBtn{padding:6px 8px!important}
+  #mTfQ{gap:0;align-items:center;order:1}
+  #mTfQ button{font-size:17px;font-weight:600;color:#9a9a9a;padding:6px 7px!important;border-radius:6px}
+  #mTfQ button.on{color:#fff;background:#2a2a2a}
+  #mTf{font-size:15px;color:#9a9a9a;order:2;padding:6px 5px!important}
+  #symBtn{order:0}
+  #price{order:3}#cur{order:3}#chg{order:4}
+  #top .grow{order:5}
+  #mMore{order:6;padding:4px 6px!important}
+  #ctBtn,#indBtn{display:none!important}
+  #mMore{font-size:27px!important}
+  #symBtn svg{display:none}
+  #price{font-size:17px}#cur{font-size:14px;padding-right:4px}#chg{font-size:14.5px;padding-right:2px}#curTag{font-size:14px}
+  #left,#bottom,#bottomL,#bottomR,#rstrip{display:none!important}
+  #chart{grid-column:1/-1;grid-row:2;border-radius:0}
+  #mnav{grid-column:1/-1;grid-row:3}
+  #wl{position:fixed!important;top:65px!important;bottom:58px!important;left:0;right:0;width:auto!important;z-index:35;border-radius:0!important;margin:0!important;box-shadow:none!important}
+  #dtb{top:auto;bottom:70px}
+  /* --- watchlist kot TradingView mobilna aplikacija --- */
+  #app{--bg:#000}
+  body,#top,#mnav{background:#000}
+  #wl{background:#000!important;font-family:Roboto,-apple-system,"Segoe UI",system-ui,sans-serif}
+  #wl .wlTop{padding:6px 10px 6px 8px;gap:6px;border-bottom:1px solid #1e1e1e;height:58px}
+  #wl .wlTop>b,#wl .wlTop>#wlSearch{display:none}
+  #wlPills{flex:1;overflow-x:auto;gap:8px;scrollbar-width:none;align-items:center}
+  #wlPills::-webkit-scrollbar{display:none}
+  #wlPills button{flex:none;font-size:19px;font-weight:500;color:#8a8a8a;padding:7px 14px;border-radius:12px;background:transparent}
+  #wlPills button.on{background:#2e2e2e;color:#f0f0f0}
+  #wl .wlh{display:none}
+  #wl .grp{padding:18px 18px 8px;font-size:13px;letter-spacing:.03em;color:#8a8a8a;font-weight:500}
+  #wl .row{display:grid;grid-template-columns:50px minmax(0,1fr) auto auto;grid-template-rows:auto auto;column-gap:0;row-gap:3px;align-items:center;
+    min-height:74px;padding:10px 17px;margin:0;border:0;border-radius:0;position:relative;font-family:inherit}
+  #wl .row::after{content:"";position:absolute;left:68px;right:0;bottom:0;height:1px;background:#262626}
+  #wl .row.sel{background:#121212;border:0}
+  #wl .row:hover{background:#0d0d0d}
+  #wl .row .ic{grid-row:1/3;grid-column:1;width:38px;height:38px;font-size:18px;margin:0}
+  #wl .row b{display:contents}
+  #wl .row .sy{grid-row:1;grid-column:2;font-size:20px;font-weight:700;color:#dcdcdc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #wl .row small{grid-row:2;grid-column:2;font-size:18px;font-weight:400;color:#808080;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px}
+  #wl .row .n{grid-row:1;grid-column:3/5;font-size:20px;font-weight:600;color:#dcdcdc;text-align:right}
+  #wl .row .a{display:inline;grid-row:2;grid-column:3;justify-self:end;font-size:18px;margin-right:12px;white-space:nowrap}
+  #wl .row .p{grid-row:2;grid-column:4;white-space:nowrap;justify-self:end;font-size:18px;text-align:right}
+  #wl .row .x{grid-row:3;grid-column:2/5;font-size:15px;margin-top:1px}
+  #wl .row{grid-template-rows:auto auto auto}
+  #wl .row .live{width:7px;height:7px;margin-left:6px}
+  #wl .wlf{font-size:12px;color:#666;padding:16px 18px 24px}
+  #mnav{height:58px}
+  #mnav button{font-size:13.5px;font-weight:500;color:#9a9a9a;gap:4px}
+  #mnav button .i{width:26px;height:26px;stroke-width:1.7}
+  #mnav button.on{color:#f0f0f0}
+  #mnav button:hover,#mnav button:active{background:none}
+  #app.wlopen #top{display:none!important}
+  #app.wlopen #wl{top:0!important}
+  #drbBtn{display:none!important}
+
+  #hint{top:8px;white-space:normal;max-width:90%;text-align:center}
+
+  #app,#app.nowl{grid-template-columns:42px 1fr 0 0}
+  #rstrip{display:none}
+  #wl{position:fixed;top:42px;right:0;bottom:32px;width:min(340px,92vw);z-index:35;box-shadow:-8px 0 24px #000a;border-radius:0;margin:0}
+  #app:not(.wlopen) #wl{display:none}
+  #app.wlopen #wl{display:flex}
+  .tg{width:40px}.tg>button:first-child{width:34px;height:34px}
+  #bottomR{display:none}#bottom{grid-column:2/5}
+  .hidem{display:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <button id="symBtn" title="Iskanje simbola"><svg class="i" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span id="symName">—</span></button>
+    <div id="mTfQ" class="monly"></div><span id="price">—</span><span id="cur"></span><span id="chg"></span><span id="hx"></span>
+    <div class="vs"></div>
+    <div id="tfFav" style="display:flex"></div>
+    <button id="tfMore" title="Interval" data-popbtn="1"><span class="caret">▼</span></button>
+    <div class="vs"></div>
+    <button id="ctBtn" title="Vrsta grafa" data-popbtn="1"></button>
+    <div class="vs"></div>
+    <button id="indBtn" title="Indikatorji ( / )"><svg class="i" viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 8-9"/><path d="M15 6h5v5"/></svg><span class="hidem">Indikatorji</span></button>
+    <div class="vs"></div>
+    <button id="undoBtn" title="Razveljavi (Ctrl+Z)"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-4"/></svg></button>
+    <button id="redoBtn" title="Uveljavi (Ctrl+Y)"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h4"/></svg></button>
+    <div class="grow"></div>
+    <button id="resetBtn" title="Ponastavi pogled grafa (Alt+R)"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v5h5"/></svg></button>
+    <button id="alertBtn" title="Alarmi (Telegram)"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></svg></button>
+    <button id="drbBtn" title="Deribit pozicije (ključ samo za branje)" style="font-weight:700;font-size:15px">₿</button>
+    <button id="setBtn" title="Nastavitve"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+    <button id="fsBtn" title="Celozaslonski način"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button id="snap" title="Posnetek grafa (PNG)"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button id="mTf" class="monly" data-popbtn="1" title="Vsi intervali">▾</button>
+    <button id="mMore" class="monly" data-popbtn="1" title="Več" style="font-size:20px;padding:4px 10px">⋯</button>
+    <button id="wlBtnM" title="Watchlist" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><path d="M8 9h8M8 12h8M8 15h5"/></svg></button>
+  </div>
+  <div id="left"></div>
+  <div id="chart"><div id="k"></div><div id="curTag"></div><button id="maEye" title="Skrij/pokaži moving average"></button><button id="fab" class="monly" data-popbtn="1" title="Risanje"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 6l3 3"/></svg></button><div id="dtb"></div><div id="hint"></div></div>
+  <div id="wl">
+    <div class="wlTop"><button id="wlMenu" class="monly" title="Skupine" style="padding:6px"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="wlPills" class="monly"></div><b>Watchlist</b><button id="wlSearch" title="Poišči / dodaj simbol"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="wlEdit" title="Uredi watchlist (odstrani / premakni)"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></button></div>
+    <div class="wlh"><span>Simbol</span><span style="text-align:right">Zadnja</span><span style="text-align:right">Spr. %</span></div>
+    <div class="wlList" id="wlList"></div>
+  </div>
+  <div id="rstrip">
+    <button id="wlBtn" class="on" title="Watchlist"><svg class="i" viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><path d="M8 9h8M8 12h8M8 15h5"/></svg></button>
+  </div>
+  <div id="bottomL"></div>
+  <div id="bottom">
+    <div id="ranges" style="display:flex"></div>
+    <div class="vs"></div>
+    <span id="dot"></span>&nbsp;<span id="st" style="color:var(--mute);font-size:11px">Nalagam…</span>
+    <div class="grow"></div>
+    <button id="clockBtn" title="Časovni pas" data-popbtn="1"><span id="clock"></span></button>
+    <div class="vs"></div>
+    <button id="pctBtn" title="Odstotna lestvica">%</button>
+    <button id="logBtn" title="Logaritemska lestvica">log</button>
+    <button id="autoBtn" class="on" title="Samodejno prilagodi">auto</button>
+  </div>
+  <div id="bottomR"><span id="info"></span></div>
+  <nav id="mnav" class="monly">
+    <button data-tab="wl"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Watchlist</span></button>
+    <button data-tab="chart" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M8 4v16M16 6v12"/><rect x="6" y="8" width="4" height="8"/><rect x="14" y="9" width="4" height="6"/></svg><span>Graf</span></button>
+    <button data-tab="search"><svg class="i" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span>Iskanje</span></button>
+    <button data-tab="menu" data-popbtn="1"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>Meni</span></button>
+  </nav>
+</div>
+<div class="pop" id="pop"></div>
+<div class="modal" id="modal"><div class="dlg" id="dlg"></div></div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/klinecharts@10.1.0/dist/umd/klinecharts.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem('lc_'+k); return v==null?d:JSON.parse(v) }catch(e){ return d } },
+  set(k, v){ try{ localStorage.setItem('lc_'+k, JSON.stringify(v)) }catch(e){} }
+};
+const toast = t => { const el=$('#toast'); el.textContent=t; el.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display='none',2200) };
+const fmt = (v, pp) => v==null||isNaN(v) ? '—' : Number(v).toLocaleString('en-US',{minimumFractionDigits:pp,maximumFractionDigits:pp});
+const ppFor = v => v==null ? 2 : Math.abs(v) < 5 ? 4 : Math.abs(v) < 50 ? 3 : 2;
+const agoTxt = ms => { const m=Math.round((Date.now()-ms)/6e4); return m<1?'pravkar':m<60?m+' min nazaj':m<1440?Math.round(m/60)+' h nazaj':Math.round(m/1440)+' dni nazaj' };
+const hexA = (h, a) => { const n=parseInt(h.slice(1),16); return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+(a/100)+')' };
+const p2 = n => String(n).padStart(2,'0');
+const dmyU = (ts, time) => { const d=new Date(ts); return p2(d.getUTCDate())+'/'+p2(d.getUTCMonth()+1)+'/'+String(d.getUTCFullYear()).slice(2) }; // expiryji (UTC)
+const dmyL = ts => { const d=new Date(ts), o=new Intl.DateTimeFormat('en-GB',{timeZone:LS.get('tz','Europe/Ljubljana'),day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}); return o.format(d).replace(',','') };
+const SV = p => '<svg class="i" viewBox="0 0 24 24">'+p+'</svg>';
+
+/* ---------- intervali ---------- */
+const TFS = [
+  {k:'1m',l:'1 minuta',res:'1',ms:6e4,p:{type:'minute',span:1},dv:'60'},
+  {k:'3m',l:'3 minute',res:'3',ms:18e4,p:{type:'minute',span:3}},
+  {k:'5m',l:'5 minut',res:'5',ms:3e5,p:{type:'minute',span:5}},
+  {k:'15m',l:'15 minut',res:'15',ms:9e5,p:{type:'minute',span:15},y:'15m'},
+  {k:'30m',l:'30 minut',res:'30',ms:18e5,p:{type:'minute',span:30}},
+  {k:'1h',l:'1 ura',res:'60',ms:36e5,p:{type:'hour',span:1},dv:'3600',y:'1h'},
+  {k:'2h',l:'2 uri',res:'120',ms:72e5,p:{type:'hour',span:2}},
+  {k:'4h',l:'4 ure',res:'60',ms:144e5,p:{type:'hour',span:4},agg:'4h',y:'1h'},
+  {k:'12h',l:'12 ur',res:'720',ms:432e5,p:{type:'hour',span:12},dv:'43200'},
+  {k:'D',l:'1 dan',res:'1D',ms:864e5,p:{type:'day',span:1},dv:'1D',y:'1d'},
+  {k:'W',l:'1 teden',res:'1D',ms:6048e5,p:{type:'week',span:1},dv:'1D',agg:'W',y:'1d'},
+  {k:'M',l:'1 mesec',res:'1D',ms:2592e6,p:{type:'month',span:1},dv:'1D',agg:'M',y:'1d'}
+];
+const FAV = ['15m','1h','4h','D','W','M'];
+const tfOf = k => TFS.find(t=>t.k===k) || TFS.find(t=>t.k==={'1D':'D','1W':'W'}[k]);
+const allowedTf = (s, t) => s.src==='yahoo' ? (s.daily ? t.y==='1d' : !!t.y) : s.dvol ? !!t.dv : s.src==='bitstamp' ? !!BS_STEP0[t.k] : true;
+const BS_STEP0 = {'1m':1,'3m':1,'5m':1,'15m':1,'30m':1,'1h':1,'2h':1,'4h':1,'12h':1,'D':1,'W':1,'M':1};
+
+/* ---------- simboli ---------- */
+let WL = [], META = {symbols:{}}, SYM = {};
+function addSym(it, group){
+  const s = {id:it.id, name:it.name||it.id, src:it.src||'yahoo', group:group||''};
+  if (s.src==='deribit'){ s.inst=it.inst; if (it.inst.startsWith('DVOL:')) s.dvol=it.inst.slice(5); s.pp = s.dvol?2:/^ETH/.test(it.inst)?2:/-[CP]$/.test(it.inst)?4:1 }
+  if (s.src==='bitstamp'){ s.pair=it.pair||'btcusd'; s.pp=it.pp!=null?it.pp:0 }
+  if (s.src==='ljse'){ s.src='yahoo'; s.daily=true; s.ljse=true }
+  SYM[s.id]=s; return s;
+}
+const symOf = id => SYM[id] || addSym({id, src:'deribit', inst:id}, 'Deribit');
+
+let inds0 = LS.get('inds2', null);
+if (!inds0) inds0 = (LS.get('inds',['VOL'])||[]).map(n=>({name:n}));
+if (!LS.get('indsV3',false)){ inds0 = [{name:'LMA'},{name:'LVOL'},{name:'RSIMFI'}, ...inds0.filter(o=>!['VOL','LMA','LVOL','RSIMFI','MA','EMA'].includes(o.name))]; LS.set('inds2',inds0); LS.set('indsV3',true) }
+// enkrat samodejno vklopi Std Dev kanal (potem ga lahko odstraniš in ostane odstranjen)
+if (!LS.get('indsSTD',false)){ if (!inds0.some(o=>o.name==='STDCH')) inds0.push({name:'STDCH'}); LS.set('inds2',inds0); LS.set('indsSTD',true) }
+let state = {
+  sym: LS.get('sym2','BTCUSD'),
+  tf: (tfOf(LS.get('tf','D'))||tfOf('D')).k, // zadnji izbrani interval (gumbi All/5Y ga ne shranijo)
+  tz: LS.get('tz','Europe/Ljubljana'),
+  inds: inds0,
+  color: LS.get('color','#2962ff'),
+  magnet: LS.get('magnet2','off'),
+  stay: LS.get('stay',false),
+  ct: LS.get('ct','candle_solid'),
+  cursor: LS.get('cursor','cross'),
+  axis: (()=>{ if (!LS.get('linFix1',false)){ LS.set('linFix1',true); LS.set('axis2','normal') } return LS.get('axis2','normal') })(), // privzeto linearno
+  closed: LS.get('closedGroups',[]),
+  upC: LS.get('upC','#089981'), dnC: LS.get('dnC','#f23645'), grid: LS.get('grid',true)
+};
+
+/* ---------- Deribit WebSocket ---------- */
+const WS_URL = 'wss://www.deribit.com/ws/api/v2';
+let ws, wsReady, rid = 1, pending = {}, subs = new Map(), chartChs = new Set(), wlChs = new Set(), retry = 0, wsOk = false;
+// ko se WS ne poveže, vprašaj Deribit REST zakaj (npr. {"error":{"message":"system_maintenance","code":11051}} med vzdrževanjem)
+let drbMaint=false, drbChk=0;
+function drbCheck(){ const now=Date.now(); if (now-drbChk<20000) return; drbChk=now;
+  fetch('https://www.deribit.com/api/v2/public/test',{cache:'no-store'}).then(r=>r.json()).then(j=>{ drbMaint = !!(j && j.error && j.error.message==='system_maintenance'); updateStatus() }).catch(()=>{}) }
+function setStatus(t, cls){ $('#st').textContent=t; $('#dot').className=cls||'' }
+function connect(){
+  wsReady = new Promise(res => {
+    ws = new WebSocket(WS_URL);
+    ws.onopen = () => { retry=0; wsOk=true; drbMaint=false; rpc('public/set_heartbeat',{interval:30}).catch(()=>{});
+      if (subs.size) ws.send(JSON.stringify({jsonrpc:'2.0',id:rid++,method:'public/subscribe',params:{channels:[...subs.keys()]}}));
+      res(); updateStatus() };
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (m.id && pending[m.id]) { const p=pending[m.id]; delete pending[m.id]; m.error ? p.rej(m.error) : p.res(m.result); return }
+      if (m.method==='heartbeat' && m.params && m.params.type==='test_request') { rpc('public/test',{}).catch(()=>{}); return }
+      if (m.method==='subscription') { const cb=subs.get(m.params.channel); if (cb) cb(m.params.data) }
+    };
+    ws.onclose = () => { wsOk=false; drbCheck(); updateStatus();
+      Object.values(pending).forEach(p=>p.rej({message:'Deribit povezava prekinjena'})); pending={};
+      setTimeout(connect, Math.min(1000*2**retry++, 15000)) };
+    ws.onerror = () => {};
+  });
+}
+async function rpc(method, params){
+  await wsReady;
+  return new Promise((res, rej) => { const id=rid++; pending[id]={res,rej}; ws.send(JSON.stringify({jsonrpc:'2.0',id,method,params}));
+    setTimeout(()=>{ if(pending[id]){ delete pending[id]; rej({message:'timeout'}) } }, 15000) });
+}
+function subscribe(ch, cb, forChart){ subs.set(ch, cb); if (forChart) chartChs.add(ch); if (ws && ws.readyState===1) rpc('public/subscribe',{channels:[ch]}).catch(()=>{}) }
+function unsubscribeChart(){ const chs=[...chartChs].filter(c=>!wlChs.has(c)); chartChs.forEach(c=>{ if(!wlChs.has(c)) subs.delete(c) }); chartChs.clear();
+  if (chs.length && ws && ws.readyState===1) rpc('public/unsubscribe',{channels:chs}).catch(()=>{}) }
+
+/* ---------- podatki ---------- */
+const weekStart = ts => { const d=new Date(ts); const day=(d.getUTCDay()+6)%7; return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-day*864e5 };
+const monthStart = ts => { const d=new Date(ts); return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1) };
+const keyFns = {W:weekStart, M:monthStart, '4h': ts => Math.floor(ts/144e5)*144e5};
+function bucket(bars, keyFn){
+  const out=[]; let w=null;
+  for (const d of bars){ const k=keyFn(d.timestamp);
+    if (!w || w.timestamp!==k){ w={timestamp:k,open:d.open,high:d.high,low:d.low,close:d.close,volume:d.volume||0}; out.push(w) }
+    else { w.high=Math.max(w.high,d.high); w.low=Math.min(w.low,d.low); w.close=d.close; w.volume+=d.volume||0 } }
+  return out;
+}
+function heikin(bars){
+  const out=[]; let po, pc;
+  for (const b of bars){ const c=(b.open+b.high+b.low+b.close)/4; const o = po==null ? (b.open+b.close)/2 : (po+pc)/2;
+    out.push({...b, open:o, close:c, high:Math.max(b.high,o,c), low:Math.min(b.low,o,c)}); po=o; pc=c }
+  return out;
+}
+let rawBars = [];
+async function fetchDeribit(s, tf, end){
+  const span = tf.agg==='W'||tf.agg==='M' ? 864e5 : tf.agg==='4h' ? 36e5 : tf.ms;
+  const pages = tf.agg==='M' ? 3 : 1;
+  let out = [], e = end;
+  for (let i=0;i<pages;i++){
+    const start = e - span*1000; let part;
+    if (s.dvol){
+      const r = await rpc('public/get_volatility_index_data',{currency:s.dvol,start_timestamp:start,end_timestamp:e,resolution:tf.dv});
+      part = (r.data||[]).map(d=>({timestamp:d[0],open:d[1],high:d[2],low:d[3],close:d[4],volume:0})).sort((a,b)=>a.timestamp-b.timestamp);
+    } else {
+      const r = await rpc('public/get_tradingview_chart_data',{instrument_name:s.inst,start_timestamp:start,end_timestamp:e,resolution:tf.res});
+      part = (!r || r.status==='no_data' || !r.ticks) ? [] : r.ticks.map((t,i)=>({timestamp:t,open:r.open[i],high:r.high[i],low:r.low[i],close:r.close[i],volume:r.volume[i]}));
+    }
+    if (!part.length) break;
+    out = part.concat(out.filter(b=>b.timestamp>part[part.length-1].timestamp)); e = part[0].timestamp-1;
+  }
+  return out;
+}
+
+/* ---------- Bitstamp (BTC zgodovina od 2011, kot BITSTAMP:BTCUSD v TW) ---------- */
+const BS_STEP = {'1m':60,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':7200,'4h':14400,'12h':43200,'D':86400,'W':86400,'M':86400};
+async function fetchBitstamp(s, tf, end){
+  const step = BS_STEP[tf.k], pages = tf.agg==='M' ? 6 : tf.agg==='W' ? 3 : 1; let out=[], e=Math.floor(end/1000);
+  for (let i=0;i<pages;i++){
+    const r = await fetch('https://www.bitstamp.net/api/v2/ohlc/'+s.pair+'/?step='+step+'&limit=1000&end='+e); if (!r.ok) throw {message:'Bitstamp '+r.status};
+    const j = await r.json(); const part=((j.data&&j.data.ohlc)||[]).map(o=>({timestamp:+o.timestamp*1000,open:+o.open,high:+o.high,low:+o.low,close:+o.close,volume:+o.volume}));
+    if (!part.length) break; out = part.concat(out.filter(b=>b.timestamp>part[part.length-1].timestamp)); e = Math.floor(part[0].timestamp/1000)-1;
+    if (part.length<1000) break;
+  }
+  return out;
+}
+let bsWs=null, bsCb={};
+function bsSub(pair, cb, key){ bsCb[key]=cb;
+  if (bsWs && bsWs.readyState<2){ if (bsWs.readyState===1) bsWs.send(JSON.stringify({event:'bts:subscribe',data:{channel:'live_trades_'+pair}})); return }
+  bsWs = new WebSocket('wss://ws.bitstamp.net');
+  bsWs.onopen = () => bsWs.send(JSON.stringify({event:'bts:subscribe',data:{channel:'live_trades_'+pair}}));
+  bsWs.onmessage = e => { const m=JSON.parse(e.data); if (m.event==='trade' && m.data){ const t={price:+m.data.price, amount:+m.data.amount, ts:+m.data.timestamp*1000}; Object.values(bsCb).forEach(f=>f&&f(t)) } else if (m.event==='bts:request_reconnect'){ try{ bsWs.close() }catch(x){} } };
+  bsWs.onclose = () => { bsWs=null; setTimeout(()=>{ const ks=Object.keys(bsCb).filter(k=>bsCb[k]); if (ks.length) bsSub(pair, bsCb[ks[0]], ks[0]) }, 3000) };
+}
+const yCache = {};
+async function fetchYahoo(s, tf){
+  const url = 'data/'+s.id.replace(/[^A-Za-z0-9._-]/g,'_')+'_'+tf.y+'.json?v='+META.updated;
+  if (!yCache[url]){ const r = await fetch(url); if (!r.ok) throw {message:'ni datoteke za '+s.id}; yCache[url] = await r.json() }
+  const d = yCache[url];
+  return d.t.map((t,i)=>({timestamp:t,open:d.o[i],high:d.h[i],low:d.l[i],close:d.c[i],volume:d.v[i]}));
+}
+let curRaw = [];
+let pendingRange = null, tfTemp = false;
+
+const loader = {
+  getBars: async ({type, timestamp, callback}) => {
+    const s = symOf(state.sym), tf = tfOf(state.tf);
+    const noMore = s.src==='yahoo' || tf.agg==='M';
+    if (type==='backward' || (type==='forward' && noMore)) { callback([], {forward:false, backward:false}); return }
+    try {
+      if (s.src==='yahoo' && !(META.symbols[s.id]||{}).ok) { updateStatus(); callback([], false); return }
+      let base;
+      if (s.src==='yahoo') base = await fetchYahoo(s, tf);
+      else if (s.src==='bitstamp') base = await fetchBitstamp(s, tf, type==='forward' && timestamp ? timestamp-1 : Date.now());
+      else base = await fetchDeribit(s, tf, type==='forward' && timestamp ? timestamp-1 : Date.now());
+      let bars = base;
+      if (tf.agg && !(s.src==='bitstamp' && tf.agg==='4h')){ const kf=keyFns[tf.agg]; bars = bucket(base, kf);
+        if (type==='init'){ const lk = bars.length ? bars[bars.length-1].timestamp : 0; curRaw = base.filter(b=>kf(b.timestamp)===lk) }
+        if (type==='forward' && timestamp) bars = bars.filter(b=>b.timestamp<timestamp);
+        if (tf.agg==='W' && !noMore && bars.length>1) bars = bars.slice(1) }
+      rawBars = type==='init' ? bars.slice() : bars.concat(rawBars);
+      const out = state.ct==='heikin' ? heikin(rawBars).slice(0, bars.length) : bars;
+      if (type==='init'){ if (!bars.length) setStatus('Ni podatkov za '+s.id,'bad'); else { headerPrice(); updateStatus() } }
+      callback(out, {forward: !noMore && bars.length>0, backward:false});
+      if (type==='init') setTimeout(()=>{ if (isUsSym(s) && (tf.k==='15m' || tf.k==='1h') && bars.some(b=>sessOf(b.timestamp))){ chart.removeIndicator({name:'EXTSES', paneId:'candle_pane'}); chart.createIndicator({name:'EXTSES', paneId:'candle_pane'}, true) }
+        restoreDrawings(); extDraw(); applyRange(); drawAlerts(); if (state.sym===OPT_SYM) optOn() }, 0);
+    } catch(e){ setStatus('Napaka: '+(e.message||e)+' ('+s.id+')','bad'); callback([], false) }
+  },
+  subscribeBar: ({callback}) => {
+    unsubscribeChart();
+    const s = symOf(state.sym), tf = tfOf(state.tf);
+    if (s.src==='bitstamp'){
+      bsSub(s.pair, t => { if (symOf(state.sym)!==s) return; const unit = tf.agg && tf.agg!=='4h' ? null : tf.ms; const kf = tf.agg && tf.agg!=='4h' ? keyFns[tf.agg] : (x=>Math.floor(x/unit)*unit);
+        const k=kf(t.ts), last=rawBars[rawBars.length-1]; if (!last || k<last.timestamp) return;
+        let bar = k===last.timestamp ? {...last, high:Math.max(last.high,t.price), low:Math.min(last.low,t.price), close:t.price, volume:(last.volume||0)+t.amount} : {timestamp:k, open:t.price, high:t.price, low:t.price, close:t.price, volume:t.amount};
+        if (k===last.timestamp) rawBars[rawBars.length-1]=bar; else rawBars.push(bar);
+        if (state.ct==='heikin'){ const n=rawBars.length, w=rawBars.slice(Math.max(0,n-80)); bar = heikin(w)[w.length-1] }
+        callback(bar) }, 'chart');
+      return;
+    }
+    if (s.src!=='deribit') return;
+    const push = bar => {
+      if (tf.agg){ const kf=keyFns[tf.agg]; const i=curRaw.findIndex(x=>x.timestamp===bar.timestamp); if (i>=0) curRaw[i]=bar; else curRaw.push(bar);
+        curRaw = curRaw.filter(x=>kf(x.timestamp)===kf(bar.timestamp)); bar = bucket(curRaw, kf)[0] }
+      const last = rawBars[rawBars.length-1];
+      if (last && bar.timestamp < last.timestamp) return;
+      if (last && bar.timestamp===last.timestamp) rawBars[rawBars.length-1]=bar; else rawBars.push(bar);
+      if (state.ct==='heikin'){ const n=rawBars.length, w=rawBars.slice(Math.max(0,n-80)); bar = heikin(w)[w.length-1] }
+      callback(bar);
+    };
+    if (s.dvol){
+      subscribe('deribit_volatility_index.'+s.dvol.toLowerCase()+'_usd', d => {
+        onDvol(s, d); if (symOf(state.sym)!==s) return;
+        const v=d.volatility, unit = tf.agg ? 864e5 : tf.ms, k=Math.floor(d.timestamp/unit)*unit;
+        const src = tf.agg ? curRaw : rawBars, last = src[src.length-1];
+        const bar = last && last.timestamp===k ? {...last, high:Math.max(last.high,v), low:Math.min(last.low,v), close:v} : {timestamp:k, open:v, high:v, low:v, close:v, volume:0};
+        push(bar);
+      }, true);
+      return;
+    }
+    subscribe('chart.trades.'+s.inst+'.'+tf.res, d => {
+      push({timestamp:d.tick,open:d.open,high:d.high,low:d.low,close:d.close,volume:d.volume});
+      if (!wlChs.has('ticker.'+s.inst+'.100ms')) { live[s.id] = {...(live[s.id]||{}), last: d.close}; headerPrice() }
+    }, true);
+  },
+  unsubscribeBar: () => { unsubscribeChart(); bsCb.chart=null }
+};
+
+/* ---------- lastne risbe ---------- */
+const colOf = o => (o.styles && o.styles.line && o.styles.line.color) || '#2962ff';
+const lbl = c => ({style:'fill', color:'#fff', size:12, backgroundColor:c, borderRadius:3, paddingLeft:6, paddingRight:6, paddingTop:4, paddingBottom:4, borderSize:0});
+const durTxt = ms => { ms=Math.abs(ms); const d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4); return ((d?d+'d ':'')+(h?h+'h ':'')+(!d&&m?m+'m':'')).trim() || '0m' };
+const pfmt = (chart, v) => { const p=(chart.getSymbol()||{}).pricePrecision; return fmt(v, p==null?2:p) };
+const reg = o => klinecharts.registerOverlay(o);
+reg({ name:'rect', totalStep:3, needDefaultPointFigure:true, needDefaultXAxisFigure:true, needDefaultYAxisFigure:true,
+  createPointFigures:({overlay, coordinates}) => { if (coordinates.length<2) return []; const [a,b]=coordinates, c=colOf(overlay);
+    const fill=(overlay.extendData&&overlay.extendData.fill)||c+'26', bw=(overlay.styles&&overlay.styles.line&&overlay.styles.line.size)||1;
+    return [{type:'rect', attrs:{x:Math.min(a.x,b.x), y:Math.min(a.y,b.y), width:Math.abs(b.x-a.x), height:Math.abs(b.y-a.y)}, styles:{style:'stroke_fill', color:fill, borderColor:c, borderSize:bw}}] } });
+reg({ name:'circle', totalStep:3, needDefaultPointFigure:true,
+  createPointFigures:({overlay, coordinates}) => { if (coordinates.length<2) return []; const [a,b]=coordinates, c=colOf(overlay);
+    return [{type:'circle', attrs:{x:a.x, y:a.y, r:Math.hypot(b.x-a.x,b.y-a.y)}, styles:{style:'stroke_fill', color:c+'26', borderColor:c, borderSize:1}}] } });
+reg({ name:'triangle', totalStep:4, needDefaultPointFigure:true,
+  createPointFigures:({overlay, coordinates}) => { const c=colOf(overlay); if (coordinates.length<2) return [];
+    if (coordinates.length===2) return [{type:'line', attrs:{coordinates}, styles:{color:c}}];
+    return [{type:'polygon', attrs:{coordinates}, styles:{style:'stroke_fill', color:c+'26', borderColor:c, borderSize:1}}] } });
+reg({ name:'textBox', totalStep:2, needDefaultPointFigure:true,
+  createPointFigures:({overlay, coordinates}) => { const c=colOf(overlay);
+    return [{type:'text', attrs:{x:coordinates[0].x, y:coordinates[0].y, text:String(overlay.extendData||'Besedilo'), align:'left', baseline:'middle'}, styles:{...lbl(c), size:14}}] } });
+function measureFigs(chart, overlay, coordinates, mode){
+  if (coordinates.length<2) return [];
+  const [a,b]=coordinates, [pa,pb]=overlay.points; if (!pa||!pb) return [];
+  const up = pb.value>=pa.value, c = mode==='date' ? colOf(overlay) : (up?'#2962ff':'#f23645');
+  const x1=Math.min(a.x,b.x), x2=Math.max(a.x,b.x), y1=Math.min(a.y,b.y), y2=Math.max(a.y,b.y);
+  const figs=[{type:'rect', attrs:{x:x1, y:y1, width:x2-x1, height:y2-y1}, styles:{style:'fill', color:c+'22'}, ignoreEvent:true}];
+  const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, lines=[];
+  if (mode!=='date') lines.push({coordinates:[{x:mx,y:a.y},{x:mx,y:b.y}]});
+  if (mode!=='price') lines.push({coordinates:[{x:a.x,y:my},{x:b.x,y:my}]});
+  figs.push({type:'line', attrs:lines, styles:{color:c, size:1}});
+  const dv=pb.value-pa.value, pct=pa.value?dv/pa.value*100:0, bars=(pb.dataIndex??0)-(pa.dataIndex??0), dt=(pb.timestamp||0)-(pa.timestamp||0);
+  const parts=[];
+  if (mode!=='date') parts.push(pfmt(chart,dv)+' ('+(pct>=0?'+':'')+pct.toFixed(2)+'%)');
+  if (mode!=='price') parts.push(bars+' sveč, '+durTxt(dt));
+  const top = up||mode==='date';
+  figs.push({type:'text', attrs:{x:mx, y: top ? y1-6 : y2+6, text:parts.join('  ·  '), align:'center', baseline: top?'bottom':'top'}, styles:lbl(c), ignoreEvent:true});
+  return figs;
+}
+reg({ name:'priceRange', totalStep:3, needDefaultPointFigure:true, createPointFigures:({chart,overlay,coordinates})=>measureFigs(chart,overlay,coordinates,'price') });
+reg({ name:'dateRange', totalStep:3, needDefaultPointFigure:true, createPointFigures:({chart,overlay,coordinates})=>measureFigs(chart,overlay,coordinates,'date') });
+reg({ name:'datePriceRange', totalStep:3, needDefaultPointFigure:true, createPointFigures:({chart,overlay,coordinates})=>measureFigs(chart,overlay,coordinates,'both') });
+function positionFigs(chart, overlay, coordinates, isLong){
+  if (coordinates.length<2) return [];
+  const pts=overlay.points, e=coordinates[0], t=coordinates[1];
+  if (!pts[0]||!pts[1]) return [];
+  const st = coordinates[2] || {x:t.x, y:e.y-(t.y-e.y)};
+  const x1=Math.min(e.x,t.x), w=Math.max(Math.abs(t.x-e.x),30);
+  const pe=pts[0].value, pt=pts[1].value, ps = pts[2] ? pts[2].value : pe-(pt-pe);
+  const figs=[
+    {type:'rect', attrs:{x:x1, y:Math.min(e.y,t.y), width:w, height:Math.abs(t.y-e.y)}, styles:{style:'fill', color:'rgba(8,153,129,.25)'}},
+    {type:'rect', attrs:{x:x1, y:Math.min(e.y,st.y), width:w, height:Math.abs(st.y-e.y)}, styles:{style:'fill', color:'rgba(242,54,69,.25)'}},
+    {type:'line', attrs:{coordinates:[{x:x1,y:e.y},{x:x1+w,y:e.y}]}, styles:{color:'#787b86', size:1}}
+  ];
+  const tp=(pt-pe)/pe*100, sp=(ps-pe)/pe*100, rr = Math.abs(ps-pe) ? Math.abs(pt-pe)/Math.abs(ps-pe) : 0, cx=x1+w/2;
+  figs.push({type:'text', attrs:{x:cx, y:t.y, text:'Cilj: '+pfmt(chart,pt)+' ('+(tp>=0?'+':'')+tp.toFixed(2)+'%)', align:'center', baseline: t.y<e.y?'bottom':'top'}, styles:lbl('#089981'), ignoreEvent:true});
+  figs.push({type:'text', attrs:{x:cx, y:st.y, text:'Stop: '+pfmt(chart,ps)+' ('+(sp>=0?'+':'')+sp.toFixed(2)+'%)', align:'center', baseline: st.y<e.y?'bottom':'top'}, styles:lbl('#f23645'), ignoreEvent:true});
+  figs.push({type:'text', attrs:{x:cx, y:e.y, text:(isLong?'Long ':'Short ')+pfmt(chart,pe)+'  ·  R:R '+rr.toFixed(2), align:'center', baseline:'middle'}, styles:lbl('#434651'), ignoreEvent:true});
+  return figs;
+}
+reg({ name:'longPosition', totalStep:4, needDefaultPointFigure:true, needDefaultYAxisFigure:true, createPointFigures:({chart,overlay,coordinates})=>positionFigs(chart,overlay,coordinates,true) });
+reg({ name:'shortPosition', totalStep:4, needDefaultPointFigure:true, needDefaultYAxisFigure:true, createPointFigures:({chart,overlay,coordinates})=>positionFigs(chart,overlay,coordinates,false) });
+
+/* ---------- moji indikatorji (kot v TradingView) ---------- */
+const bigN = v => v==null||isNaN(v) ? '—' : Math.abs(v)>=1e9 ? (v/1e9).toFixed(2)+'B' : Math.abs(v)>=1e6 ? (v/1e6).toFixed(2)+'M' : Math.abs(v)>=1e3 ? (v/1e3).toFixed(2)+'K' : (+v).toFixed(2);
+function smaArr(vals, n){ const out=[]; let s=0, c=0; for (let i=0;i<vals.length;i++){ const v=vals[i]; s+=v; c++; if (i>=n){ s-=vals[i-n]; c-- } out.push(i>=n-1 ? s/n : null) } return out }
+function emaArr(vals, n){ const out=[], k=2/(n+1); let e=null, s=0; for (let i=0;i<vals.length;i++){ if (i<n-1){ s+=vals[i]; out.push(null) } else if (i===n-1){ s+=vals[i]; e=s/n; out.push(e) } else { e=vals[i]*k+e*(1-k); out.push(e) } } return out }
+function stdArr(vals, n, ma){ return vals.map((v,i)=>{ if (i<n-1) return null; let s=0; for (let j=i-n+1;j<=i;j++) s+=(vals[j]-ma[i])**2; return Math.sqrt(s/n) }) }
+const EYE_OPEN='M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 1 0 0-5.6z', EYE_OFF='M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12zM4 4l16 16';
+const eyeFeat = on => ({id:'eye', position:'middle', type:'path', content:{path: on?EYE_OPEN:EYE_OFF, style:'stroke', lineWidth:1.6}, size:15, color:'#9598a1', activeColor:'#ffffff', backgroundColor:'rgba(0,0,0,0)', activeBackgroundColor:'#2a2a2a', borderRadius:3, paddingLeft:3, paddingRight:3, paddingTop:2, paddingBottom:2, marginLeft:6, marginRight:2, marginTop:0, marginBottom:0});
+const legend = (name, params, items, feats) => ({name, calcParamsText:params, features:feats||[], legends: items.map(([t,v,c])=>({title:t?{text:t+' ',color:'#787b86'}:'', value:{text:v,color:c}}))});
+const tipIdx = (chart, crosshair, len) => crosshair && crosshair.dataIndex!=null ? Math.min(crosshair.dataIndex, len-1) : len-1;
+// 1) Volumen kot v TW: stolpci v spodnjem delu cenovnega okna (24 % prosojnost) + SMA 20 (bela, 1 px)
+klinecharts.registerIndicator({
+  name:'LVOL', shortName:'Vol', calcParams:[20], figures:[],
+  calc: (list, ind) => { const v=list.map(k=>k.volume||0), ma=smaArr(v, ind.calcParams[0]||20); return list.map((k,i)=>({vol:v[i], ma:ma[i], up:k.close>=k.open})) },
+  draw: ({ctx, chart, indicator, bounding, xAxis}) => {
+    const r=indicator.result; if (!r || !r.length) return true;
+    const vr=chart.getVisibleRange(), bs=chart.getBarSpace(), from=Math.max(0,vr.from), to=Math.min(r.length, vr.to);
+    let mx=0; for (let i=from;i<to;i++) mx=Math.max(mx, r[i].vol||0, r[i].ma||0); if (!mx) return true;
+    const H=bounding.height*0.22, base=bounding.height, w=Math.max(1, bs.gapBar);
+    for (let i=from;i<to;i++){ const d=r[i]; const x=xAxis.convertToPixel(i), h=d.vol/mx*H;
+      ctx.fillStyle = d.up ? 'rgba(8,153,129,0.24)' : 'rgba(242,54,69,0.24)'; ctx.fillRect(x-w/2, base-h, w, h) }
+    ctx.strokeStyle='#ffffff'; ctx.lineWidth=1; ctx.setLineDash([]); ctx.beginPath(); let st=false;
+    for (let i=from;i<to;i++){ const m=r[i].ma; if (m==null) continue; const x=xAxis.convertToPixel(i), y=base-m/mx*H; st ? ctx.lineTo(x,y) : ctx.moveTo(x,y); st=true }
+    ctx.stroke(); return true;
+  },
+  createTooltipDataSource: ({chart, indicator, crosshair}) => { const r=indicator.result||[]; const d=r[tipIdx(chart,crosshair,r.length)]||{};
+    return legend('Vol', ' '+indicator.calcParams[0], [['',bigN(d.vol), d.up?'#089981':'#f23645'],['',bigN(d.ma),'#ffffff']], [eyeFeat(indicator.visible!==false)]) }
+});
+// 1b) Podaljšane seje (kot TV): pre-market (4:00–9:30 NY) oranžno, post-market (16:00–20:00 NY) modro ozadje; samo US delnice/ETF na 15m in 1h
+// zadnja pre/post cena ostane vidna, dokler ne začne novo redno trgovanje (robot jo pošlje samo, ko je zadnja sveča izven 9:30–16:00) – tudi čez vikend/praznik, kot TV
+const EXT_MAX = 5*864e5;
+const NYF = new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'numeric',hourCycle:'h23'});
+const nyMin = ts => { const p=NYF.formatToParts(new Date(ts)); return (+p.find(x=>x.type==='hour').value)*60 + (+p.find(x=>x.type==='minute').value) };
+const sessOf = ts => { const m=nyMin(ts); return m<570 ? 'pre' : m>=960 ? 'post' : '' };
+const isUsSym = s => s.src==='yahoo' && !s.ljse && /^[A-Z]{1,5}(-[A-Z])?$/.test((META.symbols[s.id]||{}).yahoo||'');
+klinecharts.registerIndicator({
+  name:'EXTSES', shortName:'', series:'price', precision:0, calcParams:[], figures:[],
+  calc: list => list.map(k=>({s:sessOf(k.timestamp)})),
+  draw: ({ctx, chart, indicator, bounding, xAxis}) => {
+    const r=indicator.result; if (!r || !r.length) return true;
+    const vr=chart.getVisibleRange(), bs=chart.getBarSpace(), from=Math.max(0,vr.from-1), to=Math.min(r.length, vr.to+1), half=bs.bar/2+bs.gapBar/2;
+    // zaporedne sveče iste seje = en pravokotnik (brez prog zaradi prekrivanja)
+    for (let i=from;i<to;){ const t=r[i].s; let j=i; while (j+1<to && r[j+1].s===t) j++;
+      if (t){ const x1=Math.round(xAxis.convertToPixel(i)-half), x2=Math.round(xAxis.convertToPixel(j)+half);
+        ctx.fillStyle = t==='pre' ? 'rgba(255,152,0,0.08)' : 'rgba(41,98,255,0.10)'; ctx.fillRect(x1, 0, x2-x1, bounding.height) }
+      i=j+1 }
+    return true;
+  },
+  createTooltipDataSource: () => ({name:'', calcParamsText:'', values:[], features:[], icons:[]})
+});
+// 2) MA-ji iz "mikul's combo indicator": EMA 10/50/200/21, SMA 7/200, Bollinger 20/2
+const LMA_LINES = [
+  ['ema10','EMA 10','#e91e63',1],['ema50','EMA 50','#ffeb3b',3],['ema200','EMA 200','#ffffff',4],['ema21','EMA 21','#00bcd4',2],
+  ['sma7','SMA 7','#ff9800',1],['sma200','SMA 200','#ffeb3b',1],['bbu','BB zg.','#9598a1',1],['bbm','BB sred.','#d1d4dc',2],['bbl','BB sp.','#9598a1',1]
+];
+klinecharts.registerIndicator({
+  name:'LMA', shortName:'MA (combo)', series:'price', precision:2, calcParams:[], shouldOhlc:false,
+  // črte rišemo sami (figures prazen), da lestvica sledi samo svečam (kot TV 'samo cenovni graf'):
+  // spodnji Bollinger na mesečnem pade proti 0 in je prej na log lestvici stisnil sveče na vrh
+  figures: [],
+  draw: ({ctx, chart, indicator, xAxis, yAxis}) => {
+    const r=indicator.result; if (!r || !r.length) return true;
+    const vr=chart.getVisibleRange(), from=Math.max(0,vr.from-1), to=Math.min(r.length, vr.to+1), log=state.axis==='log';
+    ctx.save(); ctx.lineJoin='round'; ctx.setLineDash([]);
+    for (const [key,,color,size] of LMA_LINES){ ctx.beginPath(); ctx.strokeStyle=color; ctx.lineWidth=size; let st=false;
+      for (let i=from;i<to;i++){ const v=r[i]&&r[i][key]; if (v==null || (log && v<=0)){ st=false; continue }
+        const x=xAxis.convertToPixel(i), y=yAxis.convertToPixel(v); st ? ctx.lineTo(x,y) : ctx.moveTo(x,y); st=true }
+      ctx.stroke() }
+    ctx.restore(); return true;
+  },
+  calc: list => { const c=list.map(k=>k.close);
+    const e10=emaArr(c,10), e50=emaArr(c,50), e200=emaArr(c,200), e21=emaArr(c,21), s7=smaArr(c,7), s200=smaArr(c,200), bm=smaArr(c,20), sd=stdArr(c,20,bm);
+    return list.map((k,i)=>({ema10:e10[i], ema50:e50[i], ema200:e200[i], ema21:e21[i], sma7:s7[i], sma200:s200[i], bbm:bm[i], bbu:bm[i]==null?null:bm[i]+2*sd[i], bbl:bm[i]==null||bm[i]-2*sd[i]<=0?null:bm[i]-2*sd[i]})) },
+  createTooltipDataSource: ({chart, indicator, crosshair}) => { const r=indicator.result||[]; const d=r[tipIdx(chart,crosshair,r.length)]||{}; const p=(chart.getSymbol()||{}).pricePrecision??2;
+    return legend('MA', '', indicator.visible===false ? [] : LMA_LINES.map(([k,t,c])=>[t, d[k]==null?'—':fmt(d[k],p), c]), [eyeFeat(indicator.visible!==false)]) }
+});
+// 3) RSI + MFI (14, 20, 80) kot Cryptoda skripta
+function rsiArr(c, n){ const out=[null]; let ag=0, al=0;
+  for (let i=1;i<c.length;i++){ const ch=c[i]-c[i-1], g=Math.max(ch,0), l=Math.max(-ch,0);
+    if (i<=n){ ag+=g; al+=l; if (i===n){ ag/=n; al/=n; out.push(al===0?100:100-100/(1+ag/al)) } else out.push(null) }
+    else { ag=(ag*(n-1)+g)/n; al=(al*(n-1)+l)/n; out.push(al===0?100:100-100/(1+ag/al)) } } return out }
+function mfiArr(list, n){ const tp=list.map(k=>(k.high+k.low+k.close)/3), out=[];
+  for (let i=0;i<list.length;i++){ if (i<n){ out.push(null); continue } let p=0, m=0;
+    for (let j=i-n+1;j<=i;j++){ const f=tp[j]*(list[j].volume||0); if (tp[j]>tp[j-1]) p+=f; else if (tp[j]<tp[j-1]) m+=f }
+    out.push(p+m===0 ? null : m===0 ? 100 : 100-100/(1+p/m)) } return out }
+klinecharts.registerIndicator({
+  name:'RSIMFI', shortName:'RSI + MFI', calcParams:[14,20,80], precision:2, minValue:0, maxValue:100,
+  figures:[{key:'rsi', title:'RSI: ', type:'line', styles:()=>({color:'#4caf50', size:1})},{key:'mfi', title:'MFI: ', type:'line', styles:()=>({color:'#ffffff', size:1})}],
+  calc: (list, ind) => { const [n]=ind.calcParams; const r=rsiArr(list.map(k=>k.close), n), m=mfiArr(list, n); return list.map((k,i)=>({rsi:r[i], mfi:m[i]})) },
+  draw: ({ctx, chart, indicator, bounding, xAxis, yAxis}) => {
+    const r=indicator.result||[], [, lo, hi]=indicator.calcParams; const vr=chart.getVisibleRange(), bs=chart.getBarSpace();
+    const Y=v=>yAxis.convertToPixel(v), W=bounding.width, from=Math.max(0,vr.from), to=Math.min(r.length,vr.to), w=Math.max(1,bs.bar);
+    ctx.fillStyle='rgba(120,123,134,0.12)'; ctx.fillRect(0, Y(hi), W, Y(lo)-Y(hi));
+    for (let i=from;i<to;i++){ const m=r[i]&&r[i].mfi; if (m==null) continue; const x=xAxis.convertToPixel(i);
+      if (m>hi){ ctx.fillStyle='rgba(242,54,69,0.35)'; ctx.fillRect(x-w/2,0,w,bounding.height) } else if (m<lo){ ctx.fillStyle='rgba(76,175,80,0.35)'; ctx.fillRect(x-w/2,0,w,bounding.height) } }
+    for (let i=from;i<to;i++){ const v=r[i]&&r[i].rsi; if (v==null) continue; const x=xAxis.convertToPixel(i);
+      if (v>70){ ctx.fillStyle='rgba(242,54,69,0.45)'; ctx.fillRect(x-w/2, Y(v), w, Y(70)-Y(v)) } else if (v<30){ ctx.fillStyle='rgba(41,98,255,0.45)'; ctx.fillRect(x-w/2, Y(30), w, Y(v)-Y(30)) } }
+    ctx.setLineDash([4,4]); ctx.lineWidth=1; ctx.strokeStyle='rgba(149,152,161,0.7)';
+    [70,30].forEach(v=>{ ctx.beginPath(); ctx.moveTo(0,Y(v)); ctx.lineTo(W,Y(v)); ctx.stroke() }); ctx.setLineDash([1,3]); ctx.beginPath(); ctx.moveTo(0,Y(50)); ctx.lineTo(W,Y(50)); ctx.stroke();
+    return false;
+  },
+  createTooltipDataSource: ({chart, indicator, crosshair}) => { const r=indicator.result||[]; const d=r[tipIdx(chart,crosshair,r.length)]||{};
+    return legend('RSI + MFI', ' '+indicator.calcParams.join(' '), [['RSI',d.rsi==null?'—':d.rsi.toFixed(2),'#4caf50'],['MFI',d.mfi==null?'—':d.mfi.toFixed(2),'#ffffff']], [eyeFeat(indicator.visible!==false)]) }
+});
+// 4) Kanal standardne deviacije (iz TW "Std Dev Channel"), popravljen po backtestu:
+//    - regresija na LOG ceni (param 2 = 1), ker linearni kanal pri compounderjih skoraj nikoli ne da signala ob padcu
+//    - okno v LETIH (param 1), da je enako na D/W/M
+//    - črte = kanal zadnjega okna (kot TV); TRIKOTNIKI in z v legendi = brez repaintinga (izračun samo iz takrat znanih podatkov)
+let STDCH_FIT = null;
+function stdchFit(P, s, e){ const n=e-s+1; if (n<20) return null;
+  const Sy=P.y[e+1]-P.y[s], Syy=P.yy[e+1]-P.yy[s], Sxy=(P.iy[e+1]-P.iy[s])-s*Sy, Sx=n*(n-1)/2, Sxx=(n-1)*n*(2*n-1)/6;
+  const b=(n*Sxy-Sx*Sy)/(n*Sxx-Sx*Sx), a=(Sy-b*Sx)/n, ss=Math.max(0, (Syy-Sy*Sy/n) - b*b*(Sxx-Sx*Sx/n));
+  return {a, b, n, sd:Math.sqrt(ss/(n-1))} }
+// trend v %/leto in koliko % pod trendom je -k·σ (merilo nihajnosti; nadomesti TV pogoj '−3/−4 pod ničlo')
+function stdchStats(f, lg, spanMs, k){ const bpy=(f.n-1)/(spanMs/(365.25*864e5)); if (!(bpy>0)) return {};
+  if (lg) return {tr:(Math.exp(f.b*bpy)-1)*100, w:(Math.exp(-k*f.sd)-1)*100};
+  const end=f.a+f.b*(f.n-1); return end>0 ? {tr:f.b*bpy/end*100, w:-k*f.sd/end*100} : {tr:-100, w:-100} }
+klinecharts.registerIndicator({
+  name:'STDCH', shortName:'Std Dev kanal', series:'price', precision:2, calcParams:[10,1,1,2], shouldOhlc:false, figures:[],
+  calc: (list, ind) => { const [yrs=10, lg=1, , m2=2]=ind.calcParams, n=list.length, out=list.map(()=>({z:null})); STDCH_FIT=null;
+    if (n<20) return out;
+    const y=list.map(k=> lg ? Math.log(Math.max(k.close,1e-12)) : k.close), P={y:[0],yy:[0],iy:[0]};
+    for (let i=0;i<n;i++){ P.y.push(P.y[i]+y[i]); P.yy.push(P.yy[i]+y[i]*y[i]); P.iy.push(P.iy[i]+i*y[i]) }
+    const span=yrs*365.25*864e5, t0=list[0].timestamp; let s=0;
+    for (let e=0;e<n;e++){ while (list[e].timestamp-list[s].timestamp > span) s++;
+      if (list[e].timestamp-t0 < span*0.98) continue;            // signal šele, ko je na voljo polno okno
+      const f=stdchFit(P,s,e); if (f && f.sd>0) out[e]={z:(y[e]-(f.a+f.b*(f.n-1)))/f.sd, ...stdchStats(f, lg, list[e].timestamp-list[s].timestamp, m2)} }
+    const f=stdchFit(P,s,n-1); if (f && f.sd>0) STDCH_FIT={...f, ...stdchStats(f, lg, list[n-1].timestamp-list[s].timestamp, m2), s, lg:!!lg, yrs:(list[n-1].timestamp-list[s].timestamp)/(365.25*864e5), full:list[n-1].timestamp-t0>=span*0.98};
+    return out },
+  draw: ({ctx, chart, indicator, bounding, xAxis, yAxis}) => {
+    const F=STDCH_FIT, r=indicator.result||[]; if (!F || indicator.visible===false) return true;
+    const [, , m1=1, m2=2]=indicator.calcParams, n=chart.getDataList().length, vr=chart.getVisibleRange(), bs=chart.getBarSpace().bar||1, log=state.axis==='log';
+    const X=i=>xAxis.convertToPixel(i), Y=v=>yAxis.convertToPixel(v), val=(i,k)=>{ const v=F.a+F.b*(i-F.s)+k*F.sd; return F.lg?Math.exp(v):v };
+    const right=n-1+Math.max(0, Math.ceil((bounding.width-X(n-1))/bs)+1);   // podaljšano desno kot v TV
+    const from=Math.max(F.s, Math.floor(vr.from)-1), to=Math.min(right, Math.ceil(vr.to)+1);
+    ctx.save();
+    if (to>from){ const step=Math.max(1, Math.floor((to-from)/500)), idx=[]; for (let i=from;i<to;i+=step) idx.push(i); idx.push(to);
+      const pts=k=>idx.map(i=>{ const v=val(i,k); return [X(i), (log&&v<=0)?bounding.height:Y(v)] });
+      const band=(k1,k2,col)=>{ const a=pts(k1), b=pts(k2).reverse(); ctx.beginPath(); a.concat(b).forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.closePath(); ctx.fillStyle=col; ctx.fill() };
+      band(m2,m1,'rgba(76,175,80,0.05)'); band(m1,0,'rgba(41,98,255,0.08)'); band(0,-m1,'rgba(255,152,0,0.08)'); band(-m1,-m2,'rgba(76,175,80,0.05)');
+      ctx.setLineDash([5,4]); ctx.lineWidth=1;
+      for (const [k,c] of [[m2,'#4caf50'],[m1,'#2962ff'],[0,'#ff9800'],[-m1,'#ff9800'],[-m2,'#4caf50']]){ ctx.strokeStyle=c; ctx.beginPath(); pts(k).forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y)); ctx.stroke() }
+      ctx.setLineDash([]) }
+    // signali brez repaintinga: prvi bar, ko realni z pade pod -m2 (zeleno) / zraste nad +m2 (rdeče)
+    const list=chart.getDataList(), sz=Math.max(4, Math.min(7, bs*0.6));
+    for (let i=Math.max(1,Math.floor(vr.from)); i<Math.min(r.length, Math.ceil(vr.to)); i++){ const z=r[i]&&r[i].z, zp=r[i-1]&&r[i-1].z; if (z==null||zp==null) continue;
+      const x=X(i), ok=r[i].tr>0; if (z<=-m2 && zp>-m2){ const yy=Y(list[i].low)+6; ctx.fillStyle=ok?'#4caf50':'#5d606b'; ctx.beginPath(); ctx.moveTo(x,yy); ctx.lineTo(x-sz,yy+sz*1.6); ctx.lineTo(x+sz,yy+sz*1.6); ctx.closePath(); ctx.fill() }
+      else if (z>=m2 && zp<m2){ const yy=Y(list[i].high)-6; ctx.fillStyle=ok?'#f23645':'#5d606b'; ctx.beginPath(); ctx.moveTo(x,yy); ctx.lineTo(x-sz,yy-sz*1.6); ctx.lineTo(x+sz,yy-sz*1.6); ctx.closePath(); ctx.fill() } }
+    ctx.restore(); return true },
+  createTooltipDataSource: ({chart, indicator, crosshair}) => { const r=indicator.result||[], i=tipIdx(chart,crosshair,r.length), d=r[i]||{}, F=STDCH_FIT, cp=indicator.calcParams, [, , m1=1, m2=2]=cp;
+    const p=(chart.getSymbol()||{}).pricePrecision??2, zc=d.z==null?'#787b86':d.z<=-m2?'#4caf50':d.z<=-m1?'#81c784':d.z>=m2?'#f23645':d.z>=m1?'#ef9a9a':'#d1d4dc';
+    const v=k=>{ if (!F || i<F.s) return '—'; const x=F.a+F.b*(i-F.s)+k*F.sd; return fmt(F.lg?Math.exp(x):x, p) };
+    const items = indicator.visible===false ? [] : [['z', d.z==null?'—':(d.z>0?'+':'')+d.z.toFixed(2)+'σ', zc], ['−'+m2+'σ', v(-m2), '#4caf50'], ['−'+m1+'σ', v(-m1), '#ff9800'], ['reg', v(0), '#ff9800'], ['+'+m1+'σ', v(m1), '#2962ff'], ['+'+m2+'σ', v(m2), '#4caf50']];
+    const tr=d.tr!=null?d.tr:F&&F.tr, w=d.w!=null?d.w:F&&F.w;
+    if (indicator.visible!==false && tr!=null){ items.push(['trend', (tr>0?'+':'')+tr.toFixed(1)+' %/leto'+(tr<=0?' · izločeno':''), tr<=0?'#f23645':tr<10?'#ffeb3b':'#4caf50']);
+      items.push(['−'+m2+'σ =', w.toFixed(0)+' % pod trendom', w<-60?'#f23645':w<-40?'#ffeb3b':'#d1d4dc']) }
+    if (F && !F.full) items.push(['', 'samo '+F.yrs.toFixed(1)+' let podatkov · izločeno', '#f23645']);
+    return legend('Std Dev kanal', ' '+cp[0]+'L '+(cp[1]?'log':'lin')+' '+m1+'/'+m2, items, [eyeFeat(indicator.visible!==false)]) }
+});
+
+/* ---------- graf ---------- */
+// med zoomom s koleščkom cenovna os ostane fiksna (kot ročno raztegnjena os v TV) do 'auto' / Ponastavi / menjave simbola ali intervala
+const yAxes = () => { try { return chart.getDrawPaneById('candle_pane').getYAxisComponents() } catch(e){ return [] } };
+function yAuto(on){ yAxes().forEach(a=>a.setAutoCalcTickFlag(on)); if (on) try{ chart.layout({measureWidth:true, update:true, buildYAxisTick:true}) }catch(e){} }
+const chart = klinecharts.init('k', {styles:'dark', timezone: state.tz, locale:'en-US'});
+// datumi povsod v obliki dan/mesec/leto (os, križec, legenda)
+const dmyTpl = t => t.replace('YYYY-MM-DD','DD/MM/YYYY').replace('MM-DD','DD/MM').replace('YYYY-MM','MM/YYYY');
+chart.setFormatter({formatDate: p => klinecharts.utils.formatDate(p.dateTimeFormat, p.timestamp, dmyTpl(p.template))});
+window.__lc = () => ({chart, state});
+// mehkejši zoom s kolescem/touchpadom (privzeti je bil prehiter, posebej na touchpadu in v Firefoxu)
+$('#k').addEventListener('wheel', e => {
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  e.preventDefault(); e.stopPropagation();
+  let dy = e.deltaY * (e.deltaMode===1 ? 32 : e.deltaMode===2 ? 800 : 1);
+  const f = Math.max(0.88, Math.min(1.14, Math.exp(-dy*0.0008)));
+  // kot TradingView: zadnja sveča ostane na mestu (desno), graf se stisne/raztegne vodoravno z leve
+  const r = $('#k').getBoundingClientRect(), sz = chart.getSize('candle_pane','main'), w = (sz&&sz.width)||r.width, n = chart.getDataList().length;
+  let x = w; if (n){ const px = chart.convertToPixel([{dataIndex:n-1}], {paneId:'candle_pane'}); const lx = (Array.isArray(px)?px[0]:px).x; if (lx!=null && lx>=0 && lx<=w) x = lx }
+  yAuto(false);
+  chart.zoomAtCoordinate(f, {x, y:e.clientY-r.top});
+}, {capture:true, passive:false});
+const isMob = () => matchMedia('(max-width:900px)').matches;
+function applyStyles(){
+  const gc = state.grid ? '#1c1c1c' : 'rgba(0,0,0,0)', u=state.upC, d=state.dnC;
+  const area = state.ct==='area' || state.ct==='line', lines = state.cursor==='cross';
+  chart.setStyles({
+    grid:{horizontal:{color:gc},vertical:{color:gc}},
+    candle:{type: area?'area':(state.ct==='heikin'?'candle_solid':state.ct),
+      bar:{upColor:u,downColor:d,noChangeColor:'#787b86',upBorderColor:u,downBorderColor:d,upWickColor:u,downWickColor:d},
+      area:{lineColor:'#2962ff',lineSize:2,backgroundColor: state.ct==='line' ? [{offset:0,color:'rgba(0,0,0,0)'},{offset:1,color:'rgba(0,0,0,0)'}] : [{offset:0,color:'rgba(41,98,255,0.01)'},{offset:1,color:'rgba(41,98,255,0.25)'}]},
+      priceMark:{last:{upColor:u,downColor:d}},tooltip:{showRule: isMob() ? 'follow_cross' : 'always', text:{size: isMob()?11:12}}},
+    indicator:{tooltip:{showRule: isMob() ? 'follow_cross' : 'always', text:{size: isMob()?10:12}}, ohlc:{upColor:u,downColor:d},bars:[{upColor:u+'80',downColor:d+'80',noChangeColor:'#787b86'}]},
+    xAxis:{axisLine:{color:'#2a2a2a'},tickLine:{color:'#2a2a2a'},tickText:{color:'#b2b5be'}},
+    yAxis:{axisLine:{color:'#2a2a2a'},tickLine:{color:'#2a2a2a'},tickText:{color:'#b2b5be'}},
+    separator:{color:'#2a2a2a'},
+    crosshair:{show: state.cursor!=='arrow', horizontal:{line:{show:lines,color:'#787b86'},text:{backgroundColor:'#363636',borderColor:'#363636'}},vertical:{line:{show:lines,color:'#787b86'},text:{backgroundColor:'#363636',borderColor:'#363636'}}}
+  });
+}
+applyStyles();
+chart.setDataLoader(loader);
+new ResizeObserver(()=>chart.resize()).observe($('#chart'));
+
+/* ---------- glava / status ---------- */
+const live = {};
+function quote(s){
+  if (s.src==='deribit' || s.src==='bitstamp'){ const l=live[s.id]||{}; return {last:l.last, chg:l.chg, pp:s.pp} }
+  const m = META.symbols[s.id]||{}; return {last:m.last, chg:m.chg, pp:ppFor(m.last)}
+}
+function headerPrice(){
+  const s = symOf(state.sym), q = quote(s);
+  $('#symName').textContent = s.id; $('#price').textContent = fmt(q.last, q.pp); $('#cur').textContent = curOf(s);
+  const c=$('#chg'); c.textContent = q.chg==null?'':(q.chg>=0?'+':'')+q.chg.toFixed(2)+'%'; c.className = q.chg==null?'':q.chg>=0?'up':'dn';
+  { const e=s.src==='yahoo' && (META.symbols[s.id]||{}).ext, hx=$('#hx');
+    hx.innerHTML = e && e.p!=null && Date.now()-e.t < EXT_MAX ? (e.s==='pre'?'☀ Pre ':'☾ Post ')+fmt(e.p, q.pp)+' <span class="'+(e.chg>=0?'up':'dn')+'">'+(e.chg>=0?'+':'')+e.chg.toFixed(2)+'%</span>' : '' }
+  if (q.last!=null) document.title = fmt(q.last,q.pp)+' · '+s.id;
+}
+function updateStatus(){
+  const s = symOf(state.sym);
+  if (s.src==='bitstamp') setStatus('V živo · Bitstamp (zgodovina od 2011)', 'ok');
+  else if (s.src==='deribit') setStatus(wsOk?'V živo · Deribit':drbMaint?'Deribit: vzdrževanje sistema – grafi se vrnejo sami, ko Deribit spet dela':'Povezujem z Deribit…', wsOk?'ok':'bad');
+  else { const m=META.symbols[s.id]||{};
+    setStatus(m.ok ? (s.ljse ? 'Ljubljanska borza · samo dnevne sveče · zamik ~15-30 min' : 'Yahoo '+(m.yahoo||'')+' · zamik ~15-30 min')+' · posodobljeno '+agoTxt(META.updated) : 'Ni podatkov za '+s.id, m.ok?'delay':'bad') }
+  $('#info').textContent = s.name;
+}
+// valuta, v kateri se trguje (prikazana v naslovu grafa, kot v TV)
+const CUR_SFX = {DE:'EUR',F:'EUR',MI:'EUR',PA:'EUR',AS:'EUR',MC:'EUR',BR:'EUR',VI:'EUR',LS:'EUR',IR:'EUR',HE:'EUR',SW:'CHF',L:'GBX',WA:'PLN',TO:'CAD',HK:'HKD',T:'JPY',AX:'AUD',CO:'DKK',ST:'SEK',OL:'NOK'};
+function curOf(s){
+  if (s.cur) return s.cur; if (s.dvol) return ''; if (s.src==='bitstamp' || s.src==='deribit') return 'USD'; if (s.ljse) return 'EUR';
+  const y = (META.symbols[s.id]||{}).yahoo || ''; if (!y || y.includes('/') || y.startsWith('^') || y.startsWith('DX-Y')) return '';
+  if (/=X$/.test(y)) return y.slice(3,6); const m = y.match(/\.([A-Z]{1,2})$/); return m ? (CUR_SFX[m[1]]||'') : 'USD';
+}
+function load(){
+  if (OPT.on && state.sym!==OPT_SYM) optOff();
+  const s = symOf(state.sym);
+  let tf = tfOf(state.tf);
+  if (!allowedTf(s, tf)){ state.tf = s.dvol ? '1h' : 'D'; tf = tfOf(state.tf) }
+  closeDtb(); selectedId=null; yAuto(true); chart.removeIndicator({name:'EXTSES', paneId:'candle_pane'});
+  chart.removeOverlay({groupId:'d'});
+  chart.setSymbol({ticker:s.id, pricePrecision: s.pp!=null ? s.pp : ppFor((META.symbols[s.id]||{}).last), volumePrecision: 0});
+  { const c=curOf(s); chart.setStyles({candle:{tooltip:{title:{color:'#d1d4dc', template:'{ticker} · {period}'+(c?' · '+c:'')}}}}); $('#curTag').textContent = c }
+  chart.setPeriod(tf.p);
+  $('#symBtn').classList.toggle('long', state.sym.length>7);
+  renderTfs(); headerPrice(); updateStatus(); markSel();
+  undoStack=[]; redoStack=[];
+  LS.set('sym2',state.sym); if (!tfTemp) LS.set('tf',state.tf); tfTemp=false;
+}
+function pick(id){ state.sym=id; load(); $('#app').classList.remove('wlopen'); document.querySelectorAll('#mnav button').forEach(b=>b.classList.toggle('on', b.dataset.tab==='chart')) }
+
+/* ---------- popup meniji ---------- */
+const pop = $('#pop');
+const isM = () => matchMedia('(max-width:900px)').matches;
+function openPop(anchor, html, onClick, place){
+  pop.innerHTML = html; pop.classList.add('open'); pop.classList.toggle('sheet', isM());
+  if (isM()){ pop.onclick = e => { const it = e.target.closest('[data-v]'); if (!it) return; closePop(); onClick(it.dataset.v) }; return }
+  const r = anchor.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let x = place==='right' ? r.right+4 : r.left, y = place==='right' ? r.top : place==='up' ? r.top-ph-4 : r.bottom+4;
+  x = Math.max(4, Math.min(x, innerWidth-pw-4)); y = Math.max(4, Math.min(y, innerHeight-ph-4));
+  pop.style.left = x+'px'; pop.style.top = y+'px';
+  pop.onclick = e => { const it = e.target.closest('[data-v]'); if (!it) return; closePop(); onClick(it.dataset.v) };
+}
+function openPopAt(x, y, html, onClick){ openPop({getBoundingClientRect:()=>({left:x,right:x,top:y,bottom:y})}, html, onClick) }
+const closePop = () => pop.classList.remove('open');
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#pop') && !e.target.closest('[data-popbtn]')) closePop() });
+const item = (v, label, icon, on, kbd) => '<div class="it'+(on?' on':'')+'" data-v="'+esc(v)+'">'+(icon||'')+'<span>'+esc(label)+'</span>'+(kbd?'<kbd>'+esc(kbd)+'</kbd>':'')+'</div>';
+
+/* ---------- modalna okna ---------- */
+const modal = $('#modal'), dlg = $('#dlg');
+function openModal(html){ dlg.innerHTML = html; modal.classList.add('open'); const x=dlg.querySelector('[data-x]'); if (x) x.onclick=closeModal;
+  const i=dlg.querySelector('input[type=search]'); if (i && matchMedia('(pointer:fine)').matches){ i.focus(); const v=i.value; i.value=''; i.value=v } }
+const closeModal = () => modal.classList.remove('open');
+modal.addEventListener('pointerdown', e => { if (e.target===modal) closeModal() });
+
+/* ---------- iskanje simbola ---------- */
+function symbolSearch(initial){
+  openModal('<header>Iskanje simbola<button data-x>✕</button></header><div class="srch"><input type="search" id="ssq" value="'+esc(initial||'')+'" placeholder="Simbol, ime ali Deribit instrument" autocomplete="off" spellcheck="false"></div><div class="body" id="ssl"></div>');
+  const q = $('#ssq'), list = $('#ssl');
+  const render = () => {
+    const t = q.value.trim().toUpperCase(); let h='';
+    for (const s of Object.values(SYM)){
+      if (t && !s.id.toUpperCase().includes(t) && !s.name.toUpperCase().includes(t)) continue;
+      const qq=quote(s);
+      h += '<div class="li" data-id="'+esc(s.id)+'"><div><b>'+esc(s.id)+'</b> <small>'+esc(s.name)+'</small></div><small>'+esc(s.src==='deribit'?'Deribit':s.src==='bitstamp'?'Bitstamp':s.ljse?'LJSE':s.group||'Yahoo')+' · '+fmt(qq.last,qq.pp)+'</small></div>';
+    }
+    if (t && !SYM[t]) h += '<div class="li" data-id="'+esc(t)+'" data-new="1"><div><b>'+esc(t)+'</b> <small>odpri kot Deribit instrument</small></div><small>Deribit</small></div>';
+    list.innerHTML = h || '<div class="sec">Ni zadetkov</div>';
+  };
+  q.oninput = render; render();
+  q.onkeydown = e => { if (e.key==='Enter'){ const f=list.querySelector('.li'); if (f) f.click() } };
+  list.onclick = e => { const li=e.target.closest('.li'); if (!li) return; const id=li.dataset.id;
+    if (li.dataset.new){ const extra=LS.get('customSyms',[]); if(!extra.includes(id)){ extra.push(id); LS.set('customSyms',extra.slice(-15)) } addSym({id,src:'deribit',inst:id},'Deribit'); renderWL() }
+    closeModal(); pick(id) };
+}
+$('#symBtn').onclick = ()=>symbolSearch(); $('#wlSearch').onclick = ()=>symbolSearch();
+
+/* ---------- intervali ---------- */
+function renderTfs(){
+  const q=$('#mTfQ'), sq=symOf(state.sym); q.innerHTML='';
+  const qk = ['4h','D','W'].includes(state.tf) ? ['4h','D','W'] : [state.tf,'4h','D','W'];
+  for (const k of qk){ const t=tfOf(k); if (!t || !allowedTf(sq,t)) continue; const b=document.createElement('button'); b.textContent=k==='D'?'D':k==='W'?'W':k; if (k===state.tf) b.className='on'; b.onclick=()=>{ state.tf=k; load() }; q.appendChild(b) }
+  const box=$('#tfFav'); box.innerHTML=''; const s=symOf(state.sym);
+  const favs = FAV.includes(state.tf) ? FAV : [...FAV, state.tf];
+  for (const k of favs){ const t=tfOf(k); const b=document.createElement('button'); b.textContent=t.k; b.title=t.l;
+    if (t.k===state.tf) b.className='on'; b.disabled=!allowedTf(s,t); b.onclick=()=>{ state.tf=t.k; load() }; box.appendChild(b) }
+}
+$('#tfMore').onclick = e => { const s=symOf(state.sym);
+  const groups=[['MINUTE',['1m','3m','5m','15m','30m']],['URE',['1h','2h','4h','12h']],['DNEVI',['D','W','M']]];
+  let h=''; for (const [g,ks] of groups){ const vis=ks.filter(k=>allowedTf(s,tfOf(k))); if (!vis.length) continue; h+='<div class="hd">'+g+'</div>'; for (const k of vis){ const t=tfOf(k); h+=item(k, t.l, '', k===state.tf, t.k) } }
+  openPop(e.currentTarget, h, v=>{ state.tf=v; load() }) };
+
+/* ---------- vrsta grafa ---------- */
+const CTS = [
+  ['candle_solid','Sveče', SV('<path d="M8 4v16M16 6v12"/><rect x="6" y="8" width="4" height="8" fill="currentColor"/><rect x="14" y="9" width="4" height="6"/>')],
+  ['candle_up_stroke','Votle sveče', SV('<path d="M8 4v16M16 6v12"/><rect x="6" y="8" width="4" height="8"/><rect x="14" y="9" width="4" height="6" fill="currentColor"/>')],
+  ['ohlc','Bari', SV('<path d="M8 4v16M5 8h3M8 15h3M16 6v12M13 9h3M16 14h3"/>')],
+  ['line','Linija', SV('<path d="M3 17l5-6 4 4 9-10"/>')],
+  ['area','Območje', SV('<path d="M3 17l5-6 4 4 9-10v15H3z" fill="currentColor" fill-opacity=".25"/>')],
+  ['heikin','Heikin Ashi', SV('<path d="M8 4v16M16 6v12"/><rect x="6" y="7" width="4" height="10" fill="currentColor"/><rect x="14" y="9" width="4" height="7" fill="currentColor"/>')]
+];
+function renderCt(){ const c=CTS.find(x=>x[0]===state.ct)||CTS[0]; $('#ctBtn').innerHTML=c[2] }
+$('#ctBtn').onclick = e => openPop(e.currentTarget, CTS.map(c=>item(c[0],c[1],c[2],c[0]===state.ct)).join(''), v=>{
+  const wasHA = state.ct==='heikin'; state.ct=v; LS.set('ct',v); renderCt(); applyStyles(); if (wasHA || v==='heikin') load() });
+
+/* ---------- indikatorji ---------- */
+const IND = [
+  ['LMA','Moji MA-ji (EMA 10/21/50/200, SMA 7/200, BB 20)',1,[]],['LVOL','Volumen kot v TW (Vol 20)',1,[20]],['RSIMFI','RSI + MFI (14, 20, 80)',0,[14,20,80]],
+  ['STDCH','Std Dev kanal (leta, log=1/lin=0, σ1, σ2) — ▲ ▼ = signal brez repaintinga, siv = trend ≤ 0',1,[10,1,1,2]],
+  ['MA','Moving Average (MA)',1,[5,10,30,60]],['EMA','Exponential MA (EMA)',1,[21,50,200]],['SMA','Smoothed MA (SMA)',1,[12,2]],
+  ['BOLL','Bollinger Bands',1,[20,2]],['SAR','Parabolic SAR',1,[2,2,20]],['BBI','Bull and Bear Index',1,[3,6,12,24]],['AVP','Average Price',1,[]],
+  ['VOL','Volumen',0,[5,10,20]],['RSI','Relative Strength Index (RSI)',0,[14]],['MACD','MACD',0,[12,26,9]],['KDJ','Stochastic (KDJ)',0,[9,3,3]],
+  ['CCI','Commodity Channel Index (CCI)',0,[20]],['OBV','On Balance Volume (OBV)',0,[30]],['DMI','DMI / ADX',0,[14,6]],['WR','Williams %R',0,[6,10,14]],
+  ['ROC','Rate of Change (ROC)',0,[12,6]],['MTM','Momentum',0,[12,6]],['AO','Awesome Oscillator',0,[5,34]],['TRIX','TRIX',0,[12,9]],
+  ['BIAS','Bias',0,[6,12,24]],['PSY','Psychological Line',0,[12,6]],['VR','Volume Ratio',0,[26,6]],['PVT','Price Volume Trend',0,[]],
+  ['EMV','Ease of Movement',0,[14,9]],['CR','CR',0,[26,10,20,40,60]],['BRAR','BRAR',0,[26]],['DMA','DMA',0,[10,50,10]]
+];
+const indMeta = n => IND.find(x=>x[0]===n);
+const paneOf = n => indMeta(n)[2] ? 'candle_pane' : 'pane_'+n;
+const MA_IND=['LMA','MA','EMA','SMA','BOLL','BBI','AVP','SAR'];
+function addInd(o){ const m=indMeta(o.name); if (!m) return; const ci={name:o.name, paneId:paneOf(o.name), visible:!indHid(o.name)};
+  const p = o.params && o.params.length ? o.params : m[3]; if (p.length) ci.calcParams=p; chart.createIndicator(ci, !!m[2]) }
+function indHid(n){ return MA_IND.includes(n) ? LS.get('maHidden',false) : LS.get('indHidden',[]).includes(n) }
+// oko v legendi: skrije/pokaže indikator, legenda (in oko) ostane, da ga lahko spet vklopiš
+function toggleInd(n){ if (MA_IND.includes(n)) return setMaHidden(!LS.get('maHidden',false)); const h=LS.get('indHidden',[]).filter(x=>x!==n), vis=indHid(n); if (!vis) h.push(n); LS.set('indHidden',h); chart.overrideIndicator({name:n, paneId:paneOf(n), visible:vis}) }
+function setMaHidden(h){ LS.set('maHidden',h); for (const o of state.inds) if (MA_IND.includes(o.name)) chart.overrideIndicator({name:o.name, paneId:paneOf(o.name), visible:!h});
+  const b=$('#maEye'); if (b){ b.classList.toggle('off',h); b.innerHTML=SV('<path d="'+(h?EYE_OFF:EYE_OPEN)+'"/>')+'<span>MA</span>' } toast(h?'MA skriti':'MA prikazani') }
+function rmInd(n){ if (indMeta(n)) chart.removeIndicator({name:n, paneId:paneOf(n)}) }
+const saveInds = () => LS.set('inds2', state.inds);
+function indDialog(){
+  openModal('<header>Indikatorji<button data-x>✕</button></header><div class="srch"><input type="search" id="iq" placeholder="Iskanje" autocomplete="off"></div><div class="body" id="il"></div>');
+  const q=$('#iq'), list=$('#il');
+  const render = () => {
+    const t=q.value.trim().toLowerCase(); let h='';
+    if (state.inds.length && !t){ h+='<div class="sec">Na grafu</div>';
+      for (const o of state.inds){ const m=indMeta(o.name); if(!m) continue;
+        h+='<div class="li" style="cursor:default"><div>'+esc(m[1])+'</div><div class="act"><input type="text" data-p="'+esc(o.name)+'" value="'+esc((o.params||m[3]).join(', '))+'" title="Parametri, ločeni z vejico" '+(m[3].length?'':'disabled')+'><button data-rm="'+esc(o.name)+'" title="Odstrani">✕</button></div></div>' } }
+    h+='<div class="sec">Moji (kot v TradingView) in vgrajeni</div>';
+    for (const m of IND){ if (t && !m[1].toLowerCase().includes(t) && !m[0].toLowerCase().includes(t)) continue;
+      const on=state.inds.some(o=>o.name===m[0]);
+      h+='<div class="li" data-add="'+m[0]+'"><div>'+esc(m[1])+'</div><small>'+(m[2]?'na ceni':'panel')+(on?' · ✓':'')+'</small></div>' }
+    list.innerHTML=h;
+  };
+  q.oninput=render; render();
+  list.onclick = e => {
+    const rm=e.target.closest('[data-rm]'); if (rm){ rmInd(rm.dataset.rm); state.inds=state.inds.filter(o=>o.name!==rm.dataset.rm); saveInds(); render(); return }
+    const ad=e.target.closest('[data-add]'); if (ad){ const n=ad.dataset.add; if (state.inds.some(o=>o.name===n)){ toast('Že na grafu — parametre nastaviš zgoraj'); return }
+      const o={name:n}; addInd(o); state.inds.push(o); saveInds(); toast(indMeta(n)[1]+' dodan'); render() }
+  };
+  list.onchange = e => { const p=e.target.closest('[data-p]'); if (!p) return; const n=p.dataset.p;
+    const vals=p.value.split(/[,\s]+/).map(Number).filter(v=>isFinite(v)&&(v>0||(n==='STDCH'&&v===0))); if (!vals.length) return;
+    const o=state.inds.find(x=>x.name===n); o.params=vals; saveInds(); chart.overrideIndicator({name:n, paneId:paneOf(n), calcParams:vals}); toast('Parametri posodobljeni') };
+}
+$('#indBtn').onclick = indDialog;
+
+/* ---------- leva orodjarna ---------- */
+const ICON = {
+  cross:SV('<path d="M12 3v18M3 12h18"/>'), dot:SV('<circle cx="12" cy="12" r="2.2" fill="currentColor"/>'), arrow:SV('<path d="M6 3l12 9-5.5 1.2L16 20l-2.5 1-3-6.6L6 18z"/>'),
+  segment:SV('<path d="M4 19L20 5"/><circle cx="4" cy="19" r="1.6"/><circle cx="20" cy="5" r="1.6"/>'), rayLine:SV('<path d="M4 19L22 4"/><circle cx="4" cy="19" r="1.6"/>'),
+  straightLine:SV('<path d="M2 21L22 3"/>'), horizontalStraightLine:SV('<path d="M2 12h20"/>'), horizontalRayLine:SV('<path d="M5 12h17"/><circle cx="5" cy="12" r="1.6"/>'),
+  horizontalSegment:SV('<path d="M5 12h14"/><circle cx="5" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'),
+  verticalStraightLine:SV('<path d="M12 2v20"/>'), priceLine:SV('<path d="M3 15h12"/><rect x="15" y="12" width="7" height="6" rx="1"/>'),
+  parallelStraightLine:SV('<path d="M2 16L20 4M4 21L22 9"/>'), priceChannelLine:SV('<path d="M2 14L22 6M2 20L22 12"/><path d="M2 17L22 9" stroke-dasharray="2 2"/>'),
+  fibonacciLine:SV('<path d="M3 4h18M3 9h18M3 13h18M3 20h18"/><path d="M5 20L19 4" stroke-dasharray="2 2"/>'),
+  brush:SV('<path d="M4 18c3 0 3-4 6-4s2 4 5 4 3-6 5-9"/>'), rect:SV('<rect x="4" y="6" width="16" height="12" rx="1"/>'), circle:SV('<circle cx="12" cy="12" r="8"/>'),
+  triangle:SV('<path d="M12 4l9 16H3z"/>'),
+  longPosition:SV('<rect x="4" y="4" width="16" height="8" fill="#089981" fill-opacity=".35"/><rect x="4" y="12" width="16" height="6" fill="#f23645" fill-opacity=".35"/><path d="M4 12h16"/>'),
+  shortPosition:SV('<rect x="4" y="6" width="16" height="6" fill="#f23645" fill-opacity=".35"/><rect x="4" y="12" width="16" height="8" fill="#089981" fill-opacity=".35"/><path d="M4 12h16"/>'),
+  priceRange:SV('<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/><path d="M4 4h16M4 20h16" stroke-dasharray="2 2"/>'),
+  dateRange:SV('<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/><path d="M4 4v16M20 4v16" stroke-dasharray="2 2"/>'),
+  datePriceRange:SV('<rect x="4" y="4" width="16" height="16" stroke-dasharray="2 2"/><path d="M12 7v10M7 12h10"/>'),
+  textBox:SV('<path d="M5 6h14M12 6v13"/>'), simpleAnnotation:SV('<path d="M12 21v-7"/><rect x="4" y="3" width="16" height="10" rx="2"/>'), simpleTag:SV('<path d="M3 12h9l4-4h5v8h-5l-4-4"/>'),
+  ruler:SV('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'), zoomIn:SV('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5"/>'), zoomOut:SV('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5"/>'),
+  magnet:SV('<path d="M6 3v8a6 6 0 0012 0V3"/><path d="M6 7h4M14 7h4"/>'), stay:SV('<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 6l3 3"/><path d="M16 20h4"/>'),
+  lock:SV('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>'), unlock:SV('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 017.5-2"/>'),
+  eye:SV('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'), eyeOff:SV('<path d="M3 3l18 18M10.6 5.1A10 10 0 0112 5c6 0 10 7 10 7a17 17 0 01-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 004.4-1"/>'),
+  trash:SV('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'), clone:SV('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>')
+};
+const GROUPS = [
+  {id:'cursor', items:[['cross','Križ'],['dot','Pika'],['arrow','Puščica']]},
+  {id:'lines', items:[['segment','Trend linija','Alt+T'],['rayLine','Žarek'],['straightLine','Podaljšana linija'],['horizontalStraightLine','Horizontalna linija','Alt+H'],['horizontalRayLine','Horizontalni žarek'],['horizontalSegment','Horizontalni segment'],['verticalStraightLine','Vertikalna linija'],['priceLine','Cenovna linija'],['parallelStraightLine','Paralelni kanal'],['priceChannelLine','Cenovni kanal']]},
+  {id:'fib', items:[['fibonacciLine','Fib retracement','Alt+F']]},
+  {id:'measure', items:[['longPosition','Long pozicija'],['shortPosition','Short pozicija'],['datePriceRange','Merilo: cena in čas (%)','Shift'],['priceRange','Cenovni razpon (%)'],['dateRange','Časovni razpon']]},
+  {id:'shapes', items:[['brush','Čopič'],['rect','Pravokotnik'],['circle','Krog'],['triangle','Trikotnik']]},
+  {id:'text', items:[['textBox','Besedilo'],['simpleAnnotation','Opomba'],['simpleTag','Cenovna oznaka']]}
+];
+const HINTS = {longPosition:'Klik 1: vstop · klik 2: cilj · klik 3: stop  (Esc = prekliči)', shortPosition:'Klik 1: vstop · klik 2: cilj · klik 3: stop  (Esc = prekliči)', triangle:'Trije kliki za oglišča', brush:'Drži in vleci', parallelStraightLine:'Trije kliki', priceChannelLine:'Trije kliki', datePriceRange:'Merilo: klikni začetek in konec — pokaže razliko v %, ceni, svečah in času', priceRange:'Klik na začetek in konec', dateRange:'Klik na začetek in konec'};
+let groupSel = LS.get('groupSel', {}), tool = null, selectedId = null;
+const left = $('#left');
+function toolBtn(icon, title, fn){ const b=document.createElement('button'); b.innerHTML=icon; b.title=title; b.setAttribute('aria-label',title); b.onclick=fn;
+  b.style.cssText='width:36px;height:36px;padding:0;justify-content:center'; return b }
+function wrapEl(...els){ const w=document.createElement('div'); w.className='tg'; els.forEach(e=>w.appendChild(e)); left.appendChild(w); return w }
+const sepL = () => { const hs=document.createElement('div'); hs.className='hs'; left.appendChild(hs) };
+function moreBtn(wrapGetter, html, fn){ const m=document.createElement('button'); m.className='more'; m.textContent='▶'; m.title='Več'; m.dataset.popbtn=1; m.onclick=()=>openPop(wrapGetter(), html(), fn, 'right'); return m }
+function renderLeft(){
+  left.innerHTML='';
+  for (const g of GROUPS){
+    const cur = g.id==='cursor' ? state.cursor : (groupSel[g.id] && g.items.some(i=>i[0]===groupSel[g.id]) ? groupSel[g.id] : g.items[0][0]);
+    const it = g.items.find(i=>i[0]===cur);
+    const active = g.id==='cursor' ? !tool : tool===cur;
+    const b=toolBtn(ICON[cur], it[1]+(it[2]?' ('+it[2]+')':''), ()=> g.id==='cursor' ? setCursor(cur) : (tool===cur ? cancelTool() : startTool(cur))); if (active) b.classList.add('on');
+    let w; const els=[b];
+    if (g.items.length>1) els.push(moreBtn(()=>w, ()=>g.items.map(i=>item(i[0],i[1],ICON[i[0]], i[0]===cur, i[2])).join(''), v=>{ if (g.id==='cursor') setCursor(v); else { groupSel[g.id]=v; LS.set('groupSel',groupSel); startTool(v) } }));
+    w = wrapEl(...els);
+    if (g.id==='cursor' || g.id==='text') sepL();
+  }
+  const rb=toolBtn(ICON.ruler,'Merilo – razlika v % in času (Shift+klik)',()=> tool==='datePriceRange'?cancelTool():startTool('datePriceRange')); if (tool==='datePriceRange') rb.classList.add('on'); wrapEl(rb);
+  wrapEl(toolBtn(ICON.zoomIn,'Povečaj',()=>chart.zoomAtCoordinate(1.4)));
+  wrapEl(toolBtn(ICON.zoomOut,'Pomanjšaj',()=>chart.zoomAtCoordinate(0.7)));
+  sepL();
+  const mb=toolBtn(ICON.magnet, state.magnet==='off'?'Magnet (izklopljen)':'Magnet: '+(state.magnet==='weak'?'šibek':'močan'), ()=>{ state.magnet = state.magnet==='off' ? 'weak' : 'off'; LS.set('magnet2',state.magnet); renderLeft() });
+  if (state.magnet!=='off') mb.classList.add('on');
+  let mw; mw = wrapEl(mb, moreBtn(()=>mw, ()=>item('weak','Šibek magnet',ICON.magnet,state.magnet==='weak')+item('strong','Močan magnet',ICON.magnet,state.magnet==='strong')+item('off','Izklopi magnet','',state.magnet==='off'), v=>{ state.magnet=v; LS.set('magnet2',v); renderLeft() }));
+  const sb=toolBtn(ICON.stay,'Ostani v načinu risanja',()=>{ state.stay=!state.stay; LS.set('stay',state.stay); renderLeft() }); if (state.stay) sb.classList.add('on'); wrapEl(sb);
+  const ov=myOverlays(), locked = ov.length>0 && ov.every(o=>o.lock), hidden = ov.length>0 && ov.every(o=>!o.visible);
+  const lb=toolBtn(locked?ICON.lock:ICON.unlock, locked?'Odkleni vse risbe':'Zakleni vse risbe',()=>{ const o=myOverlays(); const l=!(o.length&&o.every(x=>x.lock)); o.forEach(x=>chart.overrideOverlay({id:x.id,lock:l})); saveDrawings(); renderLeft(); toast(l?'Risbe zaklenjene':'Risbe odklenjene') }); if (locked) lb.classList.add('on'); wrapEl(lb);
+  const hb=toolBtn(hidden?ICON.eyeOff:ICON.eye, hidden?'Pokaži risbe':'Skrij vse risbe',()=>{ const o=myOverlays(); const v=o.length>0&&o.every(x=>!x.visible); o.forEach(x=>chart.overrideOverlay({id:x.id,visible:v})); renderLeft() }); if (hidden) hb.classList.add('on'); wrapEl(hb);
+  let tw; const tb=toolBtn(ICON.trash,'Odstrani …',()=>openPop(tw, item('d','Odstrani risbe ('+myOverlays().length+')',ICON.trash)+item('i','Odstrani indikatorje ('+state.inds.length+')',ICON.trash)+item('a','Odstrani risbe in indikatorje',ICON.trash), v=>{
+    if (v!=='i'){ snapshot(); chart.removeOverlay({groupId:'d'}); saveDrawings() }
+    if (v!=='d'){ state.inds.forEach(o=>rmInd(o.name)); state.inds=[]; saveInds() }
+    closeDtb(); renderLeft(); toast('Odstranjeno') }, 'right'));
+  tb.dataset.popbtn=1; tw = wrapEl(tb);
+}
+function setCursor(c){ state.cursor=c; LS.set('cursor',c); cancelTool(); applyStyles(); renderLeft() }
+const hint = t => { const h=$('#hint'); h.textContent=t; h.style.display=t?'block':'none' };
+
+/* ---------- risanje ---------- */
+const lineStyle = (c, size, dash) => ({line:{color:c,size:size||1.5,style:dash?'dashed':'solid',dashedValue:dash==='dot'?[2,3]:[6,4]},text:{color:'#fff',backgroundColor:c,borderColor:c},rect:{color:c+'22',borderColor:c},polygon:{color:c+'22',borderColor:c},point:{color:c,borderColor:c,activeColor:c,activeBorderColor:c}});
+const myOverlays = () => chart.getOverlays({groupId:'d'});
+let drawingId = null;
+const evts = {
+  onDrawEnd: e=>{ drawingId=null; if (e.overlay.name==='datePriceRange') measureAutoClear(); setTimeout(()=>{ saveDrawings(); hint(''); const n=e.overlay.name; if (state.stay) startTool(n); else { tool=null; renderLeft() } },0) },
+  onPressedMoveStart: ()=>snapshot(),
+  onPressedMoveEnd: ()=>setTimeout(()=>{ saveDrawings(); if (selectedId) showDtb(selectedId) },0),
+  onSelected: e=>{ selectedId=e.overlay.id; showDtb(selectedId) },
+  onDeselected: ()=>{ setTimeout(()=>{ if (!dtbBusy){ selectedId=null; closeDtb() } },0) },
+  onRightClick: e=>{ selectedId=e.overlay.id; ovCtx=e.overlay.id; showDtb(selectedId); return true }
+};
+function startTool(n){
+  cancelTool(true); closeDtb();
+  let extra = {};
+  if (n==='simpleAnnotation'||n==='simpleTag'||n==='textBox'){ const t=prompt('Besedilo:',''); if (t===null){ renderLeft(); return } extra.extendData=t||'Besedilo' }
+  tool=n; renderLeft(); hint(HINTS[n]||'');
+  snapshot();
+  if (isM() && !TP_SKIP.has(n)){ tpStart(n, extra); return }
+  drawingId = chart.createOverlay({name:n, groupId:'d', mode: state.magnet==='off'?'normal':state.magnet==='weak'?'weak_magnet':'strong_magnet', styles:lineStyle(state.color), ...extra, ...evts});
+}
+function clearMeasures(){ myOverlays().filter(o=>o.name==='datePriceRange' && o.id!==drawingId).forEach(o=>chart.removeOverlay({id:o.id})) }
+function measureAutoClear(){ setTimeout(()=>{ const h=e=>{ if (tool==='datePriceRange') return; document.removeEventListener('pointerdown',h,true); if (e.target.closest('#k')) clearMeasures() }; document.addEventListener('pointerdown',h,true) }, 50) }
+/* ---------- risanje na telefonu kot v TradingView: križec premikaš s prstom, tap = točka ---------- */
+const TP_SKIP = new Set(['brush']);
+let TP = null;
+function tpNeed(n){ try { const C=klinecharts.getOverlayClass(n); const o=new C(); return Math.max(1,(o.totalStep||2)-1) } catch(e){ return 2 } }
+function tpPoint(){
+  const p = chart.convertFromPixel([{x:TP.x, y:TP.y}], {paneId:'candle_pane'}); let pt = Array.isArray(p)?p[0]:p;
+  if (!pt || pt.timestamp==null){ const L=chart.getDataList(); const i=Math.max(0,Math.min(L.length-1, pt&&pt.dataIndex!=null?pt.dataIndex:L.length-1)); pt={...pt, timestamp:L[i]&&L[i].timestamp, dataIndex:i} }
+  if (state.magnet!=='off'){ const b=chart.getDataList()[pt.dataIndex]; if (b){ const c=[b.open,b.high,b.low,b.close]; let best=c[0]; for (const v of c) if (Math.abs(v-pt.value)<Math.abs(best-pt.value)) best=v;
+    const yb=chart.convertToPixel([{timestamp:pt.timestamp, value:best}],{paneId:'candle_pane'}); const yy=(Array.isArray(yb)?yb[0]:yb).y;
+    if (state.magnet==='strong' || Math.abs(yy-TP.y)<30) pt.value=best } }
+  return {timestamp:pt.timestamp, dataIndex:pt.dataIndex, value:pt.value};
+}
+function tpRender(){
+  const L=TP.el; L.querySelector('.tpx').style.top=TP.y+'px'; L.querySelector('.tpy').style.left=TP.x+'px';
+  const d=L.querySelector('.tpd'); d.style.left=TP.x+'px'; d.style.top=TP.y+'px';
+  const pt=tpPoint(), q=quote(symOf(state.sym)), lb=L.querySelector('.tpl'); lb.textContent=(+pt.value).toFixed(q.pp); lb.style.top=TP.y+'px';
+  if (TP.pts.length){ const pts=[...TP.pts]; while (pts.length<TP.need) pts.push(pt);
+    if (TP.id) chart.overrideOverlay({id:TP.id, points:pts});
+    else { TP.id=chart.createOverlay({name:TP.name, groupId:'d', lock:true, points:pts, styles:lineStyle(state.color), ...(TP.extra||{})}); drawingId=TP.id } }
+}
+function tpHint(){ hint(TP.need===1 ? 'Premikaj prst kjerkoli · tapni za postavitev' : 'Premikaj prst kjerkoli · tapni za točko '+(TP.pts.length+1)+' od '+TP.need) }
+function tpStart(n, extra){
+  const k=$('#k'), r=k.getBoundingClientRect(), sz=chart.getSize('candle_pane','main');
+  const W=(sz&&sz.width)||r.width-60, H=(sz&&sz.height)||r.height*0.7;
+  const L=document.createElement('div'); L.id='tpad';
+  L.innerHTML='<div class="tpx"></div><div class="tpy"></div><div class="tpd"></div><div class="tpl"></div><button class="tpc">✕ Prekliči</button>';
+  $('#chart').appendChild(L);
+  TP={name:n, extra, need:tpNeed(n), pts:[], id:null, el:L, x:W/2, y:H/2, W, H};
+  let st=null;
+  L.addEventListener('pointerdown', e=>{ if (e.target.closest('.tpc')) return; e.preventDefault(); L.setPointerCapture(e.pointerId); st={id:e.pointerId, x0:e.clientX, y0:e.clientY, lx:e.clientX, ly:e.clientY, t:Date.now(), moved:0} });
+  L.addEventListener('pointermove', e=>{ if (!st||e.pointerId!==st.id) return; e.preventDefault();
+    const dx=e.clientX-st.lx, dy=e.clientY-st.ly; st.lx=e.clientX; st.ly=e.clientY; st.moved+=Math.abs(dx)+Math.abs(dy);
+    TP.x=Math.max(0,Math.min(TP.W-1,TP.x+dx)); TP.y=Math.max(0,Math.min(TP.H-1,TP.y+dy)); tpRender() });
+  const up=e=>{ if (!st||e.pointerId!==st.id) return; const tap = st.moved<10 && Date.now()-st.t<500; st=null; if (tap) tpTap() };
+  L.addEventListener('pointerup', up); L.addEventListener('pointercancel', ()=>{ st=null });
+  L.querySelector('.tpc').onclick=e=>{ e.stopPropagation(); cancelTool() };
+  tpRender(); tpHint();
+}
+function tpTap(){
+  TP.pts.push(tpPoint());
+  if (TP.pts.length<TP.need){ tpRender(); tpHint(); return }
+  const n=TP.name, pts=TP.pts, extra=TP.extra; if (TP.id) chart.removeOverlay({id:TP.id}); tpEnd();
+  chart.createOverlay({name:n, groupId:'d', points:pts, styles:lineStyle(state.color), ...(extra||{}), ...evts});
+  drawingId=null; saveDrawings(); hint(''); if (n==='datePriceRange') measureAutoClear();
+  if (state.stay) startTool(n); else { tool=null; renderLeft() }
+}
+function tpEnd(){ if (!TP) return; if (TP.id && drawingId===TP.id) drawingId=null; TP.el.remove(); TP=null }
+function cancelTool(silent){
+  if (TP){ if (TP.id) chart.removeOverlay({id:TP.id}); tpEnd(); undoStack.pop() }
+  if (drawingId){ const o=myOverlays().find(x=>x.id===drawingId); if (o && o.currentStep!==-1 && o.totalStep && o.currentStep < o.totalStep){ chart.removeOverlay({id:drawingId}); undoStack.pop() } drawingId=null }
+  tool=null; hint(''); if (!silent) renderLeft();
+}
+const drawKey = () => 'draw_'+(state.sym==='BTC-PERP'?'BTC-PERPETUAL':state.sym);
+const serialize = () => myOverlays().filter(o=>o.id!==drawingId && o.name!=='datePriceRange' && o.points && o.points.length && o.points.every(p=>p.timestamp!=null && p.value!=null))
+  .map(o=>({name:o.name, points:o.points.map(p=>({timestamp:p.timestamp,value:p.value})), styles:o.styles, lock:o.lock, extendData:o.extendData}));
+let undoStack=[], redoStack=[];
+function snapshot(){ undoStack.push(JSON.stringify(serialize())); if (undoStack.length>60) undoStack.shift(); redoStack=[] }
+function saveDrawings(){ LS.set(drawKey(), serialize()) }
+function restoreFrom(list){ chart.removeOverlay({groupId:'d'}); for (const d of list) chart.createOverlay({...d, groupId:'d', ...evts}); saveDrawings(); selectedId=null; closeDtb(); renderLeft() }
+function restoreDrawings(){ chart.removeOverlay({groupId:'d'}); for (const d of LS.get(drawKey(),[]).filter(x=>x.name!=='datePriceRange')) chart.createOverlay({...d, groupId:'d', ...evts}); renderLeft() }
+function undo(){ cancelTool(true); if (!undoStack.length) return toast('Ni česa razveljaviti'); redoStack.push(JSON.stringify(serialize())); restoreFrom(JSON.parse(undoStack.pop())) }
+function redo(){ if (!redoStack.length) return toast('Ni česa uveljaviti'); undoStack.push(JSON.stringify(serialize())); restoreFrom(JSON.parse(redoStack.pop())) }
+$('#undoBtn').onclick=undo; $('#redoBtn').onclick=redo;
+
+/* ---------- plavajoča vrstica za izbrano risbo ---------- */
+const dtb=$('#dtb'); let ovCtx=null, dtbBusy=false;
+dtb.addEventListener('pointerdown', ()=>{ dtbBusy=true; setTimeout(()=>dtbBusy=false, 400) });
+pop.addEventListener('pointerdown', ()=>{ dtbBusy=true; setTimeout(()=>dtbBusy=false, 400) });
+const PALETTE=['#2962ff','#089981','#f23645','#ff9800','#ffeb3b','#9c27b0','#00bcd4','#e91e63','#ffffff','#787b86'];
+const curOverlay = id => myOverlays().find(o=>o.id===id);
+function showDtb(id){
+  const o=curOverlay(id); if (!o) return;
+  const l=(o.styles&&o.styles.line)||{}, c=colOf(o), sz=l.size||1.5, dash=l.style==='dashed';
+  dtb.innerHTML='<button data-a="color" title="Barva" data-popbtn="1"><span class="sw" style="background:'+esc(c)+'"></span></button>'+
+    '<button data-a="width" title="Debelina" data-popbtn="1">'+SV('<path d="M4 12h16" stroke-width="'+Math.max(1,sz)+'"/>')+'<small>'+sz+'px</small></button>'+
+    '<button data-a="style" title="Slog črte" data-popbtn="1">'+SV(dash?'<path d="M3 12h4M10 12h4M17 12h4"/>':'<path d="M3 12h18"/>')+'</button>'+
+    '<button data-a="lock" title="'+(o.lock?'Odkleni':'Zakleni')+'">'+(o.lock?ICON.lock:ICON.unlock)+'</button>'+
+    '<button data-a="clone" title="Kloniraj">'+ICON.clone+'</button>'+
+    '<button data-a="del" title="Izbriši (Delete)">'+ICON.trash+'</button>';
+  dtb.classList.add('open');
+}
+function closeDtb(){ dtb.classList.remove('open') }
+function restyle(id, patch){ const o=curOverlay(id); if (!o) return; snapshot();
+  const l=(o.styles&&o.styles.line)||{}; const c=patch.color||l.color||state.color;
+  const curDash = l.style==='dashed' ? (l.dashedValue&&l.dashedValue[0]===2?'dot':'dash') : null;
+  chart.overrideOverlay({id, styles:lineStyle(c, patch.size||l.size, patch.dash!==undefined ? patch.dash : curDash)}); saveDrawings(); showDtb(id) }
+function dtbAction(a, anchor){
+  const id=selectedId; if (!id) return;
+  if (a==='color') openPop(anchor, '<div style="display:grid;grid-template-columns:repeat(5,28px);gap:6px;padding:6px 10px">'+PALETTE.map(c=>'<div data-v="'+c+'" title="'+c+'" style="width:28px;height:28px;border-radius:4px;cursor:pointer;background:'+c+'"></div>').join('')+'</div>', v=>{ state.color=v; LS.set('color',v); restyle(id,{color:v}) });
+  if (a==='width') openPop(anchor, [1,1.5,2,3,4].map(s=>item(String(s), s+' px', SV('<path d="M3 12h18" stroke-width="'+s+'"/>'))).join(''), v=>restyle(id,{size:Number(v)}));
+  if (a==='style') openPop(anchor, item('solid','Polna',SV('<path d="M3 12h18"/>'))+item('dash','Črtkana',SV('<path d="M3 12h4M10 12h4M17 12h4"/>'))+item('dot','Pikčasta',SV('<path d="M3 12h1M8 12h1M13 12h1M18 12h1"/>')), v=>restyle(id,{dash: v==='solid'?null:v}));
+  if (a==='lock'){ const o=curOverlay(id); if (!o) return; chart.overrideOverlay({id, lock:!o.lock}); saveDrawings(); showDtb(id); renderLeft(); toast(o.lock?'Odklenjeno':'Zaklenjeno') }
+  if (a==='clone'){ const o=curOverlay(id); if (!o) return; snapshot(); chart.createOverlay({name:o.name, groupId:'d', points:o.points.map(p=>({timestamp:p.timestamp, value:p.value*1.01})), styles:o.styles, extendData:o.extendData, ...evts}); saveDrawings(); toast('Klonirano (+1 % višje)') }
+  if (a==='del'){ snapshot(); chart.removeOverlay({id}); selectedId=null; closeDtb(); saveDrawings(); renderLeft() }
+}
+dtb.onclick = e => { const b=e.target.closest('[data-a]'); if (b) dtbAction(b.dataset.a, b) };
+
+/* ---------- Shift+klik = merilo (kot v TradingView) ---------- */
+$('#k').addEventListener('pointerdown', e => { if (e.shiftKey && !tool && e.button===0){ startTool('datePriceRange') } }, true);
+/* ---------- desni klik na graf ---------- */
+$('#k').addEventListener('contextmenu', e => {
+  e.preventDefault();
+  setTimeout(()=>{
+    if (alertCtx){ const id=alertCtx; alertCtx=null; openPopAt(e.clientX, e.clientY, item('del','Izbriši alarm',ICON.trash)+item('note','Opomba …',''), v=>{ selAlert=id; const b=dtb.querySelector('[data-al="'+v+'"]'); if (v==='del') delAlert(id); else { showAlertBar(id); dtb.querySelector('[data-al="note"]').click() } }); return }
+    if (ovCtx){ ovCtx=null;
+      openPopAt(e.clientX, e.clientY, item('del','Izbriši',ICON.trash,0,'Del')+item('lock','Zakleni / odkleni',ICON.lock)+item('clone','Kloniraj',ICON.clone), v=>dtbAction(v, dtb)); return }
+    openPopAt(e.clientX, e.clientY,
+      item('reset','Ponastavi pogled grafa',SV('<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v5h5"/>'),0,'Alt+R')+item('alarm','Dodaj alarm na tej ceni',SV('<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/>'))+item('copy','Kopiraj ceno','')+'<hr>'+item('ind','Indikatorji …','',0,'/')+item('sym','Zamenjaj simbol …','')+'<hr>'+item('rmd','Odstrani risbe',ICON.trash)+item('rmi','Odstrani indikatorje',ICON.trash),
+      v=>{ if (v==='alarm'){ const r=$('#k').getBoundingClientRect(); const pp=chart.convertFromPixel([{x:e.clientX-r.left,y:e.clientY-r.top}],{paneId:'candle_pane'}); const val=(Array.isArray(pp)?pp[0]:pp).value; const q=quote(symOf(state.sym)); if (val!=null) newAlert(state.sym, +val.toFixed(q.pp)) } if (v==='reset') resetView(); if (v==='ind') indDialog(); if (v==='sym') symbolSearch();
+        if (v==='copy'){ const r=$('#k').getBoundingClientRect(); const p=chart.convertFromPixel([{x:e.clientX-r.left,y:e.clientY-r.top}],{paneId:'candle_pane'}); const val=(Array.isArray(p)?p[0]:p).value;
+          if (val!=null) navigator.clipboard.writeText(val.toFixed(2)).then(()=>toast('Kopirano: '+val.toFixed(2)),()=>toast('Kopiranje ni uspelo')) }
+        if (v==='rmd'){ snapshot(); chart.removeOverlay({groupId:'d'}); saveDrawings(); closeDtb(); renderLeft() }
+        if (v==='rmi'){ state.inds.forEach(o=>rmInd(o.name)); state.inds=[]; saveInds() } });
+  }, 0);
+});
+function resetView(keepAxis){ yAuto(true); chart.setBarSpace(8); chart.setOffsetRightDistance(80); chart.scrollToRealTime(); if (!keepAxis) setAxis(state.axis) }
+
+/* ---------- spodnja vrstica ---------- */
+const RANGES = [['1D',864e5,'5m','15m'],['5D',4.32e8,'15m','15m'],['1M',2.592e9,'1h','1h'],['3M',7.776e9,'4h','4h'],['6M',1.5552e10,'D','D'],['YTD',null,'D','D'],['1Y',3.1536e10,'D','D'],['5Y',1.5768e11,'W','W'],['All',Infinity,'M','M']];
+$('#ranges').innerHTML = RANGES.map(r=>'<button data-r="'+r[0]+'" title="'+r[0]+'">'+r[0]+'</button>').join('');
+$('#ranges').onclick = e => { const b=e.target.closest('[data-r]'); if (!b) return; const r=RANGES.find(x=>x[0]===b.dataset.r); const s=symOf(state.sym);
+  let tf = s.src==='yahoo' ? (s.daily && !['D','W','M'].includes(r[3]) ? 'D' : r[3]) : r[2]; if (s.dvol && !tfOf(tf).dv) tf = {'5m':'1m','15m':'1h','4h':'1h'}[tf]||'D';
+  pendingRange = r[0]==='YTD' ? Date.now()-Date.UTC(new Date().getUTCFullYear(),0,1) : r[1];
+  if (state.tf===tf) applyRange(); else { state.tf=tf; tfTemp=true; load() } };
+function applyRange(){
+  if (pendingRange==null) return; const span=pendingRange; pendingRange=null;
+  const list=chart.getDataList(); if (!list.length) return;
+  let from = span===Infinity ? 0 : list.findIndex(b=>b.timestamp>=Date.now()-span); if (from<0) from=0;
+  const n = Math.max(5, list.length-from), sz=chart.getSize('candle_pane','main'), w=(sz&&sz.width)||800;
+  chart.setOffsetRightDistance(20); chart.setBarSpace(Math.max(1, Math.min(40, (w-40)/n))); chart.scrollToRealTime();
+}
+function tick(){ const t=new Date().toLocaleTimeString('sl-SI',{timeZone:state.tz,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  let off='UTC'; if (state.tz!=='UTC'){ try { off=new Intl.DateTimeFormat('en-GB',{timeZone:state.tz,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value.replace('GMT','UTC') } catch(e){} }
+  $('#clock').textContent=t+' '+off }
+setInterval(tick,1000); tick();
+$('#clockBtn').onclick = e => openPop(e.currentTarget, item('Europe/Ljubljana','Ljubljana (CET)','',state.tz!=='UTC')+item('UTC','UTC','',state.tz==='UTC'), v=>{ state.tz=v; chart.setTimezone(v); LS.set('tz',v); tick() }, 'up');
+// cene na log osi kot v TradingView: okrogle vrednosti, enakomerno razporejene po višini; bolj podrobne, ko graf raztegneš
+function logTicks({range, bounding, defaultTicks}){
+  if (state.axis!=='log') return defaultTicks;
+  const H=bounding.height, rf=range.realFrom, rr=range.realRange, lo=range.displayFrom, hi=range.displayTo;
+  if (!(rr>0) || !(H>0) || !(hi>0)) return defaultTicks;
+  const L=v=>Math.log10(1+v), Y=v=>Math.round((1-(L(v)-rf)/rr)*H), G=32, ppd=H/rr, out=[];
+  const add=(v,st)=>{ if (v<lo || v>hi) return; const y=Y(v); if (y<8 || y>H-8) return; const dec=Math.max(0, Math.ceil(-Math.log10(st)-1e-9));
+    out.push({value:String(v), coord:y, text:v.toLocaleString('en-US',{minimumFractionDigits:dec, maximumFractionDigits:dec})}) };
+  const k0=Math.floor(Math.log10(Math.max(lo,1e-8))), k1=Math.ceil(Math.log10(hi));
+  if (ppd*Math.log10(2.5) < G){ // zelo stisnjeno: samo 1·10^k (po potrebi vsako n-to desetico) ali 1, 2, 5
+    if (ppd*Math.log10(2) >= G) for (let k=k0;k<=k1;k++) for (const m of [1,2,5]) add(+(m*10**k).toPrecision(12), 10**k);
+    else { const n=Math.max(1, Math.ceil(G/ppd)); for (let k=k0;k<=k1;k++) if (k%n===0) add(10**k, 10**k) }
+  } else {
+    const STEPS=[2.5,2,1,0.5,0.25,0.2,0.1,0.05,0.025,0.02,0.01,0.005,0.0025,0.002,0.001];
+    for (let k=k0;k<=k1;k++){ const u=10**k;
+      for (const [a,b] of [[1,2],[2,5],[5,10]]){
+        let st=b-a; for (const s of STEPS){ if (s>=b-a || Math.abs((b-a)/s-Math.round((b-a)/s))>1e-6) continue; if (Math.log10(b/(b-s))*ppd >= G) st=s; else break }
+        for (let m=a; m<b-1e-9; m+=st) add(+(m*u).toPrecision(12), st*u) } }
+  }
+  out.sort((x,y)=>y.coord-x.coord); const res=[]; for (const t of out){ if (!res.length || Math.abs(res[res.length-1].coord-t.coord)>=G*0.7) res.push(t) }
+  return res.length>=2 ? res : defaultTicks;
+}
+function setAxis(a){ state.axis=a; LS.set('axis2',a); chart.overrideYAxis({paneId:'candle_pane', name: a==='pct'?'percentage':a==='log'?'logarithm':'normal', createTicks: logTicks}); yAuto(true);
+  $('#pctBtn').classList.toggle('on',a==='pct'); $('#logBtn').classList.toggle('on',a==='log'); $('#autoBtn').classList.toggle('on',a!=='pct') }
+$('#pctBtn').onclick=()=>setAxis(state.axis==='pct'?'normal':'pct'); $('#logBtn').onclick=()=>setAxis(state.axis==='log'?'normal':'log'); $('#autoBtn').onclick=()=>{ setAxis(state.axis==='pct'?'normal':state.axis); resetView(true) };
+
+/* ---------- nastavitve, celozaslonski način, posnetek ---------- */
+$('#setBtn').onclick = () => {
+  openModal('<header>Nastavitve grafa<button data-x>✕</button></header><div class="frm">'+
+    '<label for="sUp">Rastoča sveča</label><input type="color" id="sUp" value="'+esc(state.upC)+'">'+
+    '<label for="sDn">Padajoča sveča</label><input type="color" id="sDn" value="'+esc(state.dnC)+'">'+
+    '<label for="sGrid">Mreža</label><input type="checkbox" id="sGrid" '+(state.grid?'checked':'')+' style="width:20px;height:20px;accent-color:#2962ff">'+
+    '<span>Privzete barve</span><button id="sRst">Ponastavi</button></div>');
+  const upd=()=>{ state.upC=$('#sUp').value; state.dnC=$('#sDn').value; state.grid=$('#sGrid').checked; LS.set('upC',state.upC); LS.set('dnC',state.dnC); LS.set('grid',state.grid); applyStyles() };
+  $('#sUp').oninput=upd; $('#sDn').oninput=upd; $('#sGrid').onchange=upd;
+  $('#sRst').onclick=()=>{ $('#sUp').value='#089981'; $('#sDn').value='#f23645'; $('#sGrid').checked=true; upd() };
+};
+$('#fsBtn').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() } catch(e){ toast('Celozaslonski način ni podprt') } };
+$('#snap').onclick = () => { const url = chart.getConvertPictureUrl(true,'png','#0f0f0f');
+  const a=document.createElement('a'); a.href=url; a.download=state.sym.replace(/[^A-Za-z0-9._-]/g,'_')+'_'+state.tf+'_'+new Date().toISOString().slice(0,16).replace(':','-')+'.png'; document.body.appendChild(a); a.click(); a.remove() };
+
+/* ---------- watchlist ---------- */
+function onDvol(s, d){ const l = live[s.id] = live[s.id]||{}; l.last = d.volatility; if (l.open) l.chg = (l.last/l.open-1)*100; paintRow(s.id); if (symOf(state.sym)===s) headerPrice() }
+const ICOL = {BTCUSD:['#f7931a','₿'],'BTC-PERP':['#f7931a','₿'],DVOL:['#3a3a3a','D'],XAUUSD:['#d6a640','Au'],USOIL:['#1e1e1e','◆'],EURUSD:['#1e4fd8','€'],DXY:['#1f7a5c','$'],SPY:['#e8e8e8','S'],VIX:['#43a047','V'],
+  GOOGL:['#ffffff','G'],TSM:['#d32f2f','T'],ADBE:['#e5261f','A'],AMZN:['#ff9900','a'],META:['#0668e1','M'],NFLX:['#141414','N'],MSTR:['#f7931a','₿'],RACE:['#d40000','F'],MCD:['#da291c','M'],NVDA:['#76b900','N'],MSFT:['#00a4ef','M'],AAPL:['#e8e8e8',''],TSLA:['#cc0000','T'],
+  KRK:['#00a651','K'],KRKG:['#00a651','K'],NLB:['#1d3a8a','N'],NLBR:['#1d3a8a','N'],SBITOP:['#0b5aa6','S'],LKPG:['#0a4fa0','L'],PETG:['#d71920','P']};
+function icoHtml(s){ let [bg,t] = ICOL[s.id] || [null, null];
+  if (!bg){ let h=0; for (const ch of s.id) h=(h*31+ch.charCodeAt(0))>>>0; bg='hsl('+(h%360)+',45%,38%)'; t=s.id.replace(/[^A-Z0-9]/gi,'').charAt(0) }
+  const light = /^#(e|f|d)/i.test(bg); return '<span class="ic" style="background:'+bg+';color:'+(light?'#111':'#fff')+'">'+esc(t)+'</span>' }
+function rowHtml(s, sub){ const live=(s.src==='deribit'||s.src==='bitstamp');
+  return '<div class="row" data-id="'+esc(s.id)+'">'+icoHtml(s)+'<b><span class="sy">'+esc(s.id)+(live?'<span class="live" title="v živo"></span>':'')+'</span><small>'+esc(sub||s.name)+'</small></b><span class="n"></span><span class="a"></span><span class="p"></span><span class="x"></span></div>' }
+function renderWL(){
+  let h = '';
+  for (const g of WL){
+    const closed = state.closed.includes(g.group);
+    h += '<div class="grp'+(closed?' closed':'')+'" data-g="'+esc(g.group)+'">'+esc(g.group.toUpperCase())+'</div>';
+    if (closed) continue;
+    g.items.forEach((it,ii)=>{ const s=SYM[it.id]; if (!s) return;
+      h += rowHtml(s).replace(/<\/div>$/, '<span class="ed"><button data-a="up"'+(ii===0?' disabled':'')+'>↑</button><button data-a="dn"'+(ii===g.items.length-1?' disabled':'')+'>↓</button><button data-a="rm">✕</button></span></div>') })
+  }
+  const extra = LS.get('customSyms',[]);
+  if (extra.length){ h += '<div class="grp" data-g="">DERIBIT (DODANO)</div>';
+    for (const id of extra) h += rowHtml(symOf(id), 'desni klik = odstrani').replace(/<\/div>$/, '<span class="ed"><button data-a="rmc">✕</button></span></div>') }
+  h += '<div class="wlf">Delnice/ETF/forex: Yahoo, slovenske delnice: Ljubljanska borza; robot osveži približno vsakih 15–60 min, 24/7 (posodobljeno '+(META.updated?agoTxt(META.updated):'—')+'). BTC in DVOL: Deribit v živo. Simbole urejaš v <b>watchlist.json</b>.</div>';
+  const box=$('#wlList'); box.innerHTML = h; box.classList.toggle('edit', wlEdit); $('#wlEdit').classList.toggle('on', wlEdit);
+  box.querySelectorAll('.row').forEach(r=>{ paintRow(r.dataset.id); r.onpointerdown=e=>wlDragStart(e, r); r.onclick=e=>{ if (wlDragged){ wlDragged=false; return } const b=e.target.closest('.ed button'); if (b){ e.stopPropagation(); wlAct(r.dataset.id, b.dataset.a); return } if (!wlEdit) pick(r.dataset.id) };
+    r.oncontextmenu=e=>{ const id=r.dataset.id; if (!LS.get('customSyms',[]).includes(id)) return; e.preventDefault(); LS.set('customSyms', LS.get('customSyms',[]).filter(x=>x!==id)); renderWL() } });
+  box.querySelectorAll('.grp[data-g]').forEach(g=>g.onclick=()=>{ const n=g.dataset.g; if(!n) return; state.closed = state.closed.includes(n)?state.closed.filter(x=>x!==n):[...state.closed,n]; LS.set('closedGroups',state.closed); renderWL() });
+  markSel();
+  const pills=$('#wlPills'); if (pills){ pills.innerHTML = WL.map((g,i)=>'<button data-gi="'+i+'"'+(i===0?' class="on"':'')+'>'+esc(g.group)+'</button>').join('');
+    pills.onclick = e => { const b=e.target.closest('[data-gi]'); if (!b) return; pills.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+      const gEl=[...document.querySelectorAll('#wlList .grp')][+b.dataset.gi]; if (gEl) $('#wlList').scrollTo({top:gEl.offsetTop-$('#wlList').offsetTop, behavior:'smooth'}) } }
+}
+/* ---------- urejanje watchliste: ✎ → ↑ ↓ ✕ (shrani v watchlist.json prek GitHub ključa, sicer samo v tem brskalniku) ---------- */
+let wlEdit = false, wlTimer = null;
+$('#wlEdit').onclick = () => { wlEdit = !wlEdit; renderWL(); if (!wlEdit) wlFlush() };
+function wlAct(id, a){
+  if (a==='rmc'){ LS.set('customSyms', LS.get('customSyms',[]).filter(x=>x!==id)); renderWL(); return }
+  const g = WL.find(g=>g.items.some(it=>it.id===id)); if (!g) return; const i = g.items.findIndex(it=>it.id===id);
+  if (a==='up' && i>0) [g.items[i-1], g.items[i]] = [g.items[i], g.items[i-1]];
+  else if (a==='dn' && i<g.items.length-1) [g.items[i+1], g.items[i]] = [g.items[i], g.items[i+1]];
+  else if (a==='rm'){ if (WL.reduce((n,g)=>n+g.items.length,0)<=1) return; g.items.splice(i,1); if (state.sym===id){ state.sym='BTCUSD'; load() } }
+  else return;
+  wlChanged();
+}
+function wlChanged(){ LS.set('wlOv', {t:Date.now(), local:!ghTok(), wl:WL}); renderWL(); clearTimeout(wlTimer); wlTimer = setTimeout(wlFlush, wlEdit?2500:800) }
+// premikanje z miško (kot v TV): primi vrstico in jo povleci gor/dol znotraj sekcije; na telefonu v načinu ✎
+let wlDrag = null, wlDragged = false;
+function wlDragStart(e, r){
+  if (e.button!==0 || e.target.closest('.ed button')) return; if (e.pointerType!=='mouse' && !wlEdit) return;
+  const id=r.dataset.id, g=WL.find(g=>g.items.some(it=>it.id===id)); if (!g) return;
+  wlDrag = {id, g, r, y0:e.clientY, on:false};
+}
+function wlDragRows(){ const box=$('#wlList'); return wlDrag.g.items.map(it=>box.querySelector('.row[data-id="'+CSS.escape(it.id)+'"]')).filter(x=>x && x!==wlDrag.r) }
+function wlDragIdx(y){ return wlDragRows().filter(x=>{ const b=x.getBoundingClientRect(); return b.top+b.height/2 < y }).length }
+document.addEventListener('pointermove', e=>{ if (!wlDrag) return; const d=wlDrag;
+  if (!d.on){ if (Math.abs(e.clientY-d.y0) < 6) return; d.on=true; d.r.classList.add('drag') }
+  e.preventDefault(); d.r.style.transform='translateY('+(e.clientY-d.y0)+'px)';
+  const rows=wlDragRows(), k=wlDragIdx(e.clientY); rows.forEach(x=>x.classList.remove('dropA','dropB'));
+  if (k<rows.length) rows[k].classList.add('dropB'); else if (rows.length) rows[rows.length-1].classList.add('dropA') }, {passive:false});
+const wlDragEnd = e=>{ if (!wlDrag) return; const d=wlDrag; if (!d.on){ wlDrag=null; return } const k=wlDragIdx(e.clientY); wlDrag=null; wlDragged=true; setTimeout(()=>wlDragged=false, 0);
+  const i=d.g.items.findIndex(it=>it.id===d.id); const [it]=d.g.items.splice(i,1); d.g.items.splice(k,0,it);
+  if (k===i){ renderWL(); return } wlChanged() };
+document.addEventListener('pointerup', wlDragEnd); document.addEventListener('pointercancel', e=>{ if (wlDrag){ wlDrag=null; renderWL() } });
+async function wlFlush(){
+  clearTimeout(wlTimer); wlTimer=null; const ov=LS.get('wlOv',null); if (!ov || ov.saved) return;
+  if (!ghTok()){ toast('Shranjeno samo v tem brskalniku. Za vse naprave vpiši GitHub ključ (Meni → Alarmi).'); return }
+  try {
+    for (let k=0;k<3;k++){
+      const g = await fetch('https://api.github.com/repos/'+GH_REPO+'/contents/watchlist.json?t='+Date.now(), {headers:{Authorization:'Bearer '+ghTok(), Accept:'application/vnd.github+json'}, cache:'no-store'});
+      if (!g.ok) throw {message:'GitHub '+g.status}; const sha=(await g.json()).sha;
+      const r = await fetch('https://api.github.com/repos/'+GH_REPO+'/contents/watchlist.json', {method:'PUT', headers:{Authorization:'Bearer '+ghTok(), Accept:'application/vnd.github+json'},
+        body: JSON.stringify({message:'watchlist iz aplikacije', content: b64enc(JSON.stringify(WL, null, 1)+'\n'), sha})});
+      if (r.ok){ LS.set('wlOv', {t:Date.now(), local:false, saved:true, wl:WL}); toast('Watchlist shranjen'); return }
+      if (r.status!==409 && r.status!==422) throw {message:'GitHub '+r.status};
+    }
+    throw {message:'konflikt'};
+  } catch(e){ toast('Watchlist ni shranjen na GitHub: '+(e.message||e)) }
+}
+window.addEventListener('pagehide', ()=>{ if (wlTimer) wlFlush() });
+function paintRow(id){
+  const r = document.querySelector('.row[data-id="'+CSS.escape(id)+'"]'); if (!r) return;
+  const q = quote(symOf(id));
+  r.querySelector('.n').textContent = fmt(q.last, q.pp);
+  const p = r.querySelector('.p'); p.textContent = q.chg==null?'—':(q.chg>=0?'+':'−')+Math.abs(q.chg).toFixed(2)+'%'; p.className='p '+(q.chg==null?'':q.chg>=0?'up':'dn');
+  const a = r.querySelector('.a'); if (a){ const ab = (q.last!=null && q.chg!=null) ? q.last - q.last/(1+q.chg/100) : null;
+    a.textContent = ab==null ? '' : (ab>=0?'+':'−')+fmt(Math.abs(ab), q.pp); a.className='a '+(ab==null?'':ab>=0?'up':'dn') }
+  const x = r.querySelector('.x'); if (x){ const e=(META.symbols[id]||{}).ext;
+    if (e && e.p!=null && Date.now()-e.t < EXT_MAX){ x.innerHTML='<span class="xs">'+(e.s==='pre'?'☀ Pre':'☾ Post')+'</span> '+fmt(e.p, q.pp)+' <span class="'+(e.chg>=0?'up':'dn')+'">'+(e.chg>=0?'+':'−')+Math.abs(e.chg).toFixed(2)+'%</span>'; x.style.display='' }
+    else { x.textContent=''; x.style.display='none' } }
+}
+function markSel(){ document.querySelectorAll('.row').forEach(r=>r.classList.toggle('sel', r.dataset.id===state.sym)) }
+function startLiveWL(){
+  for (const s of Object.values(SYM)){ if (s.src!=='bitstamp') continue;
+    fetch('https://www.bitstamp.net/api/v2/ohlc/'+s.pair+'/?step=86400&limit=1').then(r=>r.json()).then(j=>{ const t=j.data.ohlc[j.data.ohlc.length-1]; const l=live[s.id]=live[s.id]||{}; l.open=+t.open; if (l.last==null) l.last=+t.close; l.chg=(l.last/l.open-1)*100; paintRow(s.id); if (symOf(state.sym)===s) headerPrice() }).catch(()=>{});
+    let tp=0; bsSub(s.pair, t=>{ const l=live[s.id]=live[s.id]||{}; l.last=t.price; if (l.open) l.chg=(l.last/l.open-1)*100; const now=Date.now(); if (now-tp>500){ tp=now; paintRow(s.id); if (symOf(state.sym)===s) headerPrice() } }, 'wl_'+s.id);
+  }
+  for (const s of Object.values(SYM)){
+    if (s.src!=='deribit' || !WL.some(g=>g.items.some(i=>i.id===s.id))) continue;
+    if (s.dvol){
+      const ch='deribit_volatility_index.'+s.dvol.toLowerCase()+'_usd'; wlChs.add(ch); subscribe(ch, d=>onDvol(s,d));
+      const now=Date.now(); rpc('public/get_volatility_index_data',{currency:s.dvol,start_timestamp:now-3*864e5,end_timestamp:now,resolution:'1D'})
+        .then(r=>{ const d=(r.data||[]).sort((a,b)=>a[0]-b[0]); const t=d[d.length-1]; if(!t) return; const l=live[s.id]=live[s.id]||{}; l.open=t[1]; if(l.last==null) l.last=t[4]; l.chg=(l.last/l.open-1)*100; paintRow(s.id); headerPrice() }).catch(()=>{});
+    } else {
+      const ch='ticker.'+s.inst+'.100ms'; wlChs.add(ch);
+      let tp=0; subscribe(ch, d=>{ const l=live[s.id]=live[s.id]||{}; l.last=d.last_price; l.chg=d.stats&&d.stats.price_change;
+        const now=Date.now(); if (now-tp>500){ tp=now; paintRow(s.id); if (symOf(state.sym)===s) headerPrice() } });
+    }
+  }
+}
+function toggleWL(){ const a=$('#app');
+  if (matchMedia('(max-width:900px)').matches) a.classList.toggle('wlopen');
+  else { a.classList.toggle('nowl'); LS.set('nowl', a.classList.contains('nowl')); $('#wlBtn').classList.toggle('on', !a.classList.contains('nowl')) }
+  setTimeout(()=>chart.resize(),0) }
+$('#wlBtn').onclick=toggleWL; $('#wlBtnM').onclick=toggleWL;
+const mq=matchMedia('(max-width:900px)'); const mqf=()=>{ $('#wlBtnM').style.display = mq.matches?'inline-flex':'none' }; mq.addEventListener('change',mqf); mqf();
+if (LS.get('nowl',false)){ $('#app').classList.add('nowl'); $('#wlBtn').classList.remove('on') }
+
+async function loadMeta(){
+  try { const r = await fetch('data/meta.json?t='+Date.now()); if (!r.ok) throw 0; const m = await r.json();
+    const changed = m.updated !== META.updated; META = m; return changed } catch(e){ return false }
+}
+setInterval(async ()=>{ if (await loadMeta()){ renderWL(); headerPrice(); if (symOf(state.sym).src==='yahoo') load(); else updateStatus() } }, 5*60*1000);
+
+
+/* ---------- telefon: meniji kot v TradingView aplikaciji ---------- */
+$('#mTf').onclick = e => { const s=symOf(state.sym);
+  const groups=[['Minute',['1m','3m','5m','15m','30m']],['Ure',['1h','2h','4h','12h']],['Dnevi',['D','W','M']]];
+  let h=''; for (const [g,ks] of groups){ const vis=ks.filter(k=>allowedTf(s,tfOf(k))); if (!vis.length) continue; h+='<div class="hd">'+g+'</div><div class="tgrid">'+vis.map(k=>'<div class="it'+(k===state.tf?' on':'')+'" data-v="'+k+'"><b style="font-size:15px">'+k+'</b></div>').join('')+'</div>' }
+  h += '<div class="hd">Obdobje</div><div class="tgrid">'+RANGES.map(r=>'<div class="it" data-v="R:'+r[0]+'"><b>'+r[0]+'</b></div>').join('')+'</div>';
+  openPop(e.currentTarget, h, v=>{ if (v.startsWith('R:')){ const b=document.querySelector('#ranges [data-r="'+v.slice(2)+'"]'); if (b) b.click() } else { state.tf=v; load() } }) };
+function moreMenu(anchor){
+  const h = item('reset','Ponastavi pogled grafa',SV('<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v5h5"/>'))+item('search','Iskanje simbola',SV('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'))+item('alarms','Alarmi (Telegram)',SV('<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>'))+item('drb','Deribit pozicije (ključ samo za branje)',SV('<path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2"/>'))+
+    item('ind','Indikatorji',SV('<path d="M3 17l5-6 4 4 8-9"/>'))+
+    item('ct','Vrsta grafa',CTS.find(c=>c[0]===state.ct)[2])+'<hr>'+
+    item('log','Logaritemska lestvica','',state.axis==='log')+item('pct','Odstotna lestvica','',state.axis==='pct')+item('lin','Navadna lestvica','',state.axis==='normal')+
+    '<hr>'+
+    item('cross','Kazalec: križ',ICON.cross,state.cursor==='cross')+item('dot','Kazalec: pika',ICON.dot,state.cursor==='dot')+'<hr>'+
+    item('tz','Časovni pas: '+(state.tz==='UTC'?'UTC':'Ljubljana'),'')+item('set','Nastavitve grafa','')+item('snap','Posnetek grafa','')+item('fs','Celozaslonski način','')+'<hr><div class="hd" style="text-transform:none">Verzija '+esc(BUILD.slice(0,7))+' · zaslon '+innerWidth+' px</div>';
+  openPop(anchor, h, v=>{
+    if (v==='search') symbolSearch(); if (v==='alarms') alertDialog(); if (v==='drb') posDialog(); if (v==='ind') indDialog(); if (v==='ct') $('#ctBtn').click();
+    if (v==='log') setAxis('log'); if (v==='pct') setAxis('pct'); if (v==='lin') setAxis('normal'); if (v==='reset') resetView(true);
+    if (v==='cross'||v==='dot') setCursor(v);
+    if (v==='tz'){ state.tz = state.tz==='UTC'?'Europe/Ljubljana':'UTC'; chart.setTimezone(state.tz); LS.set('tz',state.tz); tick() }
+    if (v==='set') $('#setBtn').click(); if (v==='snap') $('#snap').click(); if (v==='fs') $('#fsBtn').click() });
+}
+$('#mMore').onclick = e => moreMenu(e.currentTarget);
+$('#fab').onclick = e => {
+  let h='';
+  const QUICK=[['_alarm','Alarm'],['datePriceRange','Merilo %'],['segment','Trend linija'],['horizontalStraightLine','Horizontalna'],['horizontalRayLine','Horiz. žarek'],['fibonacciLine','Fib'],['longPosition','Long'],['shortPosition','Short'],['rect','Pravokotnik']];
+  h+='<div class="hd">Najpogostejša</div><div class="tgrid">'+QUICK.map(([k,l])=>'<div class="it'+(tool===k?' on':'')+'" data-v="'+k+'">'+(k==='_alarm'?SV('<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>'):k==='datePriceRange'?ICON.ruler:ICON[k])+'<span>'+l+'</span></div>').join('')+'</div>';
+  const secs=[['Linije','lines'],['Fibonacci','fib'],['Napovedi in meritve','measure'],['Geometrijske oblike','shapes'],['Besedilo in oznake','text']];
+  for (const [t,id] of secs){ const g=GROUPS.find(x=>x.id===id); h+='<div class="hd">'+t+'</div><div class="tgrid">'+g.items.map(i=>'<div class="it'+(tool===i[0]?' on':'')+'" data-v="'+i[0]+'">'+ICON[i[0]]+'<span>'+esc(i[1])+'</span></div>').join('')+'</div>' }
+  const ov=myOverlays(), locked=ov.length>0&&ov.every(o=>o.lock), hidden=ov.length>0&&ov.every(o=>!o.visible);
+  h+='<div class="hd">Nastavitve risanja</div><div class="tgrid">'+
+    '<div class="it'+(state.magnet!=='off'?' on':'')+'" data-v="_mag">'+ICON.magnet+'<span>Magnet</span></div>'+
+    '<div class="it'+(state.stay?' on':'')+'" data-v="_stay">'+ICON.stay+'<span>Ostani v risanju</span></div>'+
+    '<div class="it'+(locked?' on':'')+'" data-v="_lock">'+(locked?ICON.lock:ICON.unlock)+'<span>'+(locked?'Odkleni':'Zakleni')+' vse</span></div>'+
+    '<div class="it'+(hidden?' on':'')+'" data-v="_hide">'+(hidden?ICON.eyeOff:ICON.eye)+'<span>'+(hidden?'Pokaži':'Skrij')+' vse</span></div>'+
+    '<div class="it" data-v="_undo">'+SV('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-4"/>')+'<span>Razveljavi</span></div>'+
+    '<div class="it" data-v="_redo">'+SV('<path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h4"/>')+'<span>Uveljavi</span></div>'+
+    '<div class="it" data-v="_del">'+ICON.trash+'<span>Izbriši risbe</span></div>'+
+    (tool?'<div class="it" data-v="_cancel">'+SV('<path d="M6 6l12 12M18 6L6 18"/>')+'<span>Prekliči</span></div>':'')+'</div>';
+  openPop(e.currentTarget, h, v=>{
+    if (!v.startsWith('_')){ const g=GROUPS.find(x=>x.items.some(i=>i[0]===v)); if (g){ groupSel[g.id]=v; LS.set('groupSel',groupSel) } startTool(v); return }
+    if (v==='_alarm'){ const c=curPrice(); if (c!=null) newAlert(state.sym, +c.toFixed(quote(symOf(state.sym)).pp)); return }
+    if (v==='_mag'){ state.magnet = state.magnet==='off' ? 'strong' : 'off'; LS.set('magnet2',state.magnet); toast(state.magnet==='off'?'Magnet izklopljen':'Magnet vklopljen') }
+    if (v==='_stay'){ state.stay=!state.stay; LS.set('stay',state.stay); toast(state.stay?'Ostanem v načinu risanja':'Po risbi nazaj na kazalec') }
+    if (v==='_lock'){ const o=myOverlays(); const l=!(o.length&&o.every(x=>x.lock)); o.forEach(x=>chart.overrideOverlay({id:x.id,lock:l})); saveDrawings(); toast(l?'Risbe zaklenjene':'Risbe odklenjene') }
+    if (v==='_hide'){ const o=myOverlays(); const vis=o.length>0&&o.every(x=>!x.visible); o.forEach(x=>chart.overrideOverlay({id:x.id,visible:vis})) }
+    if (v==='_undo') undo(); if (v==='_redo') redo(); if (v==='_cancel') cancelTool();
+    if (v==='_del'){ if (!myOverlays().length) return; if (confirm('Izbrišem vse risbe na '+state.sym+'?')){ snapshot(); chart.removeOverlay({groupId:'d'}); saveDrawings(); closeDtb(); toast('Risbe izbrisane') } }
+    renderLeft() });
+};
+function setTab(t){ document.querySelectorAll('#mnav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===(t==='search'||t==='menu'?'chart':t)));
+  const a=$('#app'); if (t==='wl') a.classList.add('wlopen'); else a.classList.remove('wlopen') }
+$('#mnav').onclick = e => { const b=e.target.closest('[data-tab]'); if (!b) return; const t=b.dataset.tab;
+  if (t==='search'){ setTab('chart'); symbolSearch(); return } if (t==='menu'){ moreMenu(b); return }
+  setTab(t); setTimeout(()=>chart.resize(),0) };
+mq.addEventListener('change', ()=>{ applyStyles(); closePop() });
+
+/* ---------- OPCIJE: ločen BTC pogled (stožec pričakovanega gibanja + IV panel) ---------- */
+const OPT_SYM='BTC-PERP';
+const OPT = {on:false, prev:null, exp:[], dv:new Map(), dvLast:null, S:null, timer:null};
+const MON = {JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
+const expTs = code => { const m=/^(\d{1,2})([A-Z]{3})(\d{2})$/.exec(code); return m ? Date.UTC(2000+ +m[3], MON[m[2]], +m[1], 8) : null };
+const kfmt = v => v>=1e4 ? (v/1e3).toFixed(1)+'k' : fmt(v,0);
+function rvSeries(closes, n, perYear=365){ const out=closes.map(()=>null);
+  for (let i=n;i<closes.length;i++){ let s=0, s2=0; for (let j=i-n+1;j<=i;j++){ const r=Math.log(closes[j]/closes[j-1]); s+=r; s2+=r*r }
+    const m=s/n, v=(s2-n*m*m)/(n-1); out[i]=Math.sqrt(Math.max(v,0)*perYear)*100 } return out }
+function rvFor(list){ if (list.length<3) return list.map(()=>null); const per=Math.max(6e4, list[list.length-1].timestamp-list[list.length-2].timestamp);
+  return rvSeries(list.map(k=>k.close), Math.max(5, Math.round(30*864e5/per)), 365*864e5/per) }
+klinecharts.registerIndicator({
+  name:'IVRV', shortName:'IV (DVOL) vs realizirana vol. 30d', precision:1, calcParams:[30],
+  figures:[{key:'iv', title:'DVOL: ', type:'line', styles:()=>({color:'#ff9800', size:2})},{key:'rv', title:'RV30: ', type:'line', styles:()=>({color:'#2962ff', size:2})}],
+  calc: (list, ind) => { const rv=rvFor(list);
+    return list.map((k,i)=>({iv: OPT.dv.get(Math.floor(k.timestamp/864e5)) ?? (i===list.length-1 ? OPT.dvLast : null), rv: rv[i]})) }
+});
+klinecharts.registerIndicator({
+  name:'OPTRNG', shortName:'', series:'price', precision:0, calcParams:[],
+  figures:[{key:'hi', type:'line', styles:()=>({color:'rgba(0,0,0,0)', size:0})},{key:'lo', type:'line', styles:()=>({color:'rgba(0,0,0,0)', size:0})}],
+  calc: list => list.map((k,i)=> i===list.length-1 && OPT.rng ? {hi:OPT.rng[0], lo:OPT.rng[1]} : {}),
+  createTooltipDataSource: () => ({name:'', calcParamsText:'', values:[], features:[], icons:[]})
+});
+reg({ name:'ivCone', totalStep:2, needDefaultPointFigure:false,
+  createPointFigures: ({chart, overlay}) => {
+    const d=overlay.extendData; if (!d || !d.nodes || !d.nodes.length) return [];
+    const P=(t,v)=>{ const r=chart.convertToPixel([{timestamp:t,value:v}],{paneId:'candle_pane'}); return Array.isArray(r)?r[0]:r };
+    const pts=k=>[P(d.t0,d.S), ...d.nodes.map(n=>P(n.ts,n[k]))];
+    const u1=pts('u1'), l1=pts('l1'), u2=pts('u2'), l2=pts('l2'), figs=[];
+    figs.push({type:'polygon', attrs:{coordinates:[...u2, ...l2.slice().reverse()]}, styles:{style:'fill', color:'rgba(41,98,255,0.06)'}, ignoreEvent:true});
+    figs.push({type:'polygon', attrs:{coordinates:[...u1, ...l1.slice().reverse()]}, styles:{style:'fill', color:'rgba(41,98,255,0.16)'}, ignoreEvent:true});
+    for (const [c,col,dash] of [[u1,'#2962ff',0],[l1,'#2962ff',0],[u2,'#787b86',1],[l2,'#787b86',1]])
+      figs.push({type:'line', attrs:{coordinates:c}, styles:{color:col, size:dash?1:1.5, style:dash?'dashed':'solid', dashedValue:[4,4]}, ignoreEvent:true});
+    const sz=chart.getSize('candle_pane','main')||{}, PH=sz.height||400, PW=sz.width||600; let k=0;
+    d.nodes.forEach((n,i)=>{ if (!n.lab) return; const a=u1[i+1], b=l1[i+1];
+      // oznaka nad ±2σ; če je to nad vrhom grafa (daljni expiryji), gre na dno grafa (zgoraj desno je kartica Opcije)
+      const top=u2[i+1].y-4, ly = top>=22 ? top : Math.min(PH-6, l2[i+1].y+16) - 18*(top<22 && l2[i+1].y+16>PH-6 ? k++ : 0), al = a.x>PW-80 ? 'right' : a.x<80 ? 'left' : 'center';
+      figs.push({type:'line', attrs:{coordinates:[{x:a.x,y:u2[i+1].y},{x:a.x,y:l2[i+1].y}]}, styles:{color:'rgba(255,152,0,0.5)', size:1, style:'dashed', dashedValue:[2,3]}, ignoreEvent:true});
+      figs.push({type:'text', attrs:{x:a.x, y:ly, text:n.lab+' 1σ ±'+n.pct.toFixed(1)+'%', align:al, baseline:'bottom'}, styles:{...lbl('#ff9800'), color:'#000', size:10}, ignoreEvent:true});
+      figs.push({type:'text', attrs:{x:a.x, y:a.y-2, text:kfmt(n.u1), align:'center', baseline:'bottom'}, styles:{color:'#82a6ff', size:10, backgroundColor:'transparent'}, ignoreEvent:true});
+      figs.push({type:'text', attrs:{x:b.x, y:b.y+2, text:kfmt(n.l1), align:'center', baseline:'top'}, styles:{color:'#82a6ff', size:10, backgroundColor:'transparent'}, ignoreEvent:true}) });
+    return figs;
+  }
+});
+async function optData(){
+  const now=Date.now();
+  const [book, dv] = await Promise.all([
+    rpc('public/get_book_summary_by_currency',{currency:'BTC', kind:'option'}),
+    rpc('public/get_volatility_index_data',{currency:'BTC', start_timestamp:now-400*864e5, end_timestamp:now, resolution:'1D'})
+  ]);
+  OPT.dv = new Map((dv.data||[]).map(d=>[Math.floor(d[0]/864e5), d[4]]));
+  const dvs=(dv.data||[]).filter(d=>d[0]>=now-365*864e5).map(d=>d[4]); OPT.dvLast = dvs.length ? dvs[dvs.length-1] : null;
+  OPT.dvStats = dvs.length ? {cur:OPT.dvLast, min:Math.min(...dvs), max:Math.max(...dvs), pct: dvs.filter(v=>v<OPT.dvLast).length/dvs.length*100} : null;
+  // ATM IV za vsako expiry: interpolacija med strikeoma okoli underlying cene (povprečje call+put)
+  const by = {};
+  for (const o of book||[]){ const p=o.instrument_name.split('-'); if (p.length!==4 || o.mark_iv==null) continue; const t=expTs(p[1]); if (!t || t<=now) continue;
+    const e = by[p[1]] = by[p[1]] || {code:p[1], ts:t, F:o.underlying_price, k:{}}; const K=+p[2]; (e.k[K]=e.k[K]||[]).push(o.mark_iv) }
+  OPT.exp = Object.values(by).map(e=>{ const Ks=Object.keys(e.k).map(Number).sort((a,b)=>a-b); const iv=K=>e.k[K].reduce((a,b)=>a+b,0)/e.k[K].length;
+    let lo=Ks.filter(K=>K<=e.F).pop(), hi=Ks.find(K=>K>=e.F); if (lo==null) lo=hi; if (hi==null) hi=lo;
+    const atm = lo===hi ? iv(lo) : iv(lo)+(iv(hi)-iv(lo))*(e.F-lo)/(hi-lo);
+    const d=new Date(e.ts); return {...e, atm, days:(e.ts-now)/864e5, fri:d.getUTCDay()===5} }).sort((a,b)=>a.ts-b.ts);
+}
+function optDraw(){
+  const L=chart.getDataList(); if (!L.length || !OPT.exp.length) return;
+  const last=L[L.length-1], S=last.close, now=Date.now(); OPT.S=S;
+  // stožec gre do 95 dni ali do expiryja zadnje moje odprte opcije (Deribit pozicije), kar je dlje
+  const pc=new Set(POS.list.map(x=>x.code)), pEnd=POS.list.reduce((m,x)=>Math.max(m,x.exp||0),0), hz=Math.max(now+95*864e5, pEnd);
+  const fr=OPT.exp.filter(e=>(e.fri || pc.has(e.code)) && e.ts<=hz);
+  const lastFri = e => { const d=new Date(e.ts); return new Date(e.ts+7*864e5).getUTCMonth()!==d.getUTCMonth() };
+  const labs=new Set(); fr.filter(e=>e.days<=95).slice(0,2).forEach(e=>labs.add(e.code)); fr.filter(e=>e.days<=95 && lastFri(e)).slice(0,3).forEach(e=>labs.add(e.code));
+  fr.filter(e=>pc.has(e.code)).forEach(e=>labs.add(e.code)); OPT.posEnd=pEnd>now ? pEnd : 0;
+  const nodes=fr.map(e=>{ const s=e.atm/100*Math.sqrt(e.days/365); const d=new Date(e.ts);
+    return {ts:e.ts, u1:S*Math.exp(s), l1:S*Math.exp(-s), u2:S*Math.exp(2*s), l2:S*Math.exp(-2*s), pct:(Math.exp(s)-1)*100,
+      lab: labs.has(e.code) ? (pc.has(e.code)?'★ ':'')+dmyU(e.ts) : null} });
+  const nr=nodes.filter((n,i)=>fr[i].days<=35 || pc.has(fr[i].code)); const rr=nr.length?nr:nodes.slice(0,1); OPT.rng=[Math.max(...rr.map(n=>n.u1))*1.02, Math.min(...rr.map(n=>n.l1))*0.98];
+  chart.removeIndicator({name:'OPTRNG', paneId:'candle_pane'}); chart.createIndicator({name:'OPTRNG', paneId:'candle_pane'}, true);
+  chart.removeOverlay({groupId:'opt'});
+  chart.createOverlay({name:'ivCone', groupId:'opt', lock:true, points:[{timestamp:last.timestamp, value:S},{timestamp:last.timestamp, value:S}], extendData:{t0:last.timestamp, S, nodes}});
+  optCard(fr, labs);
+}
+let OPT_CARD_ARGS=null;
+function optCardRefresh(){ if (OPT.on && OPT_CARD_ARGS) optCard(...OPT_CARD_ARGS) }
+function optCard(fr, labs){
+  OPT_CARD_ARGS=[fr, labs];
+  let c=$('#optCard'); if (!c){ c=document.createElement('div'); c.id='optCard'; $('#chart').appendChild(c) }
+  const st=OPT.dvStats, S=OPT.S;
+  const rvNow = (()=>{ const r=rvFor(chart.getDataList()); return r[r.length-1] })();
+  const rank = st ? (st.cur-st.min)/(st.max-st.min)*100 : null, prem = st && rvNow!=null ? st.cur-rvNow : null;
+  const lvl = st==null ? '—' : st.pct>=70 ? '<b style="color:#f23645">VISOKA</b>' : st.pct<=30 ? '<b style="color:#089981">NIZKA</b>' : '<b style="color:#ffb74d">SREDNJA</b>';
+  // expiryji mojih opcij so v tabeli Moje pozicije (razpon v vrstici opcije), tukaj samo ostali – brez podvajanja
+  const rows = fr.filter(e=>labs.has(e.code) && !POS.list.some(x=>x.code===e.code)).map(e=>{ const s=e.atm/100*Math.sqrt(e.days/365), d=new Date(e.ts);
+    return '<tr><td>'+dmyU(e.ts)+'</td><td>'+Math.round(e.days)+'d</td><td>'+e.atm.toFixed(1)+'%</td><td>'+kfmt(S*Math.exp(-s))+' – '+kfmt(S*Math.exp(s))+'</td></tr>' }).join('');
+  c.innerHTML='<div class="oh"><b>Opcije'+(st?' · DVOL '+st.cur.toFixed(1):'')+' ▾</b></div>'+
+    (st ? '<div>DVOL <b>'+st.cur.toFixed(1)+'</b> · IV je '+lvl+'</div><div class="om">IV rank '+rank.toFixed(0)+'% · percentil '+st.pct.toFixed(0)+'% (1 leto: '+st.min.toFixed(0)+'–'+st.max.toFixed(0)+')</div>' : '')+
+    (rvNow!=null ? '<div>RV30 <b>'+rvNow.toFixed(1)+'</b> · premija IV−RV <b style="color:'+(prem>=0?'#089981':'#f23645')+'">'+(prem>=0?'+':'')+prem.toFixed(1)+'</b></div>' : '')+
+    (rows ? '<table><tr><th>Expiry</th><th></th><th>ATM IV</th><th>±1σ (68%)</th></tr>'+rows+'</table>' : '')+
+    '<div class="om">Modro polje = ±1σ, črtkano = ±2σ (95%) · Deribit mark IV'+(OPT.posEnd?' · stožec do expiryja moje zadnje opcije':'')+'</div>'+posHtml();
+  const ps=c.querySelector('#posSet'); if (ps) ps.onclick=e=>{ e.preventDefault(); e.stopPropagation(); posDialog() };
+  c.querySelector('.oh').onclick=()=>{ c.classList.toggle('min'); LS.set('optMin', c.classList.contains('min')) };
+  c.classList.toggle('min', !!LS.get('optMin', isM()));
+}
+async function optRefresh(){ try { await Promise.all([optData(), posFetch()]); optDraw(); posDraw(); if (OPT.on){ chart.removeIndicator({name:'IVRV', paneId:'pane_IVRV'}); chart.createIndicator({name:'IVRV', paneId:'pane_IVRV'}, false, {height: isM()?120:150}) } } catch(e){ toast('Opcije: '+(e.message||e)) } }
+function optFit(){
+  const L=chart.getDataList(); if (L.length<3) return; const per=L[L.length-1].timestamp-L[L.length-2].timestamp;
+  const sz=chart.getSize('candle_pane','main'), W=(sz&&sz.width)||600, bs=chart.getBarSpace().bar;
+  // prihodnji prostor desno: 35 dni ali do zadnjega expiryja mojih opcij; če je predaleč, se graf toliko oddalji (stisne), da se stožec vidi do konca
+  const days=Math.max(35, OPT.posEnd ? (OPT.posEnd-L[L.length-1].timestamp)/864e5+2 : 0), bars=days*864e5/per, cap=W*(OPT.posEnd?0.55:0.45);
+  let b=bs; if (OPT.posEnd && bars*b>cap){ b=Math.max(1, cap/bars); chart.setBarSpace(b) }
+  chart.setOffsetRightDistance(Math.min(cap, bars*b)+10);
+}
+function optOn(){
+  if (!OPT.on){ OPT.on=true; OPT.timer=setInterval(optRefresh, 5*60*1000); OPT.ptimer=setInterval(async()=>{ if (!drbKey()) return; await posFetch(); optDraw(); posDraw() }, 60*1000) }
+  optRefresh().then(optFit);
+}
+function optOff(){
+  if (!OPT.on) return; OPT.on=false; clearInterval(OPT.timer); clearInterval(OPT.ptimer);
+  chart.removeOverlay({groupId:'opt'}); chart.removeOverlay({groupId:'pos'}); chart.removeIndicator({name:'IVRV', paneId:'pane_IVRV'}); chart.removeIndicator({name:'OPTRNG', paneId:'candle_pane'});
+  const c=$('#optCard'); if (c) c.remove();
+}
+/* ---------- moje Deribit pozicije (ključ samo za branje, shranjen samo v tem brskalniku) ---------- */
+const POS = {list:[], fut:[], err:null, t:0};
+const usd = v => (v<0?'-$':'$')+fmt(Math.abs(v||0),0);
+const drbKey = () => LS.get('drbKey', null);
+async function posFetch(){
+  const k=drbKey(); if (!k) { POS.list=[]; POS.fut=[]; return }
+  try {
+    const a = await rpc('public/auth',{grant_type:'client_credentials', client_id:k.id, client_secret:k.secret});
+    const [r, rf] = await Promise.all([rpc('private/get_positions',{currency:'any', kind:'option', access_token:a.access_token}),
+      rpc('private/get_positions',{currency:'any', kind:'future', access_token:a.access_token})]);
+    // perpetual (BTC-PERPETUAL = inverse, size v USD, P&L v BTC; BTC_USDC-PERPETUAL = linear, P&L v USDC)
+    POS.fut = (rf||[]).filter(x=>x.size && Math.abs(x.size)>1e-9 && /^BTC(_USDC)?-PERPETUAL$/.test(x.instrument_name)).map(x=>{ const lin=x.instrument_name!=='BTC-PERPETUAL';
+      // P&L = total_profit_loss (= stolpec PNL na Deribitu, od odprtja). floating_profit_loss je samo od zadnje dnevne poravnave (USPL)!
+      const tpl = x.total_profit_loss!=null ? x.total_profit_loss : (lin ? (x.mark_price-x.average_price)*x.size : x.size*(1/x.average_price-1/x.mark_price));
+      return {...x, lin, plBtc: lin ? null : tpl, plUsd: lin ? tpl : tpl*(x.index_price||x.mark_price), btc: x.size_currency!=null ? x.size_currency : (lin ? x.size : x.size/x.mark_price)} });
+    POS.list = (r||[]).filter(x=>x.size && Math.abs(x.size)>1e-9 && /^BTC(_USDC)?-/.test(x.instrument_name)).map(x=>{ const p=x.instrument_name.split('-');
+      const lin=p[0]!=='BTC', tpl = x.total_profit_loss!=null ? x.total_profit_loss : (x.mark_price-x.average_price)*x.size;
+      return {...x, lin, plBtc: lin ? null : tpl, plUsd: lin ? tpl : tpl*x.index_price, exp:expTs(p[1]), code:p[1], K:+p[2], cp:p[3]} }).sort((a,b)=>a.exp-b.exp||a.K-b.K);
+    POS.err=null; POS.t=Date.now();
+  } catch(e){ POS.err = (e && (e.message||e.code)) || 'napaka'; }
+}
+reg({ name:'posLines', totalStep:2, needDefaultPointFigure:false,
+  createPointFigures: ({chart, overlay}) => {
+    const d=overlay.extendData; if (!d || !d.list) return []; const figs=[];
+    const P=(t,v)=>{ const r=chart.convertToPixel([{timestamp:t,value:v}],{paneId:'candle_pane'}); return Array.isArray(r)?r[0]:r };
+    for (const x of d.list){ const a=P(d.t0,x.K), b=P(x.exp,x.K), col = x.cp==='P' ? '#f23645' : '#089981';
+      figs.push({type:'line', attrs:{coordinates:[a,b]}, styles:{color:col, size:2, style:'solid'}, ignoreEvent:true});
+      if (x.be!=null){ const c=P(d.t0,x.be), e=P(x.exp,x.be); figs.push({type:'line', attrs:{coordinates:[c,e]}, styles:{color:col, size:1, style:'dashed', dashedValue:[3,3]}, ignoreEvent:true});
+        figs.push({type:'text', attrs:{x:e.x+3, y:e.y, text:'BE '+kfmt(x.be), align:'left', baseline:'middle'}, styles:{color:col, size:10, backgroundColor:'transparent'}, ignoreEvent:true}) }
+      figs.push({type:'text', attrs:{x:b.x+3, y:b.y, text:(x.size<0?'S ':'L ')+x.cp+' '+kfmt(x.K)+' ×'+Math.abs(x.size), align:'left', baseline:'middle'}, styles:{...lbl(col), size:10}, ignoreEvent:true}) }
+    return figs;
+  }
+});
+// vstopna črta perpetuala: vodoravna čez cel graf, barva/debelina kot Lukova vodoravna črta na BTCUSD (#2962ff, 2)
+reg({ name:'perpLine', totalStep:2, needDefaultPointFigure:false,
+  createPointFigures: ({chart, overlay, bounding}) => { const d=overlay.extendData; if (!d) return [];
+    const r=chart.convertToPixel([{timestamp:d.t, value:d.p}],{paneId:'candle_pane'}); const y=(Array.isArray(r)?r[0]:r).y, W=bounding.width;
+    return [{type:'line', attrs:{coordinates:[{x:0,y},{x:W,y}]}, styles:{color:'#2962ff', size:2, style:'solid'}, ignoreEvent:true},
+      {type:'text', attrs:{x:4, y:y-3, text:d.txt, align:'left', baseline:'bottom'}, styles:{color:'#fff', size:11, backgroundColor:'#2962ff', borderRadius:2, paddingLeft:4, paddingRight:4, paddingTop:2, paddingBottom:2}, ignoreEvent:true}] },
+  createYAxisFigures: ({chart, overlay, bounding}) => { const d=overlay.extendData; if (!d) return [];
+    const r=chart.convertToPixel([{timestamp:d.t, value:d.p}],{paneId:'candle_pane'}); const y=(Array.isArray(r)?r[0]:r).y;
+    return [{type:'text', attrs:{x:0, y, text:fmt(d.p,1), align:'left', baseline:'middle'}, styles:{color:'#fff', size:12, backgroundColor:'#2962ff', borderRadius:2, paddingLeft:4, paddingRight:4, paddingTop:3, paddingBottom:3}, ignoreEvent:true}] }
+});
+// pre/post-market cena na VSEH intervalih (kot TV: 'Pre/post market price line' + oznaka na cenovni osi)
+reg({ name:'extLine', totalStep:2, needDefaultPointFigure:false,
+  createPointFigures: ({chart, overlay, bounding}) => { const d=overlay.extendData; if (!d) return [];
+    const r=chart.convertToPixel([{timestamp:d.t, value:d.p}],{paneId:'candle_pane'}); const y=(Array.isArray(r)?r[0]:r).y;
+    return [{type:'line', attrs:{coordinates:[{x:0,y},{x:bounding.width,y}]}, styles:{color:d.c, size:1, style:'dashed', dashedValue:[1,3]}, ignoreEvent:true},
+      {type:'text', attrs:{x:bounding.width-1, y:(()=>{ const r2=chart.convertToPixel([{timestamp:d.t, value:d.last}],{paneId:'candle_pane'}); const yl=(Array.isArray(r2)?r2[0]:r2).y; return Math.abs(y-yl)<19 ? yl+(y>=yl?19:-19) : y })(), text:d.txt, align:'right', baseline:'middle'}, styles:{color:'#fff', size:11, backgroundColor:d.c, borderRadius:2, paddingLeft:4, paddingRight:4, paddingTop:3, paddingBottom:3}, ignoreEvent:true}] },
+  createYAxisFigures: ({chart, overlay}) => { const d=overlay.extendData; if (!d) return [];
+    const P=v=>{ const r=chart.convertToPixel([{timestamp:d.t, value:v}],{paneId:'candle_pane'}); return (Array.isArray(r)?r[0]:r).y };
+    let y=P(d.p); const yl=P(d.last); if (Math.abs(y-yl)<19) y = yl + (y>=yl?19:-19); // ne prekrij oznake zadnje cene
+    return [{type:'text', attrs:{x:0, y, text:d.pt, align:'left', baseline:'middle'}, styles:{color:'#fff', size:11, backgroundColor:d.c, borderRadius:2, paddingLeft:3, paddingRight:3, paddingTop:2, paddingBottom:2}, ignoreEvent:true}] }
+});
+function extDraw(){
+  chart.removeOverlay({groupId:'ext'}); const s=symOf(state.sym); if (!isUsSym(s)) return;
+  const e=(META.symbols[s.id]||{}).ext, L=chart.getDataList(); if (!e || e.p==null || Date.now()-e.t >= EXT_MAX || !L.length) return;
+  const t=L[L.length-1].timestamp, c = e.s==='pre' ? '#ff9800' : '#2962ff', pp=(chart.getSymbol()||{}).pricePrecision??2;
+  chart.createOverlay({name:'extLine', groupId:'ext', lock:true, points:[{timestamp:t, value:e.p},{timestamp:t, value:e.p}], extendData:{t, p:e.p, c, last:L[L.length-1].close, pt:fmt(e.p,pp), txt:(e.s==='pre'?'Pre':'Post')}});
+}
+function posDraw(){
+  chart.removeOverlay({groupId:'pos'}); const L=chart.getDataList(); if (!L.length) return;
+  for (const f of POS.fut) chart.createOverlay({name:'perpLine', groupId:'pos', lock:true, points:[{timestamp:L[L.length-1].timestamp, value:f.average_price},{timestamp:L[L.length-1].timestamp, value:f.average_price}],
+    extendData:{t:L[L.length-1].timestamp, p:f.average_price, txt:'PERP '+(f.size<0?'S ':'L ')+fmt(Math.abs(f.btc),3)+' BTC @ '+fmt(f.average_price,1)+' · P&L '+(f.lin?usd(f.plUsd):(f.plBtc>=0?'+':'')+f.plBtc.toFixed(4)+' BTC ≈ '+usd(f.plUsd))}});
+  if (!POS.list.length) return;
+  const last=L[L.length-1];
+  const list=POS.list.map(x=>({exp:x.exp, K:x.K, cp:x.cp, size:x.size, be: x.average_price_usd!=null ? (x.cp==='P' ? x.K-x.average_price_usd : x.K+x.average_price_usd) : null}));
+  chart.createOverlay({name:'posLines', groupId:'pos', lock:true, points:[{timestamp:last.timestamp, value:last.close},{timestamp:last.timestamp, value:last.close}], extendData:{t0:last.timestamp, list}});
+}
+function posHtml(){
+  if (!drbKey()) return '<div class="om" style="margin-top:4px">Moje pozicije: <a href="#" id="posSet" style="color:#82a6ff">poveži Deribit (samo branje)</a></div>';
+  if (POS.err) return '<div class="om" style="margin-top:4px;color:#f23645">Deribit: '+esc(POS.err)+' · <a href="#" id="posSet" style="color:#82a6ff">ključ</a></div>';
+  if (!POS.list.length && !POS.fut.length) return '<div class="om" style="margin-top:4px">Ni odprtih pozicij.</div>';
+  const S=OPT.S||0; let D=0,G=0,T=0,V=0, pl=0, plb=0;
+  const frows=POS.fut.map(f=>{ D+=f.delta||0; pl+=f.plUsd||0; plb+=f.plBtc||0;
+    return '<tr><td style="color:#2962ff">'+(f.size<0?'S ':'L ')+(f.lin?'PERP USDC':'PERP')+'</td><td>—</td><td>'+fmt(Math.abs(f.btc),3)+(f.lin?'':'<br><span class="om">$'+fmt(Math.abs(f.size),0)+'</span>')+'</td><td>'+fmt(f.average_price,0)+'→'+fmt(f.mark_price,0)+'</td><td style="color:'+((f.plUsd||0)>=0?'#089981':'#f23645')+'">'+(f.lin?fmt(f.plUsd,0):f.plBtc.toFixed(4)+' ₿<br><span class="om">≈'+usd(f.plUsd)+'</span>')+'</td></tr>' }).join('');
+  const rows=POS.list.map(x=>{ D+=x.delta||0; G+=x.gamma||0; T+=x.theta||0; V+=x.vega||0; pl+=x.plUsd||0; plb+=x.plBtc||0; const d=new Date(x.exp);
+    const e=S && OPT.exp ? OPT.exp.find(o=>o.code===x.code) : null, sg=e ? e.atm/100*Math.sqrt(Math.max(e.days,0)/365) : 0;
+    const mk=x.lin ? x.mark_price : x.mark_price*x.index_price;
+    return '<tr><td style="color:'+(x.cp==='P'?'#f23645':'#089981')+'">'+(x.size<0?'S ':'L ')+x.cp+' '+kfmt(x.K)+'</td><td>'+dmyU(x.exp)+'</td><td>'+Math.abs(x.size)+'</td><td>$'+fmt(x.average_price_usd,0)+'→'+fmt(mk,0)+'</td><td style="color:'+((x.plUsd||0)>=0?'#089981':'#f23645')+'">'+(x.lin?fmt(x.plUsd,0):x.plBtc.toFixed(4)+' ₿<br><span class="om">≈'+usd(x.plUsd)+'</span>')+'</td></tr>'+(e?'<tr class="pexp"><td colspan="5">↳ pričakovano ±1σ: <b>'+kfmt(S*Math.exp(-sg))+' – '+kfmt(S*Math.exp(sg))+'</b> · '+Math.round(e.days)+'d · IV '+e.atm.toFixed(0)+'%</td></tr>':'') }).join('');
+  return '<div class="oh2"><b>Moje pozicije</b> <span class="om">(Deribit, samo branje)</span></div><table><tr><th>Pozicija</th><th>Exp</th><th>Kol.</th><th>Avg $ → zdaj</th><th>PNL</th></tr>'+frows+rows+'</table>'+
+    '<div>Δ <b>'+D.toFixed(3)+'</b> · Γ <b>'+G.toFixed(5)+'</b> · Θ <b>'+T.toFixed(1)+'</b> · ν <b>'+V.toFixed(1)+'</b> · PNL <b style="color:'+(pl>=0?'#089981':'#f23645')+'">'+(plb?plb.toFixed(4)+' ₿ ≈ ':'')+usd(pl)+'</b></div>'+
+    '<div class="om">'+(POS.fut.length?'Modra vodoravna = vstop PERP (avg price). PNL = kot stolpec PNL na Deribitu (od odprtja pozicije), ≈$ po trenutnem indeksu. Δ vključuje PERP. ':'')+'Polna črta = strike do expiryja, črtkana = break-even. Greeks kot jih vrne Deribit (vsota).</div>';
+}
+function posDialog(){
+  const k=drbKey();
+  openModal('<header>Deribit pozicije<button data-x>✕</button></header><div style="padding:14px 16px;display:grid;gap:10px;line-height:1.5">'+
+    '<div><b>Enkratna nastavitev (samo branje):</b><br>1. Deribit: zgoraj desno Account → <b>API</b> → <b>Add new key</b> (Deribit-generated)<br>2. Scopes: <b>Trade = read</b>. Nič s "write" in nič Wallet.<br>3. Name: <b>primont-view</b> → shrani<br>4. <b>Client Secret se pokaže samo enkrat</b> – takoj kopiraj Client ID in Client Secret in ju prilepi sem.</div>'+
+    '<div class="om">Ključ ostane samo v tem brskalniku/telefonu. Z njim ni mogoče trgovati ali dvigovati.</div>'+
+    '<input type="text" id="dkId" placeholder="Client ID" autocomplete="off" spellcheck="false" value="'+esc(k?k.id:'')+'">'+
+    '<input type="password" id="dkSec" placeholder="Client Secret" autocomplete="new-password" spellcheck="false">'+
+    '<button id="dkSave" style="background:#2962ff;color:#fff;justify-self:start">Shrani in preveri</button>'+
+    (k?'<a href="#" id="dkOut" style="color:#f23645">Odklopi in izbriši ključ</a>':'')+'</div>');
+  $('#dkSave').onclick=async()=>{ const id=$('#dkId').value.trim(), sec=$('#dkSec').value.trim(); if (!id||!sec) return toast('Vpiši oba');
+    LS.set('drbKey',{id,secret:sec}); await posFetch();
+    if (POS.err){ LS.set('drbKey',null); toast('Ključ ne deluje: '+POS.err); return }
+    toast('✅ Povezano – pozicij: '+(POS.list.length+POS.fut.length)); closeModal(); if (OPT.on){ optDraw(); posDraw(); optFit() } };
+  const o=$('#dkOut'); if (o) o.onclick=e=>{ e.preventDefault(); LS.set('drbKey',null); POS.list=[]; POS.fut=[]; chart.removeOverlay({groupId:'pos'}); closeModal(); if (OPT.on) optDraw(); else optCardRefresh(); toast('Ključ izbrisan') };
+}
+
+/* ---------- tipkovnica ---------- */
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,select,textarea')) { if (e.key==='Escape') closeModal(); return }
+  const k=e.key.toLowerCase();
+  if ((e.ctrlKey||e.metaKey) && k==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); return }
+  if ((e.ctrlKey||e.metaKey) && k==='y'){ e.preventDefault(); redo(); return }
+  if (e.altKey && k==='r'){ e.preventDefault(); resetView(); return }
+  if (e.altKey && k==='a'){ e.preventDefault(); const c=curPrice(); if (c!=null) newAlert(state.sym, +c.toFixed(quote(symOf(state.sym)).pp)); return }
+  if (e.altKey && k==='t'){ e.preventDefault(); startTool('segment'); return }
+  if (e.altKey && k==='h'){ e.preventDefault(); startTool('horizontalStraightLine'); return }
+  if (e.altKey && k==='f'){ e.preventDefault(); startTool('fibonacciLine'); return }
+  if (e.key==='/'){ e.preventDefault(); indDialog(); return }
+  if ((e.key==='Delete'||e.key==='Backspace') && selectedId){ snapshot(); chart.removeOverlay({id:selectedId}); selectedId=null; closeDtb(); saveDrawings(); renderLeft(); return }
+  if (e.key==='Escape'){ closePop(); closeModal(); cancelTool(); return }
+  if (/^[a-z0-9]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !modal.classList.contains('open')){ e.preventDefault(); symbolSearch(e.key.toUpperCase()); $('#ssq').dispatchEvent(new Event('input')) }
+});
+
+
+/* ---------- alarmi: vlečljive črte na grafu (kot v TV), shranjene v repozitorij; obvestila prek Telegrama ---------- */
+const GH_REPO = (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] + '/' + (location.pathname.split('/')[1] || 'primont-view') : 'USER/primont-view'); // samodejno iz naslova strani
+let ALERTS = {bot:null, connected:false, alerts:[]}, ghSha = null, ghState = null;
+const ghTok = () => LS.get('ghToken', '');
+const b64u = str => btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64dec = b => decodeURIComponent(escape(atob(b.replace(/\s/g,''))));
+const b64enc = s => btoa(unescape(encodeURIComponent(s)));
+async function ghGet(){
+  const r = await fetch('https://api.github.com/repos/'+GH_REPO+'/contents/alerts.json?t='+Date.now(), {headers:{Authorization:'Bearer '+ghTok(), Accept:'application/vnd.github+json'}, cache:'no-store'});
+  if (!r.ok) throw {message:'GitHub '+r.status}; const j=await r.json(); ghSha=j.sha; ghState=JSON.parse(b64dec(j.content)); return ghState;
+}
+async function ghSave(mutate, msg){
+  for (let i=0;i<3;i++){
+    const st = await ghGet(); mutate(st);
+    const r = await fetch('https://api.github.com/repos/'+GH_REPO+'/contents/alerts.json', {method:'PUT', headers:{Authorization:'Bearer '+ghTok(), Accept:'application/vnd.github+json'},
+      body: JSON.stringify({message: msg||'alarm iz aplikacije', content: b64enc(JSON.stringify(st, null, 1)), sha: ghSha})});
+    if (r.ok){ ghState = st; ghSha = (await r.json()).content.sha; applyState(st); return true }
+    if (r.status!==409 && r.status!==422) throw {message:'GitHub '+r.status};
+  }
+  throw {message:'GitHub: konflikt, poskusi znova'};
+}
+function applyState(st){ ALERTS = {bot: st.bot || ALERTS.bot, connected: !!st.chat_id || ALERTS.connected, alerts: st.alerts||[]}; drawAlerts() }
+async function loadAlerts(){
+  try { const r=await fetch('data/alerts.json?t='+Date.now(),{cache:'no-store'}); if (r.ok){ const p=await r.json(); ALERTS.bot=p.bot; ALERTS.connected=p.connected; if (!ghTok()) ALERTS.alerts=p.alerts||[] } } catch(e){}
+  if (ghTok()){ try { applyState(await ghGet()) } catch(e){ toast('Alarmi: '+(e.message||e)) } } else drawAlerts();
+}
+const aid = () => Math.random().toString(36).slice(2,8).toUpperCase();
+const curPrice = () => { const l=chart.getDataList(); return l.length ? l[l.length-1].close : null };
+function drawAlerts(){
+  try { chart.removeOverlay({groupId:'alerts'}) } catch(e){}
+  const last = chart.getDataList().slice(-1)[0]; if (!last) return;
+  for (const a of ALERTS.alerts){ if (a.status!=='active' || a.sym!==state.sym) continue;
+    chart.createOverlay({name:'alertLine', groupId:'alerts', lock: !ghTok(), points:[{timestamp:last.timestamp, value:a.price}], extendData:{id:a.id, note:a.note||''},
+      onPressedMoveEnd: e => { const p=e.overlay.points[0].value; moveAlert(e.overlay.extendData.id, p) },
+      onRightClick: e => { alertCtx = e.overlay.extendData.id; return true },
+      onSelected: e => { selAlert = e.overlay.extendData.id; showAlertBar(e.overlay.extendData.id) },
+      onDeselected: () => { setTimeout(()=>{ if (!dtbBusy){ selAlert=null; closeDtb() } },0) } }) }
+}
+let alertCtx = null, selAlert = null;
+klinecharts.registerOverlay({ name:'alertLine', totalStep:2, needDefaultYAxisFigure:true,
+  createPointFigures: ({chart, coordinates, bounding, overlay}) => { const y=coordinates[0].y, p=overlay.points[0].value;
+    return [{type:'line', attrs:{coordinates:[{x:0,y},{x:bounding.width,y}]}, styles:{style:'dashed', color:'#ff9800', size:1, dashedValue:[5,4]}},
+      {type:'text', attrs:{x:bounding.width-6, y, text:'🔔 '+pfmt(chart,p)+(overlay.extendData&&overlay.extendData.note?'  '+overlay.extendData.note:''), align:'right', baseline:'bottom'}, styles:{...lbl('#ff9800'), color:'#000', size:isM()?14:11, paddingTop:isM()?7:4, paddingBottom:isM()?7:4, paddingLeft:isM()?10:6, paddingRight:isM()?10:6}}] },
+  createYAxisFigures: ({chart, coordinates, bounding, overlay}) => [{type:'text', attrs:{x:0, y:coordinates[0].y, text:pfmt(chart, overlay.points[0].value), align:'left', baseline:'middle'}, styles:{...lbl('#ff9800'), color:'#000'}}],
+  performEventPressedMove: ({points, performPoint}) => { points[0].value = performPoint.value }
+});
+function showAlertBar(id){
+  dtb.innerHTML = '<span style="padding:0 10px;color:#ff9800">🔔 alarm · povleci gor/dol</span><button data-al="note" title="Opomba">✎</button><button data-al="del" title="Izbriši alarm">'+ICON.trash+'</button>';
+  dtb.classList.add('open');
+}
+dtb.addEventListener('click', e => { const b=e.target.closest('[data-al]'); if (!b || !selAlert) return; const id=selAlert;
+  if (b.dataset.al==='del') delAlert(id);
+  if (b.dataset.al==='note'){ const a=ALERTS.alerts.find(x=>x.id===id); const t=prompt('Opomba alarma:', a&&a.note||''); if (t!==null) saveAlerts(st=>{ const x=st.alerts.find(z=>z.id===id); if (x) x.note=t }, 'opomba alarma') } }, true);
+function needGh(){ if (ghTok()) return false; alertDialog(); toast('Najprej enkrat poveži aplikacijo (navodila v oknu Alarmi)'); return true }
+async function saveAlerts(mut, msg){ try { await ghSave(mut, msg); return true } catch(e){ toast('Alarm ni shranjen: '+(e.message||e)); loadAlerts(); return false } }
+async function newAlert(sym, price){
+  if (needGh()) return;
+  const cur = sym===state.sym ? curPrice() : quote(symOf(sym)).last;
+  const a = {id:aid(), sym, price:+price, op: cur==null || price>=cur ? 'above':'below', note:'', status:'active', created:Date.now(), ref:cur};
+  ALERTS.alerts.push(a); drawAlerts();
+  if (await saveAlerts(st=>{ st.alerts=st.alerts||[]; st.alerts.push(a) }, 'nov alarm '+sym+' '+price)) toast('🔔 Alarm '+sym+' '+(a.op==='above'?'nad':'pod')+' '+price+' – obvestilo pride v Telegram');
+}
+async function moveAlert(id, price){
+  const q=quote(symOf(state.sym)); price=+(+price).toFixed(q.pp); const cur=curPrice();
+  await saveAlerts(st=>{ const a=st.alerts.find(x=>x.id===id); if (a){ a.price=price; a.op = cur==null||price>=cur?'above':'below'; a.created=Date.now(); a.ref=cur } }, 'premik alarma '+price);
+  toast('🔔 Alarm premaknjen na '+price);
+}
+async function delAlert(id){ ALERTS.alerts = ALERTS.alerts.filter(a=>a.id!==id); drawAlerts(); closeDtb(); selAlert=null;
+  if (await saveAlerts(st=>{ st.alerts=st.alerts.filter(a=>a.id!==id) }, 'izbris alarma')) toast('Alarm izbrisan') }
+function alertDialog(){
+  const s=symOf(state.sym), q=quote(s); let h='<header>Alarmi<button data-x>✕</button></header>';
+  if (!ghTok()){
+    h+='<div class="frm" style="grid-template-columns:1fr;line-height:1.55"><b>Enkratna povezava aplikacije</b>'+
+      '<span>Da lahko alarme postavljaš in vlečeš direktno na grafu, aplikacija potrebuje ključ za zapis v tvoj repozitorij (ostane samo v tem brskalniku).</span>'+
+      '<span>1) Odpri <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" style="color:#2962ff">github.com/settings/personal-access-tokens/new</a><br>2) Ime: <i>PriMont View</i>, Expiration: <i>No expiration</i> (ali 1 leto)<br>3) Repository access: <b>Only select repositories → primont-view</b><br>4) Permissions → Repository → <b>Contents: Read and write</b><br>5) Generate token, kopiraj in prilepi spodaj.</span>'+
+      '<input type="text" id="ghT" placeholder="github_pat_…" autocomplete="off" spellcheck="false" style="width:100%"><button id="ghSave" style="background:#2962ff;color:#fff;justify-self:start">Shrani in preveri</button></div>';
+  } else {
+    h+='<div class="frm"><label for="aPrice">Nov alarm za <b>'+esc(s.id)+'</b> (zdaj '+fmt(q.last,q.pp)+')</label><span></span>'+
+       '<input type="text" id="aPrice" inputmode="decimal" value="'+esc(q.last!=null?(+q.last).toFixed(q.pp):'')+'" style="width:100%"><button id="aAdd" style="background:#2962ff;color:#fff">Dodaj</button></div>';
+    h+='<div class="sec" style="text-transform:none">Hitreje: desni klik na graf → "Dodaj alarm na tej ceni" (Alt+A = na trenutni ceni). Na telefonu: ✏️ → Alarm. Črto nato primeš in povlečeš gor/dol.</div><div class="body">';
+    const act=ALERTS.alerts.filter(a=>a.status==='active');
+    if (!act.length) h+='<div class="li" style="cursor:default"><small>Ni aktivnih alarmov.</small></div>';
+    for (const a of act) h+='<div class="li" style="cursor:default"><div><b>'+esc(a.sym)+'</b> '+(a.op==='above'?'⬆️':'⬇️')+' '+esc(a.price)+(a.note?' <small>'+esc(a.note)+'</small>':'')+'</div><div class="act"><button data-go="'+esc(a.sym)+'">Graf</button><button data-del="'+esc(a.id)+'" title="Izbriši">✕</button></div></div>';
+    const trig=ALERTS.alerts.filter(a=>a.status==='triggered').slice(-10).reverse();
+    if (trig.length){ h+='</div><div class="sec">Sproženi</div><div class="body">'; for (const a of trig) h+='<div class="li" style="cursor:default"><div><b>'+esc(a.sym)+'</b> '+esc(a.price)+'</div><small>'+(a.triggered?dmyL(a.triggered):'')+'</small></div>' }
+    h+='</div><div class="sec" style="text-transform:none">'+(ALERTS.connected?'✅ Telegram povezan'+(ALERTS.bot?' (@'+esc(ALERTS.bot)+')':''):'⚠️ Telegram še ni povezan – obvestila ne bodo prišla (glej navodila v pogovoru).')+' · <a href="#" id="ghOut" style="color:#787b86">odklopi aplikacijo</a></div>';
+  }
+  openModal(h);
+  const gs=$('#ghSave'); if (gs) gs.onclick=async()=>{ const t=$('#ghT').value.trim(); if (!t) return; LS.set('ghToken', t);
+    try { await ghGet(); toast('✅ Povezano – alarme zdaj postavljaš na grafu'); closeModal(); loadAlerts() } catch(e){ LS.set('ghToken',''); toast('Ključ ne deluje: '+(e.message||e)) } };
+  const add=$('#aAdd'); if (add) add.onclick=()=>{ const v=parseFloat(($('#aPrice').value||'').replace(',','.')); if (!(v>0)) return toast('Vpiši ceno'); closeModal(); newAlert(s.id, v) };
+  dlg.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ delAlert(b.dataset.del); closeModal() });
+  dlg.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ closeModal(); pick(b.dataset.go) });
+  const go=$('#ghOut'); if (go) go.onclick=e=>{ e.preventDefault(); LS.set('ghToken',''); closeModal(); loadAlerts(); toast('Aplikacija odklopljena') };
+}
+$('#alertBtn').onclick = alertDialog;
+$('#resetBtn').onclick = () => resetView(true);
+$('#drbBtn').onclick = () => posDialog();
+setInterval(loadAlerts, 120000);
+
+
+/* ---------- samodejna posodobitev, ko izide nova verzija ---------- */
+const BUILD = '__BUILD__';
+async function checkVersion(){ if (BUILD.startsWith('__')) return;
+  try { const v=(await (await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim(); if (v && v!==BUILD) location.reload() } catch(e){} }
+setInterval(checkVersion, 120000); document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) checkVersion() });
+/* ---------- start ---------- */
+(async () => {
+  checkVersion(); loadAlerts();
+  renderCt(); renderLeft(); connect();
+  try { const r = await fetch('watchlist.json?t='+Date.now()); WL = await r.json();
+    const ov=LS.get('wlOv',null); if (ov && Array.isArray(ov.wl) && (ov.local || !ov.saved || Date.now()-ov.t < 30*60e3)) WL = ov.wl }
+  catch(e){ WL = [{group:'Glavno', items:[{id:'BTCUSD',src:'deribit',inst:'BTC-PERPETUAL',name:'BTC perp (Deribit)'},{id:'DVOL',src:'deribit',inst:'DVOL:BTC',name:'BTC DVOL (Deribit)'}]}] }
+  WL.forEach(g=>g.items.forEach(it=>addSym(it, g.group)));
+  LS.get('customSyms',[]).forEach(id=>{ if(!SYM[id]) addSym({id,src:'deribit',inst:id},'Deribit') });
+  await loadMeta();
+  try { const r = await fetch('tv_drawings.json?t='+Date.now()); if (r.ok){ const tv = await r.json();
+    for (const [sid, list] of Object.entries(tv)){ if (LS.get('tvimp_'+sid,false)) continue;
+      const key='draw_'+sid, cur=LS.get(key,[]);
+      for (const d of list){ if (d.name==='brush' && d.points.length<2) continue;
+        cur.push({name:d.name, points:d.points, styles:lineStyle(d.c, d.w, d.s===2?'dash':d.s===1?'dot':null), lock:false, extendData: d.fill ? {fill: hexA(d.fill[0], d.fill[1])} : undefined}) }
+      LS.set(key, cur); LS.set('tvimp_'+sid, true) } } } catch(e){}
+  if (!SYM[state.sym]) state.sym = 'BTCUSD';
+  renderWL(); startLiveWL();
+  state.inds.forEach(addInd);
+  { const h=LS.get('maHidden',false), b=$('#maEye'); b.classList.toggle('off',h); b.innerHTML=SV('<path d="'+(h?EYE_OFF:EYE_OPEN)+'"/>')+'<span>MA</span>'; b.onclick=()=>setMaHidden(!LS.get('maHidden',false)) }
+  chart.subscribeAction('onIndicatorTooltipFeatureClick', d=>{ if (d && d.feature && d.feature.id==='eye' && d.indicator) toggleInd(d.indicator.name) });
+  load(); setAxis(state.axis);
+})();
+}
+</script>
+</body>
+</html>
