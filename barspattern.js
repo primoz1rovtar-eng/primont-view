@@ -1,0 +1,59 @@
+/* PriMont View - Bars Pattern (kot TradingView): kopija svečk, projicirana med dve sidri.
+   Svečke so shranjene kot log-razmerja glede na zaprtje prve svečke (celo število x1000).
+   Cena svečke = p1.value * exp(k * L/1000),  k = ln(p2.value/p1.value) / (lc/1000)
+   => prva svečka (close) leži na p1, zadnja (close) na p2; vlečenje sidra spremeni merilo.
+   X: svečke enakomerno med p1 in p2 (po pikslih = po indeksih, kot TV). */
+(function () {
+  if (!window.klinecharts) return;
+  const ln = (a) => Math.log(a);
+  klinecharts.registerOverlay({
+    name: 'barsPattern', totalStep: 3,
+    needDefaultPointFigure: true, needDefaultXAxisFigure: true, needDefaultYAxisFigure: true,
+    createPointFigures: ({ overlay, coordinates, yAxis, bounding }) => {
+      const ed = overlay.extendData || {}, B = ed.b, P = overlay.points || [];
+      if (!B || B.length < 2 || coordinates.length < 2 || !yAxis || !P[0] || !P[1]) return [];
+      const v1 = P[0].value, v2 = P[1].value, lc = (ed.lc || 0) / 1000;
+      if (!(v1 > 0) || !(v2 > 0) || !lc) return [];
+      const k = ln(v2 / v1) / lc;
+      const Y = (L) => yAxis.convertToPixel(v1 * Math.exp(k * L / 1000));
+      const n = B.length, x1 = coordinates[0].x, x2 = coordinates[1].x, step = (x2 - x1) / (n - 1);
+      const col = ed.c || '#ffffff', mode = ed.mode == null ? 1 : ed.mode;
+      const bw = Math.max(1, Math.abs(step) * 0.7), W = (bounding && bounding.width) || 4000, F = [];
+      if (mode >= 2) {
+        const pts = B.map((b, i) => ({ x: x1 + i * step, y: Y(b[3]) }));
+        F.push({ type: 'line', attrs: { coordinates: pts }, styles: { color: col, size: 1.5 } });
+        return F;
+      }
+      for (let i = 0; i < n; i++) {
+        const x = x1 + i * step; if (x < -60 || x > W + 60) continue;
+        const b = B[i], yo = Y(b[0]), yh = Y(b[1]), yl = Y(b[2]), yc = Y(b[3]);
+        F.push({ type: 'line', attrs: { coordinates: [{ x, y: yh }, { x, y: yl }] }, styles: { color: col, size: 1 } });
+        if (mode === 0) {
+          F.push({ type: 'line', attrs: { coordinates: [{ x: x - bw / 2, y: yo }, { x, y: yo }] }, styles: { color: col, size: 1 } });
+          F.push({ type: 'line', attrs: { coordinates: [{ x, y: yc }, { x: x + bw / 2, y: yc }] }, styles: { color: col, size: 1 } });
+        } else {
+          const up = b[3] >= b[0];
+          F.push({ type: 'rect', attrs: { x: x - bw / 2, y: Math.min(yo, yc), width: bw, height: Math.max(1, Math.abs(yc - yo)) },
+            styles: { style: 'stroke_fill', color: up ? col + '33' : col, borderColor: col, borderSize: 1 } });
+        }
+      }
+      return F;
+    }
+  });
+
+  /* enkratni uvoz vzorcev iz TradingViewa (bars_patterns.json) v shrambo risb aplikacije */
+  const VER = 'bpimp1_';
+  fetch('bars_patterns.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j) return;
+    let changed = false;
+    const put = (id, list) => {
+      if (localStorage.getItem('lc_' + VER + id)) return;
+      const key = 'lc_draw_' + id; let cur = [];
+      try { cur = JSON.parse(localStorage.getItem(key) || '[]') } catch (e) { cur = [] }
+      for (const d of list) cur.push({ name: 'barsPattern', points: d.points, styles: { line: { color: d.c, size: 1 } }, lock: false, extendData: { c: d.c, mode: d.mode, lc: d.lc, b: d.b } });
+      localStorage.setItem(key, JSON.stringify(cur)); localStorage.setItem('lc_' + VER + id, 'true'); changed = true;
+    };
+    for (const [id, list] of Object.entries(j)) { put(id, list); if (id === 'BTCUSD') put('BTC-PERPETUAL', list); }
+    if (changed && !sessionStorage.getItem('bpReloaded')) { sessionStorage.setItem('bpReloaded', '1'); location.reload(); }
+  }).catch(() => {});
+})();
