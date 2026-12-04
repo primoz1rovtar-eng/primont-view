@@ -4,6 +4,43 @@
    => prva svečka (close) leži na p1, zadnja (close) na p2; vlečenje sidra spremeni merilo.
    X: svečke enakomerno med p1 in p2 (po pikslih = po indeksih, kot TV). */
 (function () {
+  /* Risbe, ki so bile v TradingViewu na podoknih indikatorjev (RSI/MFI, vrednosti 0-100), ne na ceni.
+     Podpis: simbol -> [ime, vrednost prve točke]. Odstranimo jih iz uvoza (tv_drawings.json) in iz že shranjenih risb. */
+  const SUB = {
+    BTCUSD: [['rayLine', 89.92157]],
+    ETHUSD: [['segment', 84.4136]],
+    ETHBTC: [['segment', 93.5716], ['rayLine', 91.34855], ['horizontalStraightLine', 1]],
+    PAXG: [['segment', 88.53311]]
+  };
+  const isSub = (id, d) => {
+    const L = SUB[id]; if (!L || !d || !d.points || !d.points[0]) return false;
+    return L.some(s => s[0] === d.name && Math.abs(d.points[0].value - s[1]) < 1e-6 * Math.max(1, Math.abs(s[1])));
+  };
+  try {
+    if (!localStorage.getItem('lc_subclean1')) {
+      for (const id of Object.keys(SUB).concat(['BTC-PERPETUAL'])) {
+        const key = 'lc_draw_' + id, raw = localStorage.getItem(key); if (!raw) continue;
+        const arr = JSON.parse(raw), sid = id === 'BTC-PERPETUAL' ? 'BTCUSD' : id;
+        const out = arr.filter(d => !isSub(sid, d));
+        if (out.length !== arr.length) localStorage.setItem(key, JSON.stringify(out));
+      }
+      localStorage.setItem('lc_subclean1', 'true');
+    }
+  } catch (e) {}
+  try {
+    const of = window.fetch;
+    window.fetch = function (u) {
+      const p = of.apply(this, arguments);
+      if (typeof u === 'string' && u.indexOf('tv_drawings.json') >= 0) {
+        return p.then(r => r.json().then(j => {
+          for (const id of Object.keys(j)) if (Array.isArray(j[id])) j[id] = j[id].filter(d => !isSub(id, d));
+          return new Response(JSON.stringify(j), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }));
+      }
+      return p;
+    };
+  } catch (e) {}
+
   if (!window.klinecharts) return;
   const ln = (a) => Math.log(a);
   klinecharts.registerOverlay({
