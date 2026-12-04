@@ -1,6 +1,6 @@
 [
  {
-  "group": "Glavno",
+  "group": "Kripto",
   "items": [
    {
     "id": "BTCUSD",
@@ -16,426 +16,269 @@
     "name": "BTC perp (Deribit)"
    },
    {
-    "id": "SPY",
-    "y": [
-     "SPY"
-    ],
-    "name": "SPDR S&P 500 ETF"
-   },
-   {
     "id": "DVOL",
     "src": "deribit",
     "inst": "DVOL:BTC",
     "name": "BTC DVOL (Deribit)"
    },
    {
-    "id": "VIX",
-    "y": [
-     "^VIX"
-    ],
-    "name": "CBOE VIX"
+    "id": "ETHDVOL",
+    "src": "deribit",
+    "inst": "DVOL:ETH",
+    "name": "ETH DVOL (Deribit)"
    },
    {
-    "id": "XAUUSD",
-    "y": [
-     "XAUUSD=X",
+    "id": "ETHUSD",
+    "src": "bitstamp",
+    "pair": "ethusd",
+    "pp": 2,
+    "name": "ETH/USD (Bitstamp)"
+   },
+   {
+    "id": "ETHBTC",
+    "src": "bitstamp",
+    "pair": "ethbtc",
+    "pp": 5,
+    "name": "ETH/BTC (Bitstamp)"
+   },
+   {
+    "id": "BTC/GOLD",
+    "ratio": [
+     "BTC-USD",
      "GC=F"
     ],
-    "name": "Zlato"
+    "name": "BTC / zlato"
    },
    {
-    "id": "USOIL",
-    "y": [
-     "CL=F"
-    ],
-    "name": "WTI nafta (futures)"
+    "id": "XRPUSD",
+    "src": "bitstamp",
+    "pair": "xrpusd",
+    "pp": 4,
+    "name": "XRP/USD (Bitstamp)"
    },
    {
-    "id": "EURUSD",
-    "y": [
-     "EURUSD=X"
-    ],
-    "name": "EUR/USD"
+    "id": "LINKUSD",
+    "src": "bitstamp",
+    "pair": "linkusd",
+    "pp": 3,
+    "name": "LINK/USD (Bitstamp)"
    },
+   {
+    "id": "BNB",
+    "y": [
+     "BNB-USD"
+    ]
+   },
+   {
+    "id": "AVAX",
+    "y": [
+     "AVAX-USD"
+    ]
+   },
+   {
+    "id": "ADA",
+    "y": [
+     "ADA-USD"
+    ]
+   },
+   {
+    "id": "ICP",
+    "y": [
+     "ICP-USD"
+    ]
+   },
+   {
+    "id": "FET",
+    "y": [
+     "FET-USD"
+    ]
+   },
+   {
+    "id": "IMX",
+    "y": [
+     "IMX10603-USD",
+     "IMX-USD"
+    ],
+    "name": "Immutable"
+   },
+   {
+    "id": "SUPER",
+    "y": [
+     "SUPER8290-USD",
+     "SUPER-USD"
+    ],
+    "name": "SuperVerse"
+   },
+   {
+    "id": "GALA",
+    "y": [
+     "GALA-USD",
+     "GALA4-USD"
+    ],
+    "name": "Gala"
+   },
+   {
+    "id": "BEAMX",
+    "y": [
+     "BEAM28298-USD",
+     "BEAMX-USD"
+    ],
+    "name": "Beam"
+   },
+   {
+    "id": "CGPT",
+    "y": [
+     "CGPT-USD"
+    ],
+    "name": "ChainGPT"
+   },
+   {
+    "id": "KCS",
+    "y": [
+     "KCS-USD"
+    ],
+    "name": "KuCoin token"
+   },
+   {
+    "id": "BAT",
+    "y": [
+     "BAT-USD"
+    ],
+    "name": "Basic Attention"
+   },
+   {
+    "id": "PAXG",
+    "y": [
+     "PAXG-USD"
+    ],
+    "name": "PAX Gold"
+   },
+   {
+    "id": "3ULL",
+    "y": [
+     "3ULL-USD"
+    ],
+    "name": "Playa3ull"
+   },
+   {
+    "id": "LUMIA",
+    "y": [
+     "LUMIA-USD"
+    ],
+    "name": "Lumia"
+   },
+   {
+    "id": "SIDUS",
+    "y": [
+     "SIDUS-USD"
+    ],
+    "name": "Sidus"
+   },
+   {
+    "id": "PAAL",
+    "y": [
+     "PAAL-USD"
+    ],
+    "name": "PAAL AI"
+   },
+   {
+    "id": "DSYNC",
+    "y": [
+     "DSYNC-USD"
+    ],
+    "name": "Destra"
+   }
+  ]
+ },
+ {
+  "group": "Indeksi",
+  "items": [
+   {
+    "id": "SPX/GOLD",
+    "ratio": [
+     "^GSPC",
+     "GC=F"
+    ],
+    "name": "S&P 500 / zlato"
+   },
+   {
+    "id": "SPX",
+    "y": [
+     "^GSPC"
+    ],
+    "name": "S&P 500"
+   },
+   {
+    "id": "VOO",
+    "y": [
+     "VOO"
+    ]
+   },
+   {
+    "id": "QQQ",
+    "y": [
+     "QQQ"
+    ]
+   },
+   {
+    "id": "NDX",
+    "y": [
+     "^NDX"
+    ],
+    "name": "Nasdaq 100"
+   },
+   {
+    "id": "IWM",
+    "y": [
+     "IWM"
+    ]
+   },
+   {
+    "id": "RTY",
+    "y": [
+     "^RUT"
+    ],
+    "name": "Russell 2000"
+   },
+   {
+    "id": "NIKKEI",
+    "y": [
+     "^N225"
+    ],
+    "name": "Nikkei 225"
+   },
+   {
+    "id": "SSE",
+    "y": [
+     "000001.SS"
+    ],
+    "name": "Shanghai Composite"
+   }
+  ]
+ },
+ {
+  "group": "Makro",
+  "items": [
    {
     "id": "DXY",
     "y": [
      "DX-Y.NYB"
     ],
     "name": "US Dollar Index"
-   }
-  ]
- },
- {
-  "group": "Tech wide moat",
-  "items": [
-   {
-    "id": "GOOGL",
-    "y": [
-     "GOOGL"
-    ]
    },
    {
-    "id": "TSM",
+    "id": "USOIL",
     "y": [
-     "TSM"
-    ]
-   },
-   {
-    "id": "ADBE",
-    "y": [
-     "ADBE"
-    ]
-   },
-   {
-    "id": "AMZN",
-    "y": [
-     "AMZN"
-    ]
-   },
-   {
-    "id": "META",
-    "y": [
-     "META"
-    ]
-   }
-  ]
- },
- {
-  "group": "ETF",
-  "items": [
-   {
-    "id": "VWCE",
-    "y": [
-     "VWCE.DE",
-     "VWCE.MI"
+     "CL=F"
     ],
-    "name": "Vanguard FTSE All-World Acc"
+    "name": "WTI nafta"
    },
    {
-    "id": "VUAA",
+    "id": "GBPUSD",
     "y": [
-     "VUAA.DE",
-     "VUAA.L",
-     "VUAA.MI"
+     "GBPUSD=X"
     ],
-    "name": "Vanguard S&P 500 Acc"
-   },
-   {
-    "id": "CSNDX",
-    "y": [
-     "CSNDX.SW",
-     "CNDX.L"
-    ],
-    "name": "iShares Nasdaq 100 Acc"
-   }
-  ]
- },
- {
-  "group": "Defensive / dividend / finance",
-  "items": [
-   {
-    "id": "KRK",
-    "y": [
-     "KRK.WA"
-    ],
-    "name": "Krka (Varšava, PLN)"
-   },
-   {
-    "id": "BRK.B",
-    "y": [
-     "BRK-B"
-    ]
-   },
-   {
-    "id": "MCD",
-    "y": [
-     "MCD"
-    ]
-   }
-  ]
- },
- {
-  "group": "Small cap / narrow moat",
-  "items": [
-   {
-    "id": "NFLX",
-    "y": [
-     "NFLX"
-    ]
-   },
-   {
-    "id": "RACE",
-    "y": [
-     "RACE.MI"
-    ],
-    "name": "Ferrari (Milano, EUR)"
-   },
-   {
-    "id": "MSTR",
-    "y": [
-     "MSTR"
-    ]
-   }
-  ]
- },
- {
-  "group": "Value stocks",
-  "items": [
-   {
-    "id": "MA",
-    "y": [
-     "MA"
-    ]
-   },
-   {
-    "id": "V",
-    "y": [
-     "V"
-    ]
-   },
-   {
-    "id": "AXP",
-    "y": [
-     "AXP"
-    ]
-   },
-   {
-    "id": "COST",
-    "y": [
-     "COST"
-    ]
-   },
-   {
-    "id": "WMT",
-    "y": [
-     "WMT"
-    ]
-   },
-   {
-    "id": "MSCI",
-    "y": [
-     "MSCI"
-    ]
-   },
-   {
-    "id": "SPGI",
-    "y": [
-     "SPGI"
-    ]
-   },
-   {
-    "id": "USB",
-    "y": [
-     "USB"
-    ]
-   },
-   {
-    "id": "JPM",
-    "y": [
-     "JPM"
-    ]
-   },
-   {
-    "id": "MCO",
-    "y": [
-     "MCO"
-    ]
-   },
-   {
-    "id": "ASML",
-    "y": [
-     "ASML"
-    ]
-   },
-   {
-    "id": "CPRT",
-    "y": [
-     "CPRT"
-    ]
-   },
-   {
-    "id": "CTAS",
-    "y": [
-     "CTAS"
-    ]
-   },
-   {
-    "id": "ICE",
-    "y": [
-     "ICE"
-    ]
-   },
-   {
-    "id": "KO",
-    "y": [
-     "KO"
-    ]
-   },
-   {
-    "id": "ORLY",
-    "y": [
-     "ORLY"
-    ]
-   },
-   {
-    "id": "AZO",
-    "y": [
-     "AZO"
-    ]
-   },
-   {
-    "id": "VRSN",
-    "y": [
-     "VRSN"
-    ]
-   },
-   {
-    "id": "BKNG",
-    "y": [
-     "BKNG"
-    ]
-   }
-  ]
- },
- {
-  "group": "Mag 7",
-  "items": [
-   {
-    "id": "NVDA",
-    "y": [
-     "NVDA"
-    ]
-   },
-   {
-    "id": "MSFT",
-    "y": [
-     "MSFT"
-    ]
-   },
-   {
-    "id": "AAPL",
-    "y": [
-     "AAPL"
-    ]
-   },
-   {
-    "id": "TSLA",
-    "y": [
-     "TSLA"
-    ]
-   }
-  ]
- },
- {
-  "group": "Slovenija",
-  "items": [
-   {
-    "id": "SBITOP",
-    "src": "ljse",
-    "kind": "index",
-    "isin": "SI0026109882",
-    "name": "SBITOP indeks (LJSE)"
-   },
-   {
-    "id": "KRKG",
-    "src": "ljse",
-    "isin": "SI0031102120",
-    "name": "Krka (LJSE, EUR)"
-   },
-   {
-    "id": "NLBR",
-    "src": "ljse",
-    "isin": "SI0021117344",
-    "name": "NLB (LJSE, EUR)"
-   },
-   {
-    "id": "NLB",
-    "y": [
-     "NLB.IL",
-     "NLBR.IL"
-    ],
-    "name": "NLB GDR (London)"
-   },
-   {
-    "id": "LKPG",
-    "src": "ljse",
-    "isin": "SI0031101346",
-    "name": "Luka Koper (LJSE)"
-   },
-   {
-    "id": "PETG",
-    "src": "ljse",
-    "isin": "SI0031102153",
-    "name": "Petrol (LJSE)"
-   }
-  ]
- },
- {
-  "group": "Various",
-  "items": [
-   {
-    "id": "SPCX",
-    "y": [
-     "SPCX"
-    ],
-    "name": "SpaceX"
-   },
-   {
-    "id": "MU",
-    "y": [
-     "MU"
-    ]
-   },
-   {
-    "id": "SNDK",
-    "y": [
-     "SNDK"
-    ],
-    "name": "Sandisk"
-   },
-   {
-    "id": "ANT",
-    "y": [
-     "ANT"
-    ],
-    "name": "Anthropic"
-   },
-   {
-    "id": "INTC",
-    "y": [
-     "INTC"
-    ]
-   },
-   {
-    "id": "SPOT",
-    "y": [
-     "SPOT"
-    ]
-   },
-   {
-    "id": "JD",
-    "y": [
-     "JD"
-    ]
-   },
-   {
-    "id": "BABA",
-    "y": [
-     "BABA"
-    ]
-   }
-  ]
- },
- {
-  "group": "Macro indicators",
-  "items": [
-   {
-    "id": "US02Y",
-    "y": [
-     "2YY=F"
-    ],
-    "name": "US 2Y donos (futures)"
+    "name": "GBP/USD"
    },
    {
     "id": "US10Y",
@@ -445,27 +288,127 @@
     "name": "US 10Y donos"
    },
    {
-    "id": "S5TH",
-    "y": [],
-    "name": "% S&P500 nad 200 MA (ni vira)"
-   },
-   {
-    "id": "NDTH",
-    "y": [],
-    "name": "% Nasdaq100 nad 200 MA (ni vira)"
-   },
-   {
-    "id": "MMTH",
-    "y": [],
-    "name": "% vseh nad 200 MA (ni vira)"
-   },
-   {
-    "id": "RSP/SPY",
-    "ratio": [
-     "RSP",
-     "SPY"
+    "id": "US02Y",
+    "y": [
+     "2YY=F"
     ],
-    "name": "Equal weight / S&P 500"
+    "name": "US 2Y donos"
+   }
+  ]
+ },
+ {
+  "group": "Delnice",
+  "items": [
+   {
+    "id": "AAPL",
+    "y": [
+     "AAPL"
+    ]
+   },
+   {
+    "id": "NVDA",
+    "y": [
+     "NVDA"
+    ]
+   },
+   {
+    "id": "MSTR",
+    "y": [
+     "MSTR"
+    ]
+   },
+   {
+    "id": "TSLA",
+    "y": [
+     "TSLA"
+    ]
+   },
+   {
+    "id": "COIN",
+    "y": [
+     "COIN"
+    ]
+   },
+   {
+    "id": "GOOG",
+    "y": [
+     "GOOG"
+    ]
+   },
+   {
+    "id": "TSM",
+    "y": [
+     "TSM"
+    ]
+   },
+   {
+    "id": "BRK.B",
+    "y": [
+     "BRK-B"
+    ]
+   },
+   {
+    "id": "SPCX",
+    "y": [
+     "SPCX"
+    ],
+    "name": "SpaceX"
+   },
+   {
+    "id": "BABA",
+    "y": [
+     "BABA"
+    ]
+   },
+   {
+    "id": "BYD",
+    "y": [
+     "002594.SZ"
+    ],
+    "name": "BYD (Shenzhen)"
+   },
+   {
+    "id": "KRK",
+    "y": [
+     "KRK.WA"
+    ],
+    "name": "Krka (Varšava)"
+   }
+  ]
+ },
+ {
+  "group": "Kovine",
+  "items": [
+   {
+    "id": "XAUUSD",
+    "y": [
+     "XAUUSD=X",
+     "GC=F"
+    ],
+    "name": "Zlato"
+   },
+   {
+    "id": "XAGUSD",
+    "y": [
+     "XAGUSD=X",
+     "SI=F"
+    ],
+    "name": "Srebro"
+   },
+   {
+    "id": "SILVER/GOLD",
+    "ratio": [
+     "SI=F",
+     "GC=F"
+    ],
+    "name": "Srebro / zlato"
+   },
+   {
+    "id": "XPDUSD",
+    "y": [
+     "PA=F"
+    ],
+    "name": "Paladij"
    }
   ]
  }
