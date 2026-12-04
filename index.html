@@ -1540,6 +1540,7 @@ function optOff(){
 const POS = {list:[], fut:[], err:null, t:0};
 const usd = v => (v<0?'-$':'$')+fmt(Math.abs(v||0),0);
 const drbKey = () => LS.get('drbKey', null);
+const POS_OPEN = LS.get('posOpen', {});
 async function posFetch(){
   const k=drbKey(); if (!k) { POS.list=[]; POS.fut=[]; return }
   try {
@@ -1554,6 +1555,15 @@ async function posFetch(){
     POS.list = (r||[]).filter(x=>x.size && Math.abs(x.size)>1e-9 && /^BTC(_USDC)?-/.test(x.instrument_name)).map(x=>{ const p=x.instrument_name.split('-');
       const lin=p[0]!=='BTC', tpl = x.total_profit_loss!=null ? x.total_profit_loss : (x.mark_price-x.average_price)*x.size;
       return {...x, lin, plBtc: lin ? null : tpl, plUsd: lin ? tpl : tpl*x.index_price, exp:expTs(p[1]), code:p[1], K:+p[2], cp:p[3]} }).sort((a,b)=>a.exp-b.exp||a.K-b.K);
+    // dan odprtja: iz mojih tradov na instrumentu (od zadnjič, ko je bila pozicija 0); predpomnjeno po instrument+size
+    await Promise.all(POS.list.map(async x=>{ const ck=x.instrument_name+'|'+x.size;
+      if (POS_OPEN[ck]) { x.open=POS_OPEN[ck]; return }
+      try { const q0={instrument_name:x.instrument_name, count:500, sorting:'desc', access_token:a.access_token};
+        const [r1, r2]=await Promise.all([rpc('private/get_user_trades_by_instrument',q0), rpc('private/get_user_trades_by_instrument',{...q0, historical:true}).catch(()=>null)]);
+        const seen=new Set(), tr=[...((r1&&r1.trades)||[]), ...((r2&&r2.trades)||[])].filter(q=>!seen.has(q.trade_id) && seen.add(q.trade_id)).sort((p,q)=>q.timestamp-p.timestamp);
+        let rest=x.size, t=null;
+        for (const q of tr){ rest -= (q.direction==='buy'?1:-1)*q.amount; t=q.timestamp; if (Math.abs(rest)<1e-9) break }
+        if (t){ x.open=t; POS_OPEN[ck]=t; LS.set('posOpen',POS_OPEN) } } catch(e){} }));
     POS.err=null; POS.t=Date.now();
   } catch(e){ POS.err = (e && (e.message||e.code)) || 'napaka'; }
 }
@@ -1561,9 +1571,9 @@ reg({ name:'posLines', totalStep:2, needDefaultPointFigure:false,
   createPointFigures: ({chart, overlay}) => {
     const d=overlay.extendData; if (!d || !d.list) return []; const figs=[];
     const P=(t,v)=>{ const r=chart.convertToPixel([{timestamp:t,value:v}],{paneId:'candle_pane'}); return Array.isArray(r)?r[0]:r };
-    for (const x of d.list){ const a=P(d.t0,x.K), b=P(x.exp,x.K), col = x.cp==='P' ? '#f23645' : '#089981';
+    for (const x of d.list){ const t0=x.open||d.t0, a=P(t0,x.K), b=P(x.exp,x.K), col = x.cp==='P' ? '#f23645' : '#089981';
       figs.push({type:'line', attrs:{coordinates:[a,b]}, styles:{color:col, size:2, style:'solid'}, ignoreEvent:true});
-      if (x.be!=null){ const c=P(d.t0,x.be), e=P(x.exp,x.be); figs.push({type:'line', attrs:{coordinates:[c,e]}, styles:{color:col, size:1, style:'dashed', dashedValue:[3,3]}, ignoreEvent:true});
+      if (x.be!=null){ const c=P(t0,x.be), e=P(x.exp,x.be); figs.push({type:'line', attrs:{coordinates:[c,e]}, styles:{color:col, size:1, style:'dashed', dashedValue:[3,3]}, ignoreEvent:true});
         figs.push({type:'text', attrs:{x:e.x+3, y:e.y, text:'BE '+kfmt(x.be), align:'left', baseline:'middle'}, styles:{color:col, size:10, backgroundColor:'transparent'}, ignoreEvent:true}) }
       figs.push({type:'text', attrs:{x:b.x+3, y:b.y, text:(x.size<0?'S ':'L ')+x.cp+' '+kfmt(x.K)+' ×'+Math.abs(x.size), align:'left', baseline:'middle'}, styles:{...lbl(col), size:10}, ignoreEvent:true}) }
     return figs;
@@ -1602,7 +1612,7 @@ function posDraw(){
     extendData:{t:L[L.length-1].timestamp, p:f.average_price, txt:'PERP '+(f.size<0?'S ':'L ')+fmt(Math.abs(f.btc),3)+' BTC @ '+fmt(f.average_price,1)+' · P&L '+(f.lin?usd(f.plUsd):(f.plBtc>=0?'+':'')+f.plBtc.toFixed(4)+' BTC ≈ '+usd(f.plUsd))}});
   if (!POS.list.length) return;
   const last=L[L.length-1];
-  const list=POS.list.map(x=>({exp:x.exp, K:x.K, cp:x.cp, size:x.size, be: x.average_price_usd!=null ? (x.cp==='P' ? x.K-x.average_price_usd : x.K+x.average_price_usd) : null}));
+  const list=POS.list.map(x=>({exp:x.exp, open:x.open, K:x.K, cp:x.cp, size:x.size, be: x.average_price_usd!=null ? (x.cp==='P' ? x.K-x.average_price_usd : x.K+x.average_price_usd) : null}));
   chart.createOverlay({name:'posLines', groupId:'pos', lock:true, points:[{timestamp:last.timestamp, value:last.close},{timestamp:last.timestamp, value:last.close}], extendData:{t0:last.timestamp, list}});
 }
 function posHtml(){
@@ -1618,7 +1628,7 @@ function posHtml(){
     return '<tr><td style="color:'+(x.cp==='P'?'#f23645':'#089981')+'">'+(x.size<0?'S ':'L ')+x.cp+' '+kfmt(x.K)+'</td><td>'+dmyU(x.exp)+'</td><td>'+Math.abs(x.size)+'</td><td>$'+fmt(x.average_price_usd,0)+'→'+fmt(mk,0)+'</td><td style="color:'+((x.plUsd||0)>=0?'#089981':'#f23645')+'">'+(x.lin?fmt(x.plUsd,0):x.plBtc.toFixed(4)+' ₿<br><span class="om">≈'+usd(x.plUsd)+'</span>')+'</td></tr>'+(e?'<tr class="pexp"><td colspan="5">↳ pričakovano ±1σ: <b>'+kfmt(S*Math.exp(-sg))+' – '+kfmt(S*Math.exp(sg))+'</b> · '+Math.round(e.days)+'d · IV '+e.atm.toFixed(0)+'%</td></tr>':'') }).join('');
   return '<div class="oh2"><b>Moje pozicije</b> <span class="om">(Deribit, samo branje)</span></div><table><tr><th>Pozicija</th><th>Exp</th><th>Kol.</th><th>Avg $ → zdaj</th><th>PNL</th></tr>'+frows+rows+'</table>'+
     '<div>Δ <b>'+D.toFixed(3)+'</b> · Γ <b>'+G.toFixed(5)+'</b> · Θ <b>'+T.toFixed(1)+'</b> · ν <b>'+V.toFixed(1)+'</b> · PNL <b style="color:'+(pl>=0?'#089981':'#f23645')+'">'+(plb?plb.toFixed(4)+' ₿ ≈ ':'')+usd(pl)+'</b></div>'+
-    '<div class="om">'+(POS.fut.length?'Modra vodoravna = vstop PERP (avg price). PNL = kot stolpec PNL na Deribitu (od odprtja pozicije), ≈$ po trenutnem indeksu. Δ vključuje PERP. ':'')+'Polna črta = strike do expiryja, črtkana = break-even. Greeks kot jih vrne Deribit (vsota).</div>';
+    '<div class="om">'+(POS.fut.length?'Modra vodoravna = vstop PERP (avg price). PNL = kot stolpec PNL na Deribitu (od odprtja pozicije), ≈$ po trenutnem indeksu. Δ vključuje PERP. ':'')+'Polna črta = strike od dneva odprtja do expiryja, črtkana = break-even. Greeks kot jih vrne Deribit (vsota).</div>';
 }
 function posDialog(){
   const k=drbKey();

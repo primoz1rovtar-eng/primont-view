@@ -16,6 +16,12 @@
     "name": "BTC perp (Deribit)"
    },
    {
+    "id": "ETH-PERP",
+    "src": "deribit",
+    "inst": "ETH-PERPETUAL",
+    "name": "ETH perp (Deribit)"
+   },
+   {
     "id": "DVOL",
     "src": "deribit",
     "inst": "DVOL:BTC",
