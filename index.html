@@ -490,7 +490,7 @@ const loader = {
       if (type==='init'){ if (!bars.length) setStatus('Ni podatkov za '+s.id,'bad'); else { headerPrice(); updateStatus() } }
       callback(out, {forward: !noMore && bars.length>0, backward:false});
       if (type==='init') setTimeout(()=>{ if (isUsSym(s) && (tf.k==='15m' || tf.k==='1h') && bars.some(b=>sessOf(b.timestamp))){ chart.removeIndicator({name:'EXTSES', paneId:'candle_pane'}); chart.createIndicator({name:'EXTSES', paneId:'candle_pane'}, true) }
-        restoreDrawings(); extDraw(); applyRange(); drawAlerts(); if (state.sym===OPT_SYM) optOn() }, 0);
+        restoreDrawings(); extDraw(); applyRange(); drawAlerts(); riskDraw(); if (Date.now()-RISK.t>60e3) riskTick(); if (state.sym===OPT_SYM) optOn() }, 0);
     } catch(e){ setStatus('Napaka: '+(e.message||e)+' ('+s.id+')','bad'); callback([], false) }
   },
   subscribeBar: ({callback}) => {
@@ -1513,7 +1513,7 @@ function optCard(fr, labs){
     (st ? '<div>DVOL <b>'+st.cur.toFixed(1)+'</b> · IV je '+lvl+'</div><div class="om">IV rank '+rank.toFixed(0)+'% · percentil '+st.pct.toFixed(0)+'% (1 leto: '+st.min.toFixed(0)+'–'+st.max.toFixed(0)+')</div>' : '')+
     (rvNow!=null ? '<div>RV30 <b>'+rvNow.toFixed(1)+'</b> · premija IV−RV <b style="color:'+(prem>=0?'#089981':'#f23645')+'">'+(prem>=0?'+':'')+prem.toFixed(1)+'</b></div>' : '')+
     (rows ? '<table><tr><th>Expiry</th><th></th><th>ATM IV</th><th>±1σ (68%)</th></tr>'+rows+'</table>' : '')+
-    '<div class="om">Modro polje = ±1σ, črtkano = ±2σ (95%) · Deribit mark IV'+(OPT.posEnd?' · stožec do expiryja moje zadnje opcije':'')+'</div>'+posHtml();
+    '<div class="om">Modro polje = ±1σ, črtkano = ±2σ (95%) · Deribit mark IV'+(OPT.posEnd?' · stožec do expiryja moje zadnje opcije':'')+'</div>'+riskHtml()+posHtml();
   const ps=c.querySelector('#posSet'); if (ps) ps.onclick=e=>{ e.preventDefault(); e.stopPropagation(); posDialog() };
   c.querySelector('.oh').onclick=()=>{ c.classList.toggle('min'); LS.set('optMin', c.classList.contains('min')) };
   c.classList.toggle('min', !!LS.get('optMin', isM()));
@@ -1535,6 +1535,124 @@ function optOff(){
   if (!OPT.on) return; OPT.on=false; clearInterval(OPT.timer); clearInterval(OPT.ptimer);
   chart.removeOverlay({groupId:'opt'}); chart.removeOverlay({groupId:'pos'}); chart.removeIndicator({name:'IVRV', paneId:'pane_IVRV'}); chart.removeIndicator({name:'OPTRNG', paneId:'candle_pane'});
   const c=$('#optCard'); if (c) c.remove();
+}
+/* ---------- TVEGANJE: margin-call nivo + stress test (v brskalniku, brez EliteDeska) ----------
+   Portfelj se prevrednoti po Black-Scholesu (opcije, Deribit mark IV), futures/perp linearno/inverzno,
+   collateral (BTC/ETH) po novi ceni. MM pri novi ceni = k × najslabša izguba v mreži šokov (±15 %, vol gor ob padcu),
+   kjer je k umerjen tako, da se ujema s trenutnim MM, ki ga poroča Deribit. To je ocena, ne Deribitova formula. */
+const RISK_GRID = [-0.15,-0.12,-0.09,-0.06,-0.03,0.03,0.06,0.09,0.12,0.15];
+const nCdf = x => { const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  const s=x<0?-1:1, z=Math.abs(x)/Math.SQRT2, t=1/(1+p*z), y=1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-z*z); return 0.5*(1+s*y) };
+const bsUsd = (F,K,T,iv,cp) => { if (!(T>0) || !(iv>0)) return Math.max(0, cp==='C'?F-K:K-F);
+  const s=iv*Math.sqrt(T), d1=(Math.log(F/K)+s*s/2)/s, d2=d1-s; return cp==='C' ? F*nCdf(d1)-K*nCdf(d2) : K*nCdf(-d2)-F*nCdf(-d1) };
+/* instrument -> model; p = Deribit pozicija, book = {name:{iv,F}}, idx = {BTC:cena, ETH:cena} */
+function riskItem(p, book, idx, now){
+  const n=p.instrument_name, parts=n.split('-'), lin=parts[0].indexOf('_')>0, base=parts[0].split('_')[0];
+  const settle = lin ? parts[0].split('_')[1] : base, b=book[n]||{}, F0=b.F||idx[base]||p.mark_price;
+  if (parts.length===4){ const T=(expTs(parts[1])-now)/(365*864e5), iv=(b.iv||p.mark_iv||80)/100;
+    return {n, kind:'opt', base, settle, lin, size:p.size, K:+parts[2], cp:parts[3], T, iv, F0} }
+  return {n, kind:'fut', base, settle, lin, size:p.size, F0};
+}
+/* vrednost pozicije v valuti poravnave pri množitelju cene m (za base) in premiku IV dv (vol točke) */
+function itemVal(it, m, dv){
+  const F=it.F0*m;
+  if (it.kind==='opt'){ const v=it.size*bsUsd(F, it.K, it.T, Math.max(0.05, it.iv+dv/100), it.cp); return it.lin ? v : v/F }
+  return it.lin ? it.size*(F-it.F0) : it.size*(1/it.F0-1/F);
+}
+/* model: {items, eq:{cur:equity v valuti}, px:{cur:cena USD}, other:USD, mm0:USD, scope:Set valut, eb:beta ETH, vs:vol točke na -100 % ln} */
+function riskEqUsd(M, m, dv){
+  let tot=M.other||0;
+  for (const c of Object.keys(M.eq)){ if (!M.scope.has(c)) continue;
+    const mc = c==='BTC' ? m : c==='ETH' ? 1+(m-1)*M.eb : 1;
+    let e=M.eq[c];
+    for (const it of M.items) if (it.settle===c){ const mi = it.base==='BTC' ? m : it.base==='ETH' ? 1+(m-1)*M.eb : 1;
+      e += itemVal(it, mi, dv) - itemVal(it, 1, 0) }
+    tot += e*(M.px[c]||0)*mc }
+  return tot;
+}
+const volUp = (M, m) => Math.max(0, -Math.log(m))*M.vs;
+function riskWL(M, m, dv){ const e0=riskEqUsd(M, m, dv); let worst=0;
+  for (const g of RISK_GRID){ const m2=m*(1+g); const d=riskEqUsd(M, m2, dv+Math.max(0,-Math.log(1+g))*M.vs)-e0; if (d<worst) worst=d }
+  return -worst }
+function riskModel(M){
+  const wl0=riskWL(M, 1, 0), eq0=riskEqUsd(M, 1, 0); M.k = wl0 > 1e-6*Math.max(1,M.mm0) ? M.mm0/wl0 : null;
+  const mm = (m, dv) => M.k ? M.k*riskWL(M, m, dv) : M.mm0;
+  const ratio = (m, dv) => { const e=riskEqUsd(M, m, dv); return e>0 ? mm(m,dv)/e : 9 };
+  const find = (lvl, dir) => { for (let m=1; dir<0 ? m>=0.2 : m<=3; m+=dir*0.0025){ if (ratio(m, volUp(M,m))>=lvl) return m } return null };
+  const sc = [['−10 %',0.9,null],['−25 %',0.75,null],['+15 %',1.15,null],['DVOL +20',1,20],['−25 % in DVOL +20',0.75,20]].map(([lab,m,dv])=>{
+    const d = dv==null ? volUp(M,m) : dv + volUp(M,m), e=riskEqUsd(M,m,d); return {lab, m, eq:e, de:e-eq0, mmPct:mm(m,d)/Math.max(1e-9,e)*100} });
+  return {eq0, mmPct0: M.mm0/Math.max(1e-9,eq0)*100, calibrated: !!M.k,
+    dn100: find(1,-1), dn80: find(0.8,-1), up100: find(1,1), up80: find(0.8,1), sc};
+}
+
+const RISK = {d:null, err:null, t:0, busy:false, cfg:LS.get('riskCfg',{eb:1, vs:50})};
+const RISK_SYMS = {'BTCUSD':'BTC','BTC-PERP':'BTC','ETHUSD':'ETH','ETH-PERP':'ETH'};
+const STABLE = {USDC:1, USDT:1, USDE:1, USD:1};
+async function riskFetch(){
+  const k=drbKey(); if (!k){ RISK.d=null; RISK.err=null; return }
+  if (RISK.busy) return; RISK.busy=true;
+  try {
+    const a=await rpc('public/auth',{grant_type:'client_credentials', client_id:k.id, client_secret:k.secret}), tok={access_token:a.access_token};
+    const [acc, pos, ib, ie] = await Promise.all([rpc('private/get_account_summaries', tok), rpc('private/get_positions', {currency:'any', ...tok}),
+      rpc('public/get_index_price',{index_name:'btc_usd'}), rpc('public/get_index_price',{index_name:'eth_usd'})]);
+    const P=(pos||[]).filter(x=>x.size && Math.abs(x.size)>1e-12), now=Date.now();
+    const bc=[...new Set(P.filter(x=>x.instrument_name.split('-').length===4).map(x=>{ const h=x.instrument_name.split('-')[0]; return h.indexOf('_')>0 ? h.split('_')[1] : h }))];
+    const books=await Promise.all(bc.map(c=>rpc('public/get_book_summary_by_currency',{currency:c, kind:'option'}).catch(()=>[])));
+    const book={}; for (const L of books) for (const o of (L||[])) book[o.instrument_name]={iv:o.mark_iv, F:o.underlying_price};
+    const idx={BTC:ib.index_price, ETH:ie.index_price}, items=P.map(x=>riskItem(x, book, idx, now));
+    const S=(acc && acc.summaries)||[], px=c=> c==='BTC'?idx.BTC : c==='ETH'?idx.ETH : STABLE[c]||0;
+    const eqOf=s=> s.margin_balance!=null ? s.margin_balance : s.equity;
+    const tot=S.find(s=>s.total_maintenance_margin_usd!=null), cross=!!(tot && S.some(s=>s.cross_collateral_enabled));
+    const mk=(scope, mm0, eqUsd)=>{ const eq={}, pxm={}; let known=0;
+      for (const s of S){ if (!scope.has(s.currency)) continue; eq[s.currency]=eqOf(s)||0; pxm[s.currency]=px(s.currency); known+=eq[s.currency]*pxm[s.currency] }
+      const M={items:items.filter(it=>scope.has(it.settle)), eq, px:pxm, other: eqUsd!=null ? eqUsd-known : 0, mm0, scope, eb:RISK.cfg.eb, vs:RISK.cfg.vs};
+      return riskModel(M) };
+    const d={cross, idx, t:now, n:P.length};
+    if (cross){ d.all=mk(new Set(S.map(s=>s.currency)), tot.total_maintenance_margin_usd, tot.total_margin_balance_usd!=null ? tot.total_margin_balance_usd : tot.total_equity_usd) }
+    else { for (const c of ['BTC','ETH']){ const s=S.find(x=>x.currency===c); if (s && (eqOf(s)||0)>0) d[c]=mk(new Set([c]), (s.maintenance_margin||0)*px(c), null) } }
+    RISK.d=d; RISK.err=null; RISK.t=now;
+  } catch(e){ const m=(e && (e.message||e.code))||'napaka'; RISK.err = /scope|forbidden|13009|13021/i.test(String(m)) ? 'ključ nima pravice Account: read' : m }
+  finally { RISK.busy=false }
+}
+const riskRes = base => !RISK.d ? null : RISK.d.cross ? RISK.d.all : RISK.d[base];
+const riskPx = (base, m) => base==='BTC' ? RISK.d.idx.BTC*m : RISK.d.idx.ETH*(1+(m-1)*RISK.cfg.eb);
+reg({ name:'riskLine', totalStep:2, needDefaultPointFigure:false,
+  createPointFigures: ({chart, overlay, bounding}) => { const d=overlay.extendData; if (!d) return [];
+    const r=chart.convertToPixel([{timestamp:d.t, value:d.p}],{paneId:'candle_pane'}); const y=(Array.isArray(r)?r[0]:r).y, W=bounding.width, H=bounding.height, F=[];
+    const inside = y>=0 && y<=H;
+    if (inside) F.push({type:'line', attrs:{coordinates:[{x:0,y},{x:W,y}]}, styles:{color:d.c, size:d.w, style:d.dash?'dashed':'solid', dashedValue:[6,4]}, ignoreEvent:true});
+    const ly = inside ? y-3 : (y>H ? H-6-d.k*18 : 18+d.k*18);
+    F.push({type:'text', attrs:{x:8, y:ly, text:(inside?'':(y>H?'↓ ':'↑ '))+d.txt, align:'left', baseline:inside?'bottom':'middle'}, styles:{color:'#fff', size:11, backgroundColor:d.c, borderRadius:2, paddingLeft:4, paddingRight:4, paddingTop:2, paddingBottom:2}, ignoreEvent:true});
+    return F },
+  createYAxisFigures: ({chart, overlay, bounding}) => { const d=overlay.extendData; if (!d) return [];
+    const r=chart.convertToPixel([{timestamp:d.t, value:d.p}],{paneId:'candle_pane'}); const y=(Array.isArray(r)?r[0]:r).y; if (y<0 || y>bounding.height) return [];
+    return [{type:'text', attrs:{x:0, y, text:fmt(d.p,0), align:'left', baseline:'middle'}, styles:{color:'#fff', size:12, backgroundColor:d.c, borderRadius:2, paddingLeft:4, paddingRight:4, paddingTop:3, paddingBottom:3}, ignoreEvent:true}] }
+});
+function riskDraw(){
+  chart.removeOverlay({groupId:'risk'}); const base=RISK_SYMS[state.sym], r=base && riskRes(base), L=chart.getDataList(); if (!r || !L.length) return;
+  const t=L[L.length-1].timestamp, S0=base==='BTC'?RISK.d.idx.BTC:RISK.d.idx.ETH; let k=0;
+  const add=(m, lab, c, w, dash)=>{ if (m==null) return; const p=riskPx(base, m), pct=(p/S0-1)*100;
+    chart.createOverlay({name:'riskLine', groupId:'risk', lock:true, points:[{timestamp:t, value:p},{timestamp:t, value:p}], extendData:{t, p, c, w, dash, k:k++, txt:lab+' ≈ '+kfmt(p)+' ('+(pct>=0?'+':'')+pct.toFixed(0)+' %)'}}) };
+  add(r.dn100, 'LIKVIDACIJA (MM 100 %)', '#f23645', 2, false); add(r.dn80, 'MM 80 %', '#ff9800', 1, true);
+  add(r.up100, 'LIKVIDACIJA (MM 100 %)', '#f23645', 2, false); add(r.up80, 'MM 80 %', '#ff9800', 1, true);
+}
+function riskHtml(){
+  if (!drbKey()) return '';
+  if (RISK.err) return '<div class="om" style="margin-top:4px;color:#f23645">Tveganje: '+esc(RISK.err)+'</div>';
+  const r=riskRes('BTC') || riskRes('ETH'); if (!r) return RISK.d ? '<div class="om" style="margin-top:4px">Tveganje: ni margina za izračun.</div>' : '<div class="om" style="margin-top:4px">Tveganje: nalagam…</div>';
+  const base=riskRes('BTC')?'BTC':'ETH', S0=RISK.d.idx[base], lv=m=> m==null ? '—' : kfmt(riskPx(base,m))+' <span class="om">('+((riskPx(base,m)/S0-1)*100).toFixed(0)+' %)</span>';
+  const col=v=> v>=80?'#f23645': v>=60?'#ff9800':'#089981';
+  const rows=r.sc.map(s=>'<tr><td>'+s.lab+'</td><td>'+usd(s.eq)+'</td><td style="color:'+(s.de>=0?'#089981':'#f23645')+'">'+(s.de>=0?'+':'')+usd(s.de).replace('$','$')+'</td><td style="color:'+col(s.mmPct)+'"><b>'+s.mmPct.toFixed(0)+' %</b></td></tr>').join('');
+  return '<div class="oh2"><b>Tveganje</b> <span class="om">('+(RISK.d.cross?'cross margin':base+' margin')+', ocena)</span></div>'+
+    '<div>MM zdaj <b style="color:'+col(r.mmPct0)+'">'+r.mmPct0.toFixed(1)+' %</b> · equity <b>'+usd(r.eq0)+'</b></div>'+
+    '<div>Likvidacija (MM 100 %): <b style="color:#f23645">'+lv(r.dn100)+'</b>'+(r.up100?' · gor: <b style="color:#f23645">'+lv(r.up100)+'</b>':'')+'</div>'+
+    '<div>Opozorilo (MM 80 %): <b style="color:#ff9800">'+lv(r.dn80)+'</b>'+(r.up80?' · gor: <b style="color:#ff9800">'+lv(r.up80)+'</b>':'')+'</div>'+
+    '<table><tr><th>Stress</th><th>Equity</th><th>Δ</th><th>MM</th></tr>'+rows+'</table>'+
+    '<div class="om">Prevrednotenje po Black-Scholesu (Deribit mark IV), ob padcu IV +'+(RISK.cfg.vs/10).toFixed(0)+' točk na vsakih −10 %, ETH enako % kot BTC. MM je umerjen na trenutni Deribit MM'+(r.calibrated?'':' (ni opcij – MM fiksen)')+'. To ni Deribitova formula: realni margin call je lahko bližje, zato ukrepaj pri 80 %.</div>';
+}
+async function riskTick(force){
+  if (!drbKey()) return; if (!force && !(RISK_SYMS[state.sym] || OPT.on)) return;
+  await riskFetch(); riskDraw(); optCardRefresh();
 }
 /* ---------- moje Deribit pozicije (ključ samo za branje, shranjen samo v tem brskalniku) ---------- */
 const POS = {list:[], fut:[], err:null, t:0};
@@ -1633,7 +1751,7 @@ function posHtml(){
 function posDialog(){
   const k=drbKey();
   openModal('<header>Deribit pozicije<button data-x>✕</button></header><div style="padding:14px 16px;display:grid;gap:10px;line-height:1.5">'+
-    '<div><b>Enkratna nastavitev (samo branje):</b><br>1. Deribit: zgoraj desno Account → <b>API</b> → <b>Add new key</b> (Deribit-generated)<br>2. Scopes: <b>Trade = read</b>. Nič s "write" in nič Wallet.<br>3. Name: <b>primont-view</b> → shrani<br>4. <b>Client Secret se pokaže samo enkrat</b> – takoj kopiraj Client ID in Client Secret in ju prilepi sem.</div>'+
+    '<div><b>Enkratna nastavitev (samo branje):</b><br>1. Deribit: zgoraj desno Account → <b>API</b> → <b>Add new key</b> (Deribit-generated)<br>2. Scopes: <b>Account = read</b>, <b>Trade = read</b>. Nič s "write" in nič Wallet.<br>3. Name: <b>primont-view</b> → shrani<br>4. <b>Client Secret se pokaže samo enkrat</b> – takoj kopiraj Client ID in Client Secret in ju prilepi sem.</div>'+
     '<div class="om">Ključ ostane samo v tem brskalniku/telefonu. Z njim ni mogoče trgovati ali dvigovati.</div>'+
     '<input type="text" id="dkId" placeholder="Client ID" autocomplete="off" spellcheck="false" value="'+esc(k?k.id:'')+'">'+
     '<input type="password" id="dkSec" placeholder="Client Secret" autocomplete="new-password" spellcheck="false">'+
@@ -1642,7 +1760,7 @@ function posDialog(){
   $('#dkSave').onclick=async()=>{ const id=$('#dkId').value.trim(), sec=$('#dkSec').value.trim(); if (!id||!sec) return toast('Vpiši oba');
     LS.set('drbKey',{id,secret:sec}); await posFetch();
     if (POS.err){ LS.set('drbKey',null); toast('Ključ ne deluje: '+POS.err); return }
-    toast('✅ Povezano – pozicij: '+(POS.list.length+POS.fut.length)); closeModal(); if (OPT.on){ optDraw(); posDraw(); optFit() } };
+    toast('✅ Povezano – pozicij: '+(POS.list.length+POS.fut.length)); closeModal(); riskTick(true); if (OPT.on){ optDraw(); posDraw(); optFit() } };
   const o=$('#dkOut'); if (o) o.onclick=e=>{ e.preventDefault(); LS.set('drbKey',null); POS.list=[]; POS.fut=[]; chart.removeOverlay({groupId:'pos'}); closeModal(); if (OPT.on) optDraw(); else optCardRefresh(); toast('Ključ izbrisan') };
 }
 
@@ -1792,6 +1910,7 @@ setInterval(checkVersion, 120000); document.addEventListener('visibilitychange',
   { const h=LS.get('maHidden',false), b=$('#maEye'); b.classList.toggle('off',h); b.innerHTML=SV('<path d="'+(h?EYE_OFF:EYE_OPEN)+'"/>')+'<span>MA</span>'; b.onclick=()=>setMaHidden(!LS.get('maHidden',false)) }
   chart.subscribeAction('onIndicatorTooltipFeatureClick', d=>{ if (d && d.feature && d.feature.id==='eye' && d.indicator) toggleInd(d.indicator.name) });
   load(); setAxis(state.axis);
+  setTimeout(()=>riskTick(), 4000); setInterval(()=>riskTick(), 60e3);
 })();
 }
 </script>
