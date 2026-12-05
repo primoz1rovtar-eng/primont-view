@@ -353,6 +353,7 @@ if (!LS.get('indsV3',false)){ inds0 = [{name:'LMA'},{name:'LVOL'},{name:'RSIMFI'
 // enkrat samodejno vklopi Std Dev kanal (potem ga lahko odstraniš in ostane odstranjen)
 if (!LS.get('indsSTD',false)){ if (!inds0.some(o=>o.name==='STDCH')) inds0.push({name:'STDCH'}); LS.set('inds2',inds0); LS.set('indsSTD',true) }
 // dec 2026: glavni graf brez indikatorjev (MA, Vol, Std Dev kanal) – spodnja okna (RSI+MFI, DVOL/RV) ostanejo; nazaj prek menija Indikatorji
+if (!LS.get('fundAdd1',false)){ if (!inds0.some(o=>o.name==='FUNDR')) inds0.push({name:'FUNDR'}); LS.set('inds2',inds0); LS.set('fundAdd1',true) }
 if (!LS.get('indsClean1',false)){ inds0 = inds0.filter(o=>!['LMA','LVOL','STDCH'].includes(o.name)); LS.set('inds2',inds0); LS.set('indsClean1',true) }
 let state = {
   sym: LS.get('sym2','BTCUSD'),
@@ -700,6 +701,31 @@ klinecharts.registerIndicator({
   createTooltipDataSource: ({chart, indicator, crosshair}) => { const r=indicator.result||[]; const d=r[tipIdx(chart,crosshair,r.length)]||{};
     return legend('RSI + MFI', ' '+indicator.calcParams.join(' '), [['RSI',d.rsi==null?'—':d.rsi.toFixed(2),'#4caf50'],['MFI',d.mfi==null?'—':d.mfi.toFixed(2),'#ffffff']], [eyeFeat(indicator.visible!==false)]) }
 });
+// 3b) Funding rate BTC in ETH perp (Deribit), letno v %, kot ločeno okno pod grafom
+const FUND = {h:{BTC:new Map(), ETH:new Map()}, t:0, v:0, busy:false, full:false};
+klinecharts.registerIndicator({
+  name:'FUNDR', shortName:'Funding', calcParams:[0], precision:1,
+  figures:[{key:'btc', title:'BTC: ', type:'line', styles:()=>({color:'#f7931a', size:1.5})},{key:'eth', title:'ETH: ', type:'line', styles:()=>({color:'#8c8cff', size:1.5})}],
+  calc: list => { const H=36e5, n=list.length; if (!n) return [];
+    const p = n>1 ? Math.max(6e4, list[n-1].timestamp-list[n-2].timestamp) : 864e5;
+    const val = (m, ts) => { if (p<=H) { const r=m.get(Math.floor(ts/H)*H); return r==null?null:r*24*365*100 }
+      let s=0, c=0; for (let t=Math.floor(ts/H)*H; t<ts+p; t+=H){ const r=m.get(t); if (r!=null){ s+=r; c++ } } return c ? s/c*24*365*100 : null };
+    return list.map(k=>({btc:val(FUND.h.BTC,k.timestamp), eth:val(FUND.h.ETH,k.timestamp)})) },
+  draw: ({ctx, bounding, yAxis}) => { const y=yAxis.convertToPixel(0); if (y>=0 && y<=bounding.height){ ctx.setLineDash([4,4]); ctx.lineWidth=1; ctx.strokeStyle='rgba(149,152,161,0.7)'; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(bounding.width,y); ctx.stroke(); ctx.setLineDash([]) } return false },
+  createTooltipDataSource: ({chart, indicator, crosshair}) => { const r=indicator.result||[]; const d=r[tipIdx(chart,crosshair,r.length)]||{};
+    const f=v=> v==null?'—':(v>=0?'+':'')+v.toFixed(1)+' %';
+    return legend('Funding perp (Deribit, letno)', FUND.t?'':' · nalagam…', [['BTC',f(d.btc),'#f7931a'],['ETH',f(d.eth),'#8c8cff']], [eyeFeat(indicator.visible!==false)]) }
+});
+async function fundFetch(){
+  if (FUND.busy || !state.inds.some(o=>o.name==='FUNDR')) return; FUND.busy=true;
+  try { const now=Date.now(), H=36e5, days=FUND.full?3:420, CH=20*864e5, from=now-days*864e5;
+    await Promise.all([['BTC','BTC-PERPETUAL'],['ETH','ETH-PERPETUAL']].map(async ([c,inst])=>{
+      for (let end=now; end>from; end-=CH){ const r=await rpc('public/get_funding_rate_history',{instrument_name:inst, start_timestamp:Math.max(from,end-CH), end_timestamp:end}).catch(()=>[]);
+        for (const x of (r||[])) if (x.interest_1h!=null) FUND.h[c].set(Math.floor(x.timestamp/H)*H, x.interest_1h) } }));
+    FUND.full=true; FUND.t=now; FUND.v++;
+    try { chart.overrideIndicator({name:'FUNDR', paneId:'pane_FUNDR', calcParams:[FUND.v]}) } catch(e){}
+  } finally { FUND.busy=false }
+}
 // 4) Kanal standardne deviacije (iz TW "Std Dev Channel"), popravljen po backtestu:
 //    - regresija na LOG ceni (param 2 = 1), ker linearni kanal pri compounderjih skoraj nikoli ne da signala ob padcu
 //    - okno v LETIH (param 1), da je enako na D/W/M
@@ -920,7 +946,7 @@ $('#ctBtn').onclick = e => openPop(e.currentTarget, CTS.map(c=>item(c[0],c[1],c[
 
 /* ---------- indikatorji ---------- */
 const IND = [
-  ['LMA','Moji MA-ji (EMA 10/21/50/200, SMA 7/200, BB 20)',1,[]],['LVOL','Volumen kot v TW (Vol 20)',1,[20]],['RSIMFI','RSI + MFI (14, 20, 80)',0,[14,20,80]],
+  ['LMA','Moji MA-ji (EMA 10/21/50/200, SMA 7/200, BB 20)',1,[]],['LVOL','Volumen kot v TW (Vol 20)',1,[20]],['RSIMFI','RSI + MFI (14, 20, 80)',0,[14,20,80]],['FUNDR','Funding rate BTC + ETH perp (Deribit, letno %)',0,[0]],
   ['STDCH','Std Dev kanal (leta, log=1/lin=0, σ1, σ2) — ▲ ▼ = signal brez repaintinga, siv = trend ≤ 0',1,[10,1,1,2]],
   ['MA','Moving Average (MA)',1,[5,10,30,60]],['EMA','Exponential MA (EMA)',1,[21,50,200]],['SMA','Smoothed MA (SMA)',1,[12,2]],
   ['BOLL','Bollinger Bands',1,[20,2]],['SAR','Parabolic SAR',1,[2,2,20]],['BBI','Bull and Bear Index',1,[3,6,12,24]],['AVP','Average Price',1,[]],
@@ -1931,6 +1957,11 @@ setInterval(checkVersion, 120000); document.addEventListener('visibilitychange',
   try { const r = await fetch('watchlist.json?t='+Date.now()); WL = await r.json();
     const ov=LS.get('wlOv',null); if (ov && Array.isArray(ov.wl) && (ov.local || !ov.saved || Date.now()-ov.t < 30*60e3)) WL = ov.wl }
   catch(e){ WL = [{group:'Glavno', items:[{id:'BTCUSD',src:'deribit',inst:'BTC-PERPETUAL',name:'BTC perp (Deribit)'},{id:'DVOL',src:'deribit',inst:'DVOL:BTC',name:'BTC DVOL (Deribit)'}]}] }
+  if (!LS.get('ethPerpAdd1',false)){ let add=false;
+    if (!WL.some(g=>g.items.some(i=>i.id==='ETH-PERP'))){ const g=WL.find(g=>g.items.some(i=>i.id==='BTC-PERP'))||WL[0], k=g.items.findIndex(i=>i.id==='BTC-PERP');
+      g.items.splice(k+1, 0, {id:'ETH-PERP', src:'deribit', inst:'ETH-PERPETUAL', name:'ETH perp (Deribit)'}); add=true;
+      const ov0=LS.get('wlOv',null); LS.set('wlOv', {...(ov0||{}), t:Date.now(), local: ov0 ? !!ov0.local : true, saved:false, wl:WL}) }
+    LS.set('ethPerpAdd1', true); if (add) setTimeout(()=>{ try { wlChanged() } catch(e){} }, 3000) }
   WL.forEach(g=>g.items.forEach(it=>addSym(it, g.group)));
   LS.get('customSyms',[]).forEach(id=>{ if(!SYM[id]) addSym({id,src:'deribit',inst:id},'Deribit') });
   await loadMeta();
@@ -1943,6 +1974,7 @@ setInterval(checkVersion, 120000); document.addEventListener('visibilitychange',
   if (!SYM[state.sym]) state.sym = 'BTCUSD';
   renderWL(); startLiveWL();
   state.inds.forEach(addInd);
+  setTimeout(()=>fundFetch(), 2500); setInterval(()=>fundFetch(), 10*60e3);
   { const h=LS.get('maHidden',false), b=$('#maEye'); b.classList.toggle('off',h); b.innerHTML=SV('<path d="'+(h?EYE_OFF:EYE_OPEN)+'"/>')+'<span>MA</span>'; b.onclick=()=>setMaHidden(!LS.get('maHidden',false)) }
   chart.subscribeAction('onIndicatorTooltipFeatureClick', d=>{ if (d && d.feature && d.feature.id==='eye' && d.indicator) toggleInd(d.indicator.name) });
   load(); setAxis(state.axis);
