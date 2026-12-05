@@ -54,7 +54,7 @@
       const k = ln(v2 / v1) / lc;
       const Y = (L) => yAxis.convertToPixel(v1 * Math.exp(k * L / 1000));
       const n = B.length, x1 = coordinates[0].x, x2 = coordinates[1].x, step = (x2 - x1) / (n - 1);
-      const col = ed.c || '#ffffff', mode = ed.mode == null ? 2 : ed.mode;
+      const col = ed.c || '#ffffff', mode = 2; /* fraktali vedno kot črta (close) */
       const bw = Math.max(1, Math.abs(step) * 0.7), W = (bounding && bounding.width) || 4000, F = [];
       if (mode >= 2) {
         const pts = B.map((b, i) => ({ x: x1 + i * step, y: Y(b[3]) }));
@@ -78,32 +78,56 @@
     }
   });
 
-  /* uvoz vzorcev (fraktalov) iz TradingViewa (bars_patterns.json) v shrambo risb aplikacije.
-     v2: fraktali samo na BTCUSD (Bitstamp), NE na BTC perpu; vsi fraktali so narisani kot črta (mode 2 = close). */
-  const VER = 'bpimp2_', LINE = 2;
-  const kOf = (id) => 'lc_draw_' + id;
-  const rd = (id) => { try { return JSON.parse(localStorage.getItem(kOf(id)) || '[]') } catch (e) { return [] } };
-  const sig = (p) => p && p[0] ? p[0].timestamp + ':' + p[0].value : '';
-  fetch('bars_patterns.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).then(j => {
-    if (!j || localStorage.getItem('lc_' + VER + 'done')) return;
-    // 1) perp: pobriši fraktale
-    const perp = rd('BTC-PERPETUAL'), perp2 = perp.filter(d => d.name !== 'barsPattern');
-    if (perp2.length !== perp.length) localStorage.setItem(kOf('BTC-PERPETUAL'), JSON.stringify(perp2));
-    // 2) vsak simbol iz uvoza: dodaj manjkajoče fraktale (npr. po pomoti pobrisane)
-    for (const [id, list] of Object.entries(j)) {
-      const cur = rd(id), have = new Set(cur.filter(d => d.name === 'barsPattern').map(d => sig(d.points)));
-      for (const d of list) if (!have.has(sig(d.points)))
-        cur.push({ name: 'barsPattern', points: d.points, styles: { line: { color: d.c, size: 1 } }, lock: false, extendData: { c: d.c, mode: LINE, lc: d.lc, b: d.b } });
-      localStorage.setItem(kOf(id), JSON.stringify(cur));
+  /* FRAKTALI: samo na BTCUSD (Bitstamp), nikoli na BTC perpu, vedno kot črta.
+     Pravilo se uveljavi SINHRONO ob vsakem nalaganju (pred glavnim skriptom) in ob vsakem shranjevanju perp risb,
+     zato ga ne more povoziti risba, ki je ostala v spominu grafa. */
+  const LINE = 2, PERP = 'lc_draw_BTC-PERPETUAL', MAIN = 'lc_draw_BTCUSD';
+  const sig = (p) => p && p[0] && p[1] ? Math.round(p[0].timestamp / 864e5) + ':' + Math.round(p[1].timestamp / 864e5) : '';
+  const parse = (raw) => { try { const a = JSON.parse(raw || '[]'); return Array.isArray(a) ? a : [] } catch (e) { return [] } };
+  const S = Storage.prototype, setRaw = S.setItem;
+  const toLine = (d) => { d.extendData = Object.assign({}, d.extendData, { mode: LINE }); return d };
+  /* premakne fraktale iz seznama perp risb na BTCUSD, vrne perp seznam brez fraktalov */
+  const movePerp = (perpArr) => {
+    const bp = perpArr.filter(d => d && d.name === 'barsPattern');
+    if (bp.length) {
+      const main = parse(localStorage.getItem(MAIN));
+      const have = new Set(main.filter(d => d && d.name === 'barsPattern').map(d => sig(d.points)));
+      for (const d of bp) { const k = sig(d.points); if (!have.has(k)) { main.push(toLine(d)); have.add(k) } }
+      setRaw.call(localStorage, MAIN, JSON.stringify(main));
     }
-    // 3) vsi obstoječi fraktali v vseh grafih -> črta
+    return perpArr.filter(d => !(d && d.name === 'barsPattern'));
+  };
+  try {
+    S.setItem = function (k, v) {
+      if (this === localStorage && k === PERP) { try { v = JSON.stringify(movePerp(parse(v))) } catch (e) {} }
+      return setRaw.call(this, k, v);
+    };
+    /* ob vsakem nalaganju: perp -> BTCUSD, vse fraktale v vseh grafih -> črta */
+    const p = localStorage.getItem(PERP);
+    if (p) setRaw.call(localStorage, PERP, JSON.stringify(movePerp(parse(p))));
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i); if (!k || k.indexOf('lc_draw_') !== 0) continue;
-      let L; try { L = JSON.parse(localStorage.getItem(k) || '[]') } catch (e) { continue }
-      let ch = false; for (const d of L) if (d.name === 'barsPattern' && d.extendData && d.extendData.mode !== LINE) { d.extendData.mode = LINE; ch = true }
-      if (ch) localStorage.setItem(k, JSON.stringify(L));
+      const L = parse(localStorage.getItem(k)); let ch = false;
+      for (const d of L) if (d && d.name === 'barsPattern' && (!d.extendData || d.extendData.mode !== LINE)) { toLine(d); ch = true }
+      if (ch) setRaw.call(localStorage, k, JSON.stringify(L));
     }
-    localStorage.setItem('lc_' + VER + 'done', 'true');
-    if (!sessionStorage.getItem('bpReloaded2')) { sessionStorage.setItem('bpReloaded2', '1'); location.reload(); }
+  } catch (e) {}
+
+  /* enkratni uvoz iz TradingViewa (bars_patterns.json): doda samo manjkajoče, perp se preskoči */
+  const VER = 'lc_bpimp3_done';
+  if (!localStorage.getItem(VER)) fetch('bars_patterns.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j) return; let changed = false;
+    for (const [id, list] of Object.entries(j)) {
+      if (id === 'BTC-PERPETUAL' || id === 'BTC-PERP') continue;
+      const key = 'lc_draw_' + id, cur = parse(localStorage.getItem(key));
+      const have = new Set(cur.filter(d => d && d.name === 'barsPattern').map(d => sig(d.points)));
+      for (const d of list) if (!have.has(sig(d.points))) {
+        cur.push({ name: 'barsPattern', points: d.points, styles: { line: { color: d.c, size: 1 } }, lock: false, extendData: { c: d.c, mode: LINE, lc: d.lc, b: d.b } });
+        changed = true;
+      }
+      setRaw.call(localStorage, key, JSON.stringify(cur));
+    }
+    setRaw.call(localStorage, VER, 'true');
+    if (changed && !sessionStorage.getItem('bpReloaded3')) { sessionStorage.setItem('bpReloaded3', '1'); location.reload(); }
   }).catch(() => {});
 })();
