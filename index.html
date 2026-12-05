@@ -1494,9 +1494,10 @@ function optDraw(){
     return {ts:e.ts, u1:S*Math.exp(s), l1:S*Math.exp(-s), u2:S*Math.exp(2*s), l2:S*Math.exp(-2*s), pct:(Math.exp(s)-1)*100,
       lab: labs.has(e.code) ? (pc.has(e.code)?'★ ':'')+dmyU(e.ts) : null} });
   const nr=nodes.filter((n,i)=>fr[i].days<=35 || pc.has(fr[i].code)); const rr=nr.length?nr:nodes.slice(0,1); OPT.rng=[Math.max(...rr.map(n=>n.u1))*1.02, Math.min(...rr.map(n=>n.l1))*0.98];
-  chart.removeIndicator({name:'OPTRNG', paneId:'candle_pane'}); chart.createIndicator({name:'OPTRNG', paneId:'candle_pane'}, true);
+  const coneOn=LS.get('ivConeOn', true);
+  chart.removeIndicator({name:'OPTRNG', paneId:'candle_pane'}); if (coneOn) chart.createIndicator({name:'OPTRNG', paneId:'candle_pane'}, true);
   chart.removeOverlay({groupId:'opt'});
-  chart.createOverlay({name:'ivCone', groupId:'opt', lock:true, points:[{timestamp:last.timestamp, value:S},{timestamp:last.timestamp, value:S}], extendData:{t0:last.timestamp, S, nodes}});
+  if (coneOn) chart.createOverlay({name:'ivCone', groupId:'opt', lock:true, points:[{timestamp:last.timestamp, value:S},{timestamp:last.timestamp, value:S}], extendData:{t0:last.timestamp, S, nodes}});
   optCard(fr, labs);
 }
 let OPT_CARD_ARGS=null;
@@ -1515,8 +1516,9 @@ function optCard(fr, labs){
     (st ? '<div>DVOL <b>'+st.cur.toFixed(1)+'</b> · IV je '+lvl+'</div><div class="om">IV rank '+rank.toFixed(0)+'% · percentil '+st.pct.toFixed(0)+'% (1 leto: '+st.min.toFixed(0)+'–'+st.max.toFixed(0)+')</div>' : '')+
     (rvNow!=null ? '<div>RV30 <b>'+rvNow.toFixed(1)+'</b> · premija IV−RV <b style="color:'+(prem>=0?'#089981':'#f23645')+'">'+(prem>=0?'+':'')+prem.toFixed(1)+'</b></div>' : '')+
     (rows ? '<table><tr><th>Expiry</th><th></th><th>ATM IV</th><th>±1σ (68%)</th></tr>'+rows+'</table>' : '')+
-    '<div class="om">Modro polje = ±1σ, črtkano = ±2σ (95%) · Deribit mark IV'+(OPT.posEnd?' · stožec do expiryja moje zadnje opcije':'')+'</div>'+riskHtml()+posHtml();
+    '<div class="om"><a href="#" id="coneTg" style="color:#82a6ff">'+(LS.get('ivConeOn',true)?'Skrij':'Pokaži')+' IV stožec</a> · modro polje = ±1σ, črtkano = ±2σ (95%) · Deribit mark IV'+(OPT.posEnd?' · stožec do expiryja moje zadnje opcije':'')+'</div>'+riskHtml()+posHtml();
   const ps=c.querySelector('#posSet'); if (ps) ps.onclick=e=>{ e.preventDefault(); e.stopPropagation(); posDialog() };
+  const ct=c.querySelector('#coneTg'); if (ct) ct.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const on=!LS.get('ivConeOn',true); LS.set('ivConeOn',on); optDraw(); toast(on?'IV stožec prikazan':'IV stožec skrit') };
   c.querySelector('.oh').onclick=()=>{ c.classList.toggle('min'); LS.set('optMin', c.classList.contains('min')) };
   c.classList.toggle('min', !!LS.get('optMin', isM()));
 }
