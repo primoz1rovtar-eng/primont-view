@@ -1617,12 +1617,14 @@ async function riskFetch(){
     const fh=await Promise.all(fInst.map(n=>rpc('public/get_funding_rate_history',{instrument_name:n, start_timestamp:now-7*864e5, end_timestamp:now}).catch(()=>[])));
     const fund={}; fInst.forEach((n,i)=>{ const L=(fh[i]||[]).filter(r=>r.interest_1h!=null), avg=a=>a.length ? a.reduce((x,r)=>x+r.interest_1h,0)/a.length*24 : null;
       fund[n]={d7:avg(L), d1:avg(L.slice(-24))} });
-    let theta=0; for (const it of items) if (it.kind==='opt' && it.T>1/365){ const v0=bsUsd(it.F0,it.K,it.T,it.iv,it.cp), v1=bsUsd(it.F0,it.K,it.T-1/365,it.iv,it.cp); theta += it.size*(v1-v0) }
+    let theta=0, dec30=0; for (const it of items) if (it.kind==='opt' && it.T>0){ const v0=bsUsd(it.F0,it.K,it.T,it.iv,it.cp);
+      if (it.T>1/365) theta += it.size*(bsUsd(it.F0,it.K,it.T-1/365,it.iv,it.cp)-v0);
+      dec30 += it.size*(bsUsd(it.F0,it.K,Math.max(0,it.T-30/365),it.iv,it.cp)-v0) }
     let fcost=0; const fl=[];
     for (const x of perps){ const it=items.find(i=>i.n===x.instrument_name), f=fund[x.instrument_name]||{}, r=f.d7!=null?f.d7:f.d1; if (r==null) continue;
       const notional = it.lin ? x.size*it.F0 : x.size, c=notional*r; fcost+=c; fl.push({n:x.instrument_name, notional, r, c}) }
     const eqU = tot ? (tot.total_margin_balance_usd!=null ? tot.total_margin_balance_usd : tot.total_equity_usd) : S.reduce((a,s)=>a+(eqOf(s)||0)*px(s.currency),0);
-    d.carry={theta, fcost, net:theta-fcost, eqU, fl, fund, btc:idx.BTC};
+    d.carry={theta, dec30, fcost, net:theta-fcost, mo:dec30-30*fcost, eqU, fl, fund, btc:idx.BTC};
     if (cross){ d.all=mk(new Set(S.map(s=>s.currency)), tot.total_maintenance_margin_usd, tot.total_margin_balance_usd!=null ? tot.total_margin_balance_usd : tot.total_equity_usd) }
     else { for (const c of ['BTC','ETH']){ const s=S.find(x=>x.currency===c); if (s && (eqOf(s)||0)>0) d[c]=mk(new Set([c]), (s.maintenance_margin||0)*px(c), null) } }
     RISK.d=d; RISK.err=null; RISK.t=now;
@@ -1654,13 +1656,13 @@ function riskDraw(){
 function carryHtml(){
   if (!drbKey() || !RISK.d || !RISK.d.carry) return '';
   const c=RISK.d.carry, B=c.btc, g=v=>'<b style="color:'+(v>=0?'#089981':'#f23645')+'">'+(v>=0?'+':'−')+'$'+fmt(Math.abs(v),0)+'</b>', ann=r=> r==null?'—':(r*365*100).toFixed(1)+' %';
-  const mo=c.net*30, moPct=c.eqU>0 ? mo/c.eqU*100 : null, bf=c.fund['BTC-PERPETUAL']||{};
+  const mo=c.mo, moPct=c.eqU>0 ? mo/c.eqU*100 : null, bf=c.fund['BTC-PERPETUAL']||{};
   const tgt = moPct==null ? '' : moPct>=3 ? ' <span style="color:#089981">nad ciljem</span>' : moPct>=1 ? ' <span style="color:#089981">v cilju</span>' : ' <span style="color:#ff9800">pod ciljem</span>';
   return '<div class="oh2"><b>Carry</b> <span class="om">(na dan)</span></div>'+
     '<div>Θ '+g(c.theta)+' · funding '+g(-c.fcost)+' = net '+g(c.net)+' <span class="om">≈ '+(c.net/B).toFixed(5)+' ₿</span></div>'+
-    (moPct!=null ? '<div>Mesec ≈ '+g(mo)+' = <b>'+moPct.toFixed(2)+' %</b> equity <span class="om">(cilj 1–3 %)</span>'+tgt+'</div>' : '')+
+    (moPct!=null ? '<div>Naslednjih 30 dni ≈ '+g(mo)+' = <b>'+moPct.toFixed(2)+' %</b> equity <span class="om">(cilj 1–3 %)</span>'+tgt+'</div>' : '')+
     c.fl.map(f=>'<div class="om">'+f.n.replace('-PERPETUAL',' perp')+' $'+fmt(Math.abs(f.notional),0)+(f.notional>=0?' long':' short')+' · funding '+ann(f.r)+' letno → '+(f.c>=0?'plačaš':'dobiš')+' $'+fmt(Math.abs(f.c),2)+'/dan</div>').join('')+
-    '<div class="om">BTC funding: 24h '+ann(bf.d1)+' · 7d '+ann(bf.d7)+' letno. Θ = dnevni razpad po Black-Scholesu (Deribit mark IV), funding iz 7d povprečja. Če cena miruje.</div>';
+    '<div class="om">BTC funding: 24h '+ann(bf.d1)+' · 7d '+ann(bf.d7)+' letno. Θ = dnevni razpad po Black-Scholesu (Deribit mark IV). 30 dni = dejanski razpad do čez 30 dni (opcije, ki prej potečejo, prinesejo največ preostalo premijo) + funding 30 × 7d povprečje. Ob nespremenjeni ceni in IV.</div>';
 }
 function riskHtml(){
   if (!drbKey()) return '';
