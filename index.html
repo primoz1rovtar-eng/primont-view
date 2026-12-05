@@ -493,7 +493,7 @@ const loader = {
       if (type==='init'){ if (!bars.length) setStatus('Ni podatkov za '+s.id,'bad'); else { headerPrice(); updateStatus() } }
       callback(out, {forward: !noMore && bars.length>0, backward:false});
       if (type==='init') setTimeout(()=>{ if (isUsSym(s) && (tf.k==='15m' || tf.k==='1h') && bars.some(b=>sessOf(b.timestamp))){ chart.removeIndicator({name:'EXTSES', paneId:'candle_pane'}); chart.createIndicator({name:'EXTSES', paneId:'candle_pane'}, true) }
-        restoreDrawings(); extDraw(); applyRange(); drawAlerts(); riskDraw(); if (Date.now()-RISK.t>60e3) riskTick(); if (state.sym===OPT_SYM) optOn() }, 0);
+        restoreDrawings(); extDraw(); applyRange(); drawAlerts(); riskDraw(); if (Date.now()-RISK.t>60e3) riskTick(); if (OPT_SYMS[state.sym]) optOn() }, 0);
     } catch(e){ setStatus('Napaka: '+(e.message||e)+' ('+s.id+')','bad'); callback([], false) }
   },
   subscribeBar: ({callback}) => {
@@ -854,7 +854,7 @@ function curOf(s){
   if (/=X$/.test(y)) return y.slice(3,6); const m = y.match(/\.([A-Z]{1,2})$/); return m ? (CUR_SFX[m[1]]||'') : 'USD';
 }
 function load(){
-  if (OPT.on && state.sym!==OPT_SYM) optOff();
+  if (OPT.on && OPT_SYMS[state.sym]!==OPT.cur) optOff();
   const s = symOf(state.sym);
   let tf = tfOf(state.tf);
   if (!allowedTf(s, tf)){ state.tf = s.dvol ? '1h' : 'D'; tf = tfOf(state.tf) }
@@ -1445,9 +1445,9 @@ $('#mnav').onclick = e => { const b=e.target.closest('[data-tab]'); if (!b) retu
   setTab(t); setTimeout(()=>chart.resize(),0) };
 mq.addEventListener('change', ()=>{ applyStyles(); closePop() });
 
-/* ---------- OPCIJE: ločen BTC pogled (stožec pričakovanega gibanja + IV panel) ---------- */
-const OPT_SYM='BTC-PERP';
-const OPT = {on:false, prev:null, exp:[], dv:new Map(), dvLast:null, S:null, timer:null};
+/* ---------- OPCIJE: BTC-PERP in ETH-PERP (stožec pričakovanega gibanja + IV panel + pozicije te valute) ---------- */
+const OPT_SYMS={'BTC-PERP':'BTC','ETH-PERP':'ETH'}, CUNIT={BTC:'₿', ETH:'Ξ'};
+const OPT = {cur:'BTC', on:false, prev:null, exp:[], dv:new Map(), dvLast:null, S:null, timer:null};
 const MON = {JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
 const expTs = code => { const m=/^(\d{1,2})([A-Z]{3})(\d{2})$/.exec(code); return m ? Date.UTC(2000+ +m[3], MON[m[2]], +m[1], 8) : null };
 const kfmt = v => v>=1e4 ? (v/1e3).toFixed(1)+'k' : fmt(v,0);
@@ -1492,8 +1492,8 @@ reg({ name:'ivCone', totalStep:2, needDefaultPointFigure:false,
 async function optData(){
   const now=Date.now();
   const [book, dv] = await Promise.all([
-    rpc('public/get_book_summary_by_currency',{currency:'BTC', kind:'option'}),
-    rpc('public/get_volatility_index_data',{currency:'BTC', start_timestamp:now-400*864e5, end_timestamp:now, resolution:'1D'})
+    rpc('public/get_book_summary_by_currency',{currency:OPT.cur, kind:'option'}),
+    rpc('public/get_volatility_index_data',{currency:OPT.cur, start_timestamp:now-400*864e5, end_timestamp:now, resolution:'1D'})
   ]);
   OPT.dv = new Map((dv.data||[]).map(d=>[Math.floor(d[0]/864e5), d[4]]));
   const dvs=(dv.data||[]).filter(d=>d[0]>=now-365*864e5).map(d=>d[4]); OPT.dvLast = dvs.length ? dvs[dvs.length-1] : null;
@@ -1559,6 +1559,7 @@ function optFit(){
   chart.setOffsetRightDistance(Math.min(cap, bars*b)+10);
 }
 function optOn(){
+  const cur=OPT_SYMS[state.sym]||'BTC'; if (cur!==OPT.cur){ OPT.cur=cur; OPT.exp=[]; OPT.dv=new Map(); OPT.dvStats=null; OPT.dvLast=null; POS.list=[]; POS.fut=[]; OPT_CARD_ARGS=null }
   if (!OPT.on){ OPT.on=true; OPT.timer=setInterval(optRefresh, 5*60*1000); OPT.ptimer=setInterval(async()=>{ if (!drbKey()) return; await posFetch(); optDraw(); posDraw() }, 60*1000) }
   optRefresh().then(optFit);
 }
@@ -1698,8 +1699,8 @@ function carryHtml(){
 function riskHtml(){
   if (!drbKey()) return '';
   if (RISK.err) return '<div class="om" style="margin-top:4px;color:#f23645">Tveganje: '+esc(RISK.err)+'</div>';
-  const r=riskRes('BTC') || riskRes('ETH'); if (!r) return RISK.d ? '<div class="om" style="margin-top:4px">Tveganje: ni margina za izračun.</div>' : '<div class="om" style="margin-top:4px">Tveganje: nalagam…</div>';
-  const base=riskRes('BTC')?'BTC':'ETH', S0=RISK.d.idx[base], lv=m=> m==null ? '—' : kfmt(riskPx(base,m))+' <span class="om">('+((riskPx(base,m)/S0-1)*100).toFixed(0)+' %)</span>';
+  const pref=RISK_SYMS[state.sym]||'BTC', r=riskRes(pref) || riskRes('BTC') || riskRes('ETH'); if (!r) return RISK.d ? '<div class="om" style="margin-top:4px">Tveganje: ni margina za izračun.</div>' : '<div class="om" style="margin-top:4px">Tveganje: nalagam…</div>';
+  const base=riskRes(pref)?pref:(riskRes('BTC')?'BTC':'ETH'), S0=RISK.d.idx[base], lv=m=> m==null ? '—' : kfmt(riskPx(base,m))+' <span class="om">('+((riskPx(base,m)/S0-1)*100).toFixed(0)+' %)</span>';
   const col=v=> v>=80?'#f23645': v>=60?'#ff9800':'#089981';
   const rows=r.sc.map(s=>'<tr><td>'+s.lab+'</td><td>'+usd(s.eq)+'</td><td style="color:'+(s.de>=0?'#089981':'#f23645')+'">'+(s.de>=0?'+':'')+usd(s.de).replace('$','$')+'</td><td style="color:'+col(s.mmPct)+'"><b>'+s.mmPct.toFixed(0)+' %</b></td></tr>').join('');
   return '<div class="oh2"><b>Tveganje</b> <span class="om">('+(RISK.d.cross?'cross margin':base+' margin')+', ocena)</span></div>'+
@@ -1707,8 +1708,8 @@ function riskHtml(){
     '<div>Likvidacija (MM 100 %): <b style="color:#f23645">'+lv(r.dn100)+'</b>'+(r.up100?' · gor: <b style="color:#f23645">'+lv(r.up100)+'</b>':'')+'</div>'+
     '<div>Opozorilo (MM 80 %): <b style="color:#ff9800">'+lv(r.dn80)+'</b>'+(r.up80?' · gor: <b style="color:#ff9800">'+lv(r.up80)+'</b>':'')+'</div>'+
     '<table><tr><th>Stress</th><th>Equity</th><th>Δ</th><th>MM</th></tr>'+rows+'</table>'+
-    ((!RISK.d.cross && base==='BTC' && RISK.d.ETH) ? (()=>{ const e=RISK.d.ETH, E0=RISK.d.idx.ETH, lp=m=> m==null?'—':fmt(riskPx('ETH',m),0)+' <span class="om">('+((riskPx('ETH',m)/E0-1)*100).toFixed(0)+' %)</span>';
-      return '<div style="margin-top:4px"><b>ETH margin</b>: MM <b style="color:'+col(e.mmPct0)+'">'+e.mmPct0.toFixed(1)+' %</b> · equity '+usd(e.eq0)+' · likvidacija <b style="color:#f23645">'+lp(e.dn100)+'</b> · 80 % <b style="color:#ff9800">'+lp(e.dn80)+'</b>'+(e.up100?' · gor '+lp(e.up100):'')+'<br><span class="om">stress −25 %: MM '+e.sc[1].mmPct.toFixed(0)+' % · −25 % in DVOL +20: MM '+e.sc[4].mmPct.toFixed(0)+' %</span></div>' })() : '')+
+    ((!RISK.d.cross && RISK.d[base==='BTC'?'ETH':'BTC']) ? (()=>{ const oc=base==='BTC'?'ETH':'BTC', e=RISK.d[oc], E0=RISK.d.idx[oc], lp=m=> m==null?'—':fmt(riskPx(oc,m),0)+' <span class="om">('+((riskPx(oc,m)/E0-1)*100).toFixed(0)+' %)</span>';
+      return '<div style="margin-top:4px"><b>'+oc+' margin</b>: MM <b style="color:'+col(e.mmPct0)+'">'+e.mmPct0.toFixed(1)+' %</b> · equity '+usd(e.eq0)+' · likvidacija <b style="color:#f23645">'+lp(e.dn100)+'</b> · 80 % <b style="color:#ff9800">'+lp(e.dn80)+'</b>'+(e.up100?' · gor '+lp(e.up100):'')+'<br><span class="om">stress −25 %: MM '+e.sc[1].mmPct.toFixed(0)+' % · −25 % in DVOL +20: MM '+e.sc[4].mmPct.toFixed(0)+' %</span></div>' })() : '')+
     '<div class="om">Prevrednotenje po Black-Scholesu (Deribit mark IV), ob padcu IV +'+(RISK.cfg.vs/10).toFixed(0)+' točk na vsakih −10 %, ETH enako % kot BTC. MM je umerjen na trenutni Deribit MM'+(r.calibrated?'':' (ni opcij – MM fiksen)')+'. To ni Deribitova formula: realni margin call je lahko bližje, zato ukrepaj pri 80 %.</div>';
 }
 async function riskTick(force){
@@ -1727,12 +1728,13 @@ async function posFetch(){
     const [r, rf] = await Promise.all([rpc('private/get_positions',{currency:'any', kind:'option', access_token:a.access_token}),
       rpc('private/get_positions',{currency:'any', kind:'future', access_token:a.access_token})]);
     // perpetual (BTC-PERPETUAL = inverse, size v USD, P&L v BTC; BTC_USDC-PERPETUAL = linear, P&L v USDC)
-    POS.fut = (rf||[]).filter(x=>x.size && Math.abs(x.size)>1e-9 && /^BTC(_USDC)?-PERPETUAL$/.test(x.instrument_name)).map(x=>{ const lin=x.instrument_name!=='BTC-PERPETUAL';
+    const C=OPT.cur, reF=new RegExp('^'+C+'(_USDC)?-PERPETUAL$'), reO=new RegExp('^'+C+'(_USDC)?-');
+    POS.fut = (rf||[]).filter(x=>x.size && Math.abs(x.size)>1e-9 && reF.test(x.instrument_name)).map(x=>{ const lin=x.instrument_name!==C+'-PERPETUAL';
       // P&L = total_profit_loss (= stolpec PNL na Deribitu, od odprtja). floating_profit_loss je samo od zadnje dnevne poravnave (USPL)!
       const tpl = x.total_profit_loss!=null ? x.total_profit_loss : (lin ? (x.mark_price-x.average_price)*x.size : x.size*(1/x.average_price-1/x.mark_price));
       return {...x, lin, plBtc: lin ? null : tpl, plUsd: lin ? tpl : tpl*(x.index_price||x.mark_price), btc: x.size_currency!=null ? x.size_currency : (lin ? x.size : x.size/x.mark_price)} });
-    POS.list = (r||[]).filter(x=>x.size && Math.abs(x.size)>1e-9 && /^BTC(_USDC)?-/.test(x.instrument_name)).map(x=>{ const p=x.instrument_name.split('-');
-      const lin=p[0]!=='BTC', tpl = x.total_profit_loss!=null ? x.total_profit_loss : (x.mark_price-x.average_price)*x.size;
+    POS.list = (r||[]).filter(x=>x.size && Math.abs(x.size)>1e-9 && reO.test(x.instrument_name)).map(x=>{ const p=x.instrument_name.split('-');
+      const lin=p[0]!==C, tpl = x.total_profit_loss!=null ? x.total_profit_loss : (x.mark_price-x.average_price)*x.size;
       return {...x, lin, plBtc: lin ? null : tpl, plUsd: lin ? tpl : tpl*x.index_price, exp:expTs(p[1]), code:p[1], K:+p[2], cp:p[3]} }).sort((a,b)=>a.exp-b.exp||a.K-b.K);
     // dan odprtja: iz mojih tradov na instrumentu (od zadnjič, ko je bila pozicija 0); predpomnjeno po instrument+size
     await Promise.all(POS.list.map(async x=>{ const ck=x.instrument_name+'|'+x.size;
@@ -1788,7 +1790,7 @@ function extDraw(){
 function posDraw(){
   chart.removeOverlay({groupId:'pos'}); const L=chart.getDataList(); if (!L.length) return;
   for (const f of POS.fut) chart.createOverlay({name:'perpLine', groupId:'pos', lock:true, points:[{timestamp:L[L.length-1].timestamp, value:f.average_price},{timestamp:L[L.length-1].timestamp, value:f.average_price}],
-    extendData:{t:L[L.length-1].timestamp, p:f.average_price, txt:'PERP '+(f.size<0?'S ':'L ')+fmt(Math.abs(f.btc),3)+' BTC @ '+fmt(f.average_price,1)+' · P&L '+(f.lin?usd(f.plUsd):(f.plBtc>=0?'+':'')+f.plBtc.toFixed(4)+' BTC ≈ '+usd(f.plUsd))}});
+    extendData:{t:L[L.length-1].timestamp, p:f.average_price, txt:'PERP '+(f.size<0?'S ':'L ')+fmt(Math.abs(f.btc),3)+' '+OPT.cur+' @ '+fmt(f.average_price,1)+' · P&L '+(f.lin?usd(f.plUsd):(f.plBtc>=0?'+':'')+f.plBtc.toFixed(4)+' '+OPT.cur+' ≈ '+usd(f.plUsd))}});
   if (!POS.list.length) return;
   const last=L[L.length-1];
   const list=POS.list.map(x=>({exp:x.exp, open:x.open, K:x.K, cp:x.cp, size:x.size, be: x.average_price_usd!=null ? (x.cp==='P' ? x.K-x.average_price_usd : x.K+x.average_price_usd) : null}));
@@ -1800,14 +1802,14 @@ function posHtml(){
   if (!POS.list.length && !POS.fut.length) return '<div class="om" style="margin-top:4px">Ni odprtih pozicij.</div>';
   const S=OPT.S||0; let D=0,G=0,T=0,V=0, pl=0, plb=0;
   const frows=POS.fut.map(f=>{ D+=f.delta||0; pl+=f.plUsd||0; plb+=f.plBtc||0;
-    return '<tr><td style="color:#2962ff">'+(f.size<0?'S ':'L ')+(f.lin?'PERP USDC':'PERP')+'</td><td>—</td><td>'+fmt(Math.abs(f.btc),3)+(f.lin?'':'<br><span class="om">$'+fmt(Math.abs(f.size),0)+'</span>')+'</td><td>'+fmt(f.average_price,0)+'→'+fmt(f.mark_price,0)+'</td><td style="color:'+((f.plUsd||0)>=0?'#089981':'#f23645')+'">'+(f.lin?fmt(f.plUsd,0):f.plBtc.toFixed(4)+' ₿<br><span class="om">≈'+usd(f.plUsd)+'</span>')+'</td></tr>' }).join('');
+    return '<tr><td style="color:#2962ff">'+(f.size<0?'S ':'L ')+(f.lin?'PERP USDC':'PERP')+'</td><td>—</td><td>'+fmt(Math.abs(f.btc),3)+(f.lin?'':'<br><span class="om">$'+fmt(Math.abs(f.size),0)+'</span>')+'</td><td>'+fmt(f.average_price,0)+'→'+fmt(f.mark_price,0)+'</td><td style="color:'+((f.plUsd||0)>=0?'#089981':'#f23645')+'">'+(f.lin?fmt(f.plUsd,0):f.plBtc.toFixed(4)+' '+CUNIT[OPT.cur]+'<br><span class="om">≈'+usd(f.plUsd)+'</span>')+'</td></tr>' }).join('');
   const rows=POS.list.map(x=>{ D+=x.delta||0; G+=x.gamma||0; T+=x.theta||0; V+=x.vega||0; pl+=x.plUsd||0; plb+=x.plBtc||0; const d=new Date(x.exp);
     const e=S && OPT.exp ? OPT.exp.find(o=>o.code===x.code) : null, sg=e ? e.atm/100*Math.sqrt(Math.max(e.days,0)/365) : 0;
     const mk=x.lin ? x.mark_price : x.mark_price*x.index_price;
-    return '<tr><td style="color:'+(x.cp==='P'?'#f23645':'#089981')+'">'+(x.size<0?'S ':'L ')+x.cp+' '+kfmt(x.K)+'</td><td>'+dmyU(x.exp)+'</td><td>'+Math.abs(x.size)+'</td><td>$'+fmt(x.average_price_usd,0)+'→'+fmt(mk,0)+'</td><td style="color:'+((x.plUsd||0)>=0?'#089981':'#f23645')+'">'+(x.lin?fmt(x.plUsd,0):x.plBtc.toFixed(4)+' ₿<br><span class="om">≈'+usd(x.plUsd)+'</span>')+'</td></tr>'+(e?'<tr class="pexp"><td colspan="5">↳ pričakovano ±1σ: <b>'+kfmt(S*Math.exp(-sg))+' – '+kfmt(S*Math.exp(sg))+'</b> · '+Math.round(e.days)+'d · IV '+e.atm.toFixed(0)+'%</td></tr>':'') }).join('');
+    return '<tr><td style="color:'+(x.cp==='P'?'#f23645':'#089981')+'">'+(x.size<0?'S ':'L ')+x.cp+' '+kfmt(x.K)+'</td><td>'+dmyU(x.exp)+'</td><td>'+Math.abs(x.size)+'</td><td>$'+fmt(x.average_price_usd,0)+'→'+fmt(mk,0)+'</td><td style="color:'+((x.plUsd||0)>=0?'#089981':'#f23645')+'">'+(x.lin?fmt(x.plUsd,0):x.plBtc.toFixed(4)+' '+CUNIT[OPT.cur]+'<br><span class="om">≈'+usd(x.plUsd)+'</span>')+'</td></tr>'+(e?'<tr class="pexp"><td colspan="5">↳ pričakovano ±1σ: <b>'+kfmt(S*Math.exp(-sg))+' – '+kfmt(S*Math.exp(sg))+'</b> · '+Math.round(e.days)+'d · IV '+e.atm.toFixed(0)+'%</td></tr>':'') }).join('');
   if (LS.get('posMin',false)) return '<div class="oh2" id="posHdr" style="cursor:pointer"><b>Moje pozicije ▸</b> <span class="om">(skrito – klikni za prikaz)</span></div>';
   return '<div class="oh2" id="posHdr" style="cursor:pointer"><b>Moje pozicije ▾</b> <span class="om">(Deribit, samo branje · klikni za skrij)</span></div><table><tr><th>Pozicija</th><th>Exp</th><th>Kol.</th><th>Avg $ → zdaj</th><th>PNL</th></tr>'+frows+rows+'</table>'+
-    '<div>Δ <b>'+D.toFixed(3)+'</b> · Γ <b>'+G.toFixed(5)+'</b> · Θ <b>'+T.toFixed(1)+'</b> · ν <b>'+V.toFixed(1)+'</b> · PNL <b style="color:'+(pl>=0?'#089981':'#f23645')+'">'+(plb?plb.toFixed(4)+' ₿ ≈ ':'')+usd(pl)+'</b></div>'+
+    '<div>Δ <b>'+D.toFixed(3)+'</b> · Γ <b>'+G.toFixed(5)+'</b> · Θ <b>'+T.toFixed(1)+'</b> · ν <b>'+V.toFixed(1)+'</b> · PNL <b style="color:'+(pl>=0?'#089981':'#f23645')+'">'+(plb?plb.toFixed(4)+' '+CUNIT[OPT.cur]+' ≈ ':'')+usd(pl)+'</b></div>'+
     '<div class="om">'+(POS.fut.length?'Modra vodoravna = vstop PERP (avg price). PNL = kot stolpec PNL na Deribitu (od odprtja pozicije), ≈$ po trenutnem indeksu. Δ vključuje PERP. ':'')+'Polna črta = strike od dneva odprtja do expiryja, črtkana = break-even. Greeks kot jih vrne Deribit (vsota).</div>';
 }
 function posDialog(){
