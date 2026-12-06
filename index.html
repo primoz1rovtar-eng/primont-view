@@ -326,7 +326,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 {
 /* čisti izračuni (Black-Scholes, Tveganje, Strike Radar, greki, funding) so v calc.js – isti kot v testih (tests/) */
 if (!window.PVCalc){ document.addEventListener('DOMContentLoaded',()=>document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:auto 0 0 0;background:#b71c1c;color:#fff;padding:10px;z-index:99">Napaka: calc.js se ni naložil – osveži stran.</div>')); throw new Error('calc.js manjka') }
-const {MON, expTs, SR_DEF, srMove, srDist, bsDelta, srCompute, RISK_GRID, nCdf, bsUsd, riskItem, itemVal, riskEqUsd, volUp, riskWL, riskModel, greeksAgg, fundDaily, fundAnn} = window.PVCalc;
+const {MON, expTs, SR_DEF, srMove, srDist, bsDelta, srCompute, RISK_GRID, nCdf, bsUsd, riskItem, itemVal, riskEqUsd, volUp, riskWL, riskModel, greeksAgg, fundDaily, fundAnn, concAgg, concWarn} = window.PVCalc;
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = {
@@ -1576,7 +1576,7 @@ function optCard(fr, labs){
   const ct=c.querySelector('#coneTg'); if (ct) ct.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const on=!LS.get('ivConeOn',true); LS.set('ivConeOn',on); optDraw(); toast(on?'IV stožec prikazan':'IV stožec skrit') };
   const ra=c.querySelector('#raTg'); if (ra) ra.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const on=!riskAlertOn(); LS.set('riskAlertOn',on); if (on){ audioCtx(); riskBeep() } riskAlertUi(); optCardRefresh(); toast(on?'Opozorilo vklopljeno (testni pisk)':'Opozorilo izklopljeno') };
   for (const id of ['#slP','#slV']){ const s=c.querySelector(id); if (s){ s.oninput=slUpdate; s.onchange=()=>{ slUpdate(); s.blur() } } }
-  slUpdate(); ptcBind(c); srBind(c);
+  slUpdate(); ptcBind(c); srBind(c); concBind(c);
   c.querySelector('.oh').onclick=()=>{ c.classList.toggle('min'); LS.set('optMin', c.classList.contains('min')) };
   c.classList.toggle('min', !!LS.get('optMin', isM()));
 }
@@ -1811,7 +1811,7 @@ function bkLabel(k){
   if (k.startsWith('draw_')) return 'risbe '+k.slice(5); if (k.startsWith('tvimp_')) return 'uvoz TV risb '+k.slice(6);
   const M={inds2:'indikatorji', indsV3:'indikatorji', indsSTD:'indikatorji', indsClean1:'indikatorji', indHidden:'skriti indikatorji', maHidden:'MA skrite', wlOv:'watchlist', customSyms:'watchlist (dodani simboli)', closedGroups:'watchlist skupine', groupSel:'orodja risanja',
     srCfg:'Strike Radar nastavitve', srOn:'Strike Radar stikalo', srSetOpen:'Strike Radar', riskCfg:'Tveganje', riskSl:'Tveganje drsnika', riskAlertOn:'Tveganje opozorilo', riskMuteUntil:'Tveganje utišanje', ptcF:'Pre-trade check',
-    grkOn:'greki na grafu', grkThr:'greki prag', concCfg:'koncentracija pragovi', ivConeOn:'IV stožec', posOpen:'datumi odprtja pozicij', tf:'interval', sym2:'simbol', tz:'časovni pas', ct:'vrsta grafa'};
+    grkOn:'greki na grafu', grkThr:'greki prag', concCfg:'koncentracija pragovi', concSetOpen:'koncentracija', ivConeOn:'IV stožec', posOpen:'datumi odprtja pozicij', tf:'interval', sym2:'simbol', tz:'časovni pas', ct:'vrsta grafa'};
   return M[k] || k }
 function bkExport(){
   const keys={}; for (const k of bkKeys()){ const v=bkRaw(k); if (v!=null) keys[k]=v }
@@ -1893,6 +1893,33 @@ function carryHtml(){
     (ks.length ? '<table><tr><th></th><th>Θ/dan</th><th>Fund./dan</th><th>Net/dan</th><th>30 dni</th><th>% eq.</th></tr>'+ks.map(k=>row(k,c.per[k])).join('')+'</table>' : '<div class="om">Ni opcij ali perpov.</div>')+fl+
     '<div class="om">Funding letno · BTC: 24h '+ann(bf.d1)+', 7d '+ann(bf.d7)+' · ETH: 24h '+ann(ef.d1)+', 7d '+ann(ef.d7)+'. Θ = dnevni razpad (Black-Scholes, Deribit mark IV). 30 dni = dejanski razpad do čez 30 dni + funding 30 × 7d povprečje, ob nespremenjeni ceni in IV. Cilj 1–3 % na mesec.</div>';
 }
+/* KONCENTRACIJA v kartici Tveganje: delež |Δ| in vege opcij po expiryju in striku, opozorilo nad pragom (privzeto 50 % / 35 %) */
+const CONC_DEF = {exp:50, k:35};
+const concCfg = () => { const c=Object.assign({}, CONC_DEF, LS.get('concCfg',{})); if (!(c.exp>0)) c.exp=CONC_DEF.exp; if (!(c.k>0)) c.k=CONC_DEF.k; return c };
+function concHtml(base){
+  if (!RISK.d || !RISK.d.R) return ''; const cfg=concCfg(), open=LS.get('concSetOpen',false);
+  const bases=[base, base==='BTC'?'ETH':'BTC'].map(b=>concAgg(RISK.d.R.P, b)).filter(x=>x.n);
+  const set='<a href="#" id="concSetTg" style="color:#82a6ff">pragovi '+(open?'▾':'▸')+'</a>';
+  let h='<div class="oh2"><b>Koncentracija</b> <span class="om">(opcije, delež |Δ| / vega · '+set+')</span></div>';
+  if (open) h+='<div class="frm om">opozorilo nad: expiry <input type="number" id="concExp" value="'+cfg.exp+'" min="1" max="100" step="1" style="width:46px"> % · strike <input type="number" id="concK" value="'+cfg.k+'" min="1" max="100" step="1" style="width:46px"> % · <a href="#" id="concReset" style="color:#82a6ff">privzeto</a></div>';
+  if (!bases.length) return h+'<div class="om">Ni odprtih opcij.</div>';
+  const cell=(x, lim)=>{ const c=v=>v>lim?'#ff9800':'inherit'; return '<span style="color:'+c(x.pd)+'">'+x.pd.toFixed(0)+'</span>/<span style="color:'+c(x.pv)+'">'+x.pv.toFixed(0)+' %</span>' };
+  for (const c of bases){
+    const top=(L, lim, lab)=>L.slice(0,4).map(x=>'<b>'+lab(x)+'</b> '+cell(x, lim)).join(' · ')+(L.length>4?' · <span class="om">+'+(L.length-4)+'</span>':'');
+    h+='<div style="margin-top:2px"><b>'+c.base+'</b> <span class="om">('+c.n+' opcij)</span></div>'+
+      '<div class="om">Expiry: '+top(c.exp, cfg.exp, x=>x.ts?dmyU(x.ts):esc(x.k))+'</div>'+
+      '<div class="om">Strike: '+top(c.strike, cfg.k, x=>kfmt(x.k))+'</div>';
+    for (const w of concWarn(c, cfg)) h+='<div style="color:#ff9800">⚠ '+c.base+' '+(w.t==='exp'?'expiry '+(w.ts?dmyU(w.ts):esc(w.k)):'strike '+kfmt(w.k))+': '+w.by.join(', ')+' (prag '+w.lim+' %)</div>';
+  }
+  return h+'<div class="om">Delež = vsota |Δ| oz. |vege| pozicij na expiry/strike ÷ vsota vseh opcij te valute (Deribit greki). Strike = isti strike čez vse expiryje, call in put skupaj; perp/futures niso všteti.</div>';
+}
+function concBind(c){
+  const a=(id, fn)=>{ const el=c.querySelector(id); if (el) el.onclick=e=>{ e.preventDefault(); e.stopPropagation(); fn() } };
+  a('#concSetTg', ()=>{ LS.set('concSetOpen', !LS.get('concSetOpen',false)); optCardRefresh() });
+  a('#concReset', ()=>{ LS.set('concCfg', {...CONC_DEF}); optCardRefresh() });
+  for (const [id,k] of [['#concExp','exp'],['#concK','k']]){ const el=c.querySelector(id); if (!el) continue;
+    el.onchange=()=>{ const v=+el.value; if (!(v>0 && v<=100)){ el.value=concCfg()[k]; return } LS.set('concCfg', {...concCfg(), [k]:v}); el.blur(); optCardRefresh() } }
+}
 function riskHtml(){
   if (!drbKey()) return '';
   if (RISK.err) return '<div class="om" style="margin-top:4px;color:#f23645">Tveganje: '+esc(RISK.err)+'</div>';
@@ -1910,6 +1937,7 @@ function riskHtml(){
         '<label>DVOL <input type="range" id="slV" min="-20" max="40" step="1" value="'+(+sl.v||0)+'"> <b id="slVv"></b></label><div id="slOut"></div></div>' })()+
     ((!RISK.d.cross && RISK.d[base==='BTC'?'ETH':'BTC']) ? (()=>{ const oc=base==='BTC'?'ETH':'BTC', e=RISK.d[oc], E0=RISK.d.idx[oc], lp=m=> m==null?'—':fmt(riskPx(oc,m),0)+' <span class="om">('+((riskPx(oc,m)/E0-1)*100).toFixed(0)+' %)</span>';
       return '<div style="margin-top:4px"><b>'+oc+' margin</b>: MM <b style="color:'+col(e.mmPct0)+'">'+e.mmPct0.toFixed(1)+' %</b> · equity '+usd(e.eq0)+' · likvidacija <b style="color:#f23645">'+lp(e.dn100)+'</b> · 80 % <b style="color:#ff9800">'+lp(e.dn80)+'</b>'+(e.up100?' · gor '+lp(e.up100):'')+'<br><span class="om">stress −25 %: MM '+e.sc[1].mmPct.toFixed(0)+' % · −25 % in DVOL +20: MM '+e.sc[4].mmPct.toFixed(0)+' %</span></div>' })() : '')+
+    concHtml(base)+
     '<div class="om"><a href="#" id="raTg" style="color:#82a6ff">Opozorilo (zvok + pasica), ko je cena < 10 % od črte: '+(riskAlertOn()?'vklopljeno':'izklopljeno')+'</a></div>'+
     '<div class="om">PRIBLIŽEK. Prevrednotenje po Black-Scholesu (Deribit mark IV), ob padcu IV +'+(RISK.cfg.vs/10).toFixed(0)+' točk na vsakih −10 %, ETH enako % kot BTC (drsnik DVOL: ročni premik, brez samodejnega). MM je umerjen na trenutni Deribit MM'+(r.calibrated?'':' (ni opcij – MM fiksen)')+(r.note?' · '+esc(r.note):'')+'. To ni Deribitova formula: realni margin call je lahko bližje, zato ukrepaj pri 80 %.</div>';
 }

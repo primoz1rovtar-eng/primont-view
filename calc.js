@@ -1,5 +1,5 @@
 /* PriMont View – čisti izračuni (brez DOM, brez omrežja). Uporabljata jih index.html (window.PVCalc) in testi (node --test tests/).
-   Vsebina je izrezana iz index.html brez spremembe vedenja; dodani so samo bsGamma, bsVega, fundDaily, fundAnn. */
+   Vsebina je izrezana iz index.html brez spremembe vedenja; dodani so samo bsGamma, bsVega, fundDaily, fundAnn (+ concAgg, concWarn za koncentracijo). */
 (function(root, factory){
   const m = factory();
   if (typeof module === 'object' && module.exports) module.exports = m; else root.PVCalc = m;
@@ -107,6 +107,22 @@
     return o;
   }
 
+  /* ---------- KONCENTRACIJA: delež |delta| in |vega| opcij ene valute po expiryju in po striku (Deribit greki pozicij) ---------- */
+  function concAgg(P, base){
+    const E={}, K={}; let D=0, V=0, n=0;
+    for (const x of P||[]){ if (!x || !x.size || Math.abs(x.size)<1e-12) continue;
+      const p=String(x.instrument_name||'').split('-'); if (p.length!==4 || p[0].split('_')[0]!==base) continue;
+      const d=Math.abs(+x.delta||0), v=Math.abs(+x.vega||0); n++; D+=d; V+=v;
+      const e=E[p[1]]=E[p[1]]||{k:p[1], ts:expTs(p[1]), d:0, v:0}; e.d+=d; e.v+=v;
+      const s=K[p[2]]=K[p[2]]||{k:+p[2], d:0, v:0}; s.d+=d; s.v+=v }
+    const fin=o=>Object.values(o).map(x=>({...x, pd: D>0 ? x.d/D*100 : 0, pv: V>0 ? x.v/V*100 : 0})).sort((a,b)=>Math.max(b.pd,b.pv)-Math.max(a.pd,a.pv) || a.k-b.k);
+    return {base, n, D, V, exp:fin(E), strike:fin(K)};
+  }
+  /* opozorila nad pragom (v %); pri samo eni opciji ni opozorila (100 % po definiciji) */
+  function concWarn(c, cfg){ const w=[]; if (!c || c.n<2) return w;
+    for (const [L, t, lim] of [[c.exp,'exp',cfg.exp],[c.strike,'strike',cfg.k]]) for (const x of L){ const by=[]; if (x.pd>lim) by.push('|Δ| '+x.pd.toFixed(0)+' %'); if (x.pv>lim) by.push('vega '+x.pv.toFixed(0)+' %'); if (by.length) w.push({t, k:x.k, ts:x.ts, by, lim}) }
+    return w }
+
   return {MON, expTs, SR_DEF, srMove, srDist, bsDelta, srCompute, RISK_GRID, nCdf, nPdf, bsUsd, bsGamma, bsVega, riskItem, itemVal, riskEqUsd, volUp, riskWL, riskModel,
-    greeksAgg, fundDaily, fundAnn};
+    greeksAgg, fundDaily, fundAnn, concAgg, concWarn};
 });
