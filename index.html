@@ -1571,14 +1571,18 @@ function optCard(fr, labs){
     (rvNow!=null ? '<div>RV30 <b>'+rvNow.toFixed(1)+'</b> · premija IV−RV <b style="color:'+(prem>=0?'#089981':'#f23645')+'">'+(prem>=0?'+':'')+prem.toFixed(1)+'</b></div>' : '')+
     (rows ? '<table><tr><th>Expiry</th><th></th><th>ATM IV</th><th>±1σ (68%)</th></tr>'+rows+'</table>' : '')+
     '<div class="om"><a href="#" id="coneTg" style="color:#82a6ff">'+(LS.get('ivConeOn',true)?'Skrij':'Pokaži')+' IV stožec</a> · modro polje = ±1σ, črtkano = ±2σ (95%) · Deribit mark IV'+(OPT.posEnd?' · stožec do expiryja moje zadnje opcije':'')+'</div>'+srHtml()+carryHtml()+riskHtml()+ptcHtml()+posHtml();
+  optBind(c);
+  c.querySelector('.oh').onclick=()=>{ c.classList.toggle('min'); LS.set('optMin', c.classList.contains('min')) };
+  c.classList.toggle('min', !!LS.get('optMin', isM()));
+}
+/* povezave elementov, ki jih rišejo srHtml/carryHtml/riskHtml/ptcHtml/posHtml/concHtml – za kateri koli vsebnik (kartica Opcije ali panel) */
+function optBind(c){
   const ps=c.querySelector('#posSet'); if (ps) ps.onclick=e=>{ e.preventDefault(); e.stopPropagation(); posDialog() };
   const ph=c.querySelector('#posHdr'); if (ph) ph.onclick=e=>{ e.preventDefault(); e.stopPropagation(); LS.set('posMin', !LS.get('posMin',false)); optCardRefresh() };
   const ct=c.querySelector('#coneTg'); if (ct) ct.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const on=!LS.get('ivConeOn',true); LS.set('ivConeOn',on); optDraw(); toast(on?'IV stožec prikazan':'IV stožec skrit') };
   const ra=c.querySelector('#raTg'); if (ra) ra.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const on=!riskAlertOn(); LS.set('riskAlertOn',on); if (on){ audioCtx(); riskBeep() } riskAlertUi(); optCardRefresh(); toast(on?'Opozorilo vklopljeno (testni pisk)':'Opozorilo izklopljeno') };
   for (const id of ['#slP','#slV']){ const s=c.querySelector(id); if (s){ s.oninput=slUpdate; s.onchange=()=>{ slUpdate(); s.blur() } } }
   slUpdate(); ptcBind(c); srBind(c); concBind(c);
-  c.querySelector('.oh').onclick=()=>{ c.classList.toggle('min'); LS.set('optMin', c.classList.contains('min')) };
-  c.classList.toggle('min', !!LS.get('optMin', isM()));
 }
 async function optRefresh(){ try { await Promise.all([optData(), posFetch()]); optDraw(); posDraw(); if (OPT.on){ chart.removeIndicator({name:'IVRV', paneId:'pane_IVRV'}); chart.createIndicator({name:'IVRV', paneId:'pane_IVRV'}, false, {height: isM()?120:150}) } } catch(e){ toast('Opcije: '+(e.message||e)) } }
 function optFit(){
@@ -1640,13 +1644,20 @@ async function srTick(){
     srDraw(); optCardRefresh() } catch(e){}
 }
 function srHtml(){
-  const r=srData(), cfg=SR.cfg, U=CUNIT[OPT.cur], setOpen=LS.get('srSetOpen',false);
+  const r=srData();
+  return r ? srHeadHtml(r)+srTableHtml(r) : srHeadHtml(r);
+}
+function srHeadHtml(r){
+  const cfg=SR.cfg, U=CUNIT[OPT.cur], setOpen=LS.get('srSetOpen',false);
   let h='<div class="oh2"><b>Strike Radar</b> <span class="om">'+(r?'DVOL '+r.dvol.toFixed(1)+' / '+cfg.div+' = dnevni premik <b>'+r.move.toFixed(2)+' %</b>':'nalagam…')+'</span></div>'+
     '<div class="om"><a href="#" id="srTg" style="color:#82a6ff">'+(srOn()?'Skrij':'Pokaži')+' na grafu</a> · <a href="#" id="srPutTg" style="color:#82a6ff">put: '+(cfg.put?'vklopljen':'izklopljen')+'</a> · <a href="#" id="srSetTg" style="color:#82a6ff">nastavitve '+(setOpen?'▾':'▸')+'</a></div>';
   if (setOpen){ const ni=(id,v,st,w)=>'<input type="number" id="'+id+'" value="'+v+'" step="'+st+'" style="width:'+(w||46)+'px">';
     h+='<div class="frm om">premik = DVOL / '+ni('srDiv',cfg.div,1)+' · call × '+ni('srCm',cfg.cm,0.1)+' · put × '+ni('srPm',cfg.pm,0.1)+' · linearno do '+ni('srLin',cfg.lin,1)+' d · do '+ni('srMax',cfg.maxD,1)+' d</div>'+
       '<div class="frm om">likvidnost: OI ≥ '+ni('srOi',r?r.minOi:(cfg.oi[OPT.cur]||0),1,56)+' '+U+' · spread ≤ '+ni('srSpr',cfg.spr,1)+' % · <a href="#" id="srReset" style="color:#82a6ff">privzeto</a></div>' }
-  if (!r) return h;
+  return h;
+}
+function srTableHtml(r){
+  const cfg=SR.cfg, U=CUNIT[OPT.cur], h='';
   const sp=v=>v==null?'':'<span class="om">'+(v>=0?'+':'')+v.toFixed(1)+'%</span>';
   const cell=(x, Kt, cp)=>{ if (Kt==null) return '<td colspan="6" class="om">'+cp+': pas pod 0 (razdalja ≥ 100 %)</td>'; if (!x) return '<td colspan="6" class="om">'+cp+' pas '+kfmt(Kt)+' '+sp((Kt/r.S-1)*100)+' – ni likvidnega strika</td>';
     const col=cp==='C'?'#26a69a':'#ec407a';
@@ -1961,12 +1972,15 @@ function ptcChain(){ const by={}, now=Date.now();
 function ptcInst(f){ f=f||PTC.f; return f.exp==='PERP' ? OPT.cur+'-PERPETUAL' : OPT.cur+'-'+f.exp+'-'+f.K+'-'+f.cp }
 function ptcHtml(){
   const hdr='<div class="oh2" id="ptcHdr" style="cursor:pointer"><b>Pre-trade check '+(PTC.open?'▾':'▸')+'</b> <span class="om">(samo simulacija – noben gumb ne pošlje naročila)</span></div>';
-  if (!PTC.open) return hdr;
-  if (!drbKey()) return hdr+'<div class="om">Potreben Deribit ključ (samo branje) – glej Moje pozicije.</div>';
+  return PTC.open ? hdr+ptcFormHtml() : hdr;
+}
+/* obrazec + rezultat (brez glave): kartica Opcije ga riše pod glavo "Pre-trade check", Dashboard v svoj panel */
+function ptcFormHtml(){
+  if (!drbKey()) return '<div class="om">Potreben Deribit ključ (samo branje) – glej Moje pozicije.</div>';
   const ch=ptcChain(), f=PTC.f, C=OPT.cur;
   if (f.exp!=='PERP' && !ch.some(e=>e.code===f.exp)) f.exp='PERP';
   const eo='<option value="PERP"'+(f.exp==='PERP'?' selected':'')+'>'+C+' perp</option>'+ch.map(e=>'<option value="'+e.code+'"'+(e.code===f.exp?' selected':'')+'>'+dmyU(e.ts)+' ('+Math.max(0,Math.round((e.ts-Date.now())/864e5))+'d)</option>').join('');
-  return hdr+'<div class="frm"><select id="ptcExp" title="Instrument">'+eo+'</select><select id="ptcK" title="Strike"></select>'+
+  return '<div class="frm"><select id="ptcExp" title="Instrument">'+eo+'</select><select id="ptcK" title="Strike"></select>'+
     '<select id="ptcCp"><option value="C"'+(f.cp==='C'?' selected':'')+'>Call</option><option value="P"'+(f.cp==='P'?' selected':'')+'>Put</option></select>'+
     '<select id="ptcDir"><option value="sell"'+(f.dir==='sell'?' selected':'')+'>Prodaj</option><option value="buy"'+(f.dir==='buy'?' selected':'')+'>Kupi</option></select>'+
     '<input id="ptcAmt" type="number" min="0" style="width:72px" value="'+esc(f.amt)+'"> <span class="om" id="ptcU"></span>'+
