@@ -1507,6 +1507,7 @@ async function optData(){
     rpc('public/get_book_summary_by_currency',{currency:OPT.cur, kind:'option'}),
     rpc('public/get_volatility_index_data',{currency:OPT.cur, start_timestamp:now-400*864e5, end_timestamp:now, resolution:'1D'})
   ]);
+  OPT.book = book||[]; OPT.bookT = now;
   OPT.dv = new Map((dv.data||[]).map(d=>[Math.floor(d[0]/864e5), d[4]]));
   const dvs=(dv.data||[]).filter(d=>d[0]>=now-365*864e5).map(d=>d[4]); OPT.dvLast = dvs.length ? dvs[dvs.length-1] : null;
   OPT.dvStats = dvs.length ? {cur:OPT.dvLast, min:Math.min(...dvs), max:Math.max(...dvs), pct: dvs.filter(v=>v<OPT.dvLast).length/dvs.length*100} : null;
@@ -1556,13 +1557,13 @@ function optCard(fr, labs){
     (st ? '<div>DVOL <b>'+st.cur.toFixed(1)+'</b> · IV je '+lvl+'</div><div class="om">IV rank '+rank.toFixed(0)+'% · percentil '+st.pct.toFixed(0)+'% (1 leto: '+st.min.toFixed(0)+'–'+st.max.toFixed(0)+')</div>' : '')+
     (rvNow!=null ? '<div>RV30 <b>'+rvNow.toFixed(1)+'</b> · premija IV−RV <b style="color:'+(prem>=0?'#089981':'#f23645')+'">'+(prem>=0?'+':'')+prem.toFixed(1)+'</b></div>' : '')+
     (rows ? '<table><tr><th>Expiry</th><th></th><th>ATM IV</th><th>±1σ (68%)</th></tr>'+rows+'</table>' : '')+
-    '<div class="om"><a href="#" id="coneTg" style="color:#82a6ff">'+(LS.get('ivConeOn',true)?'Skrij':'Pokaži')+' IV stožec</a> · modro polje = ±1σ, črtkano = ±2σ (95%) · Deribit mark IV'+(OPT.posEnd?' · stožec do expiryja moje zadnje opcije':'')+'</div>'+carryHtml()+riskHtml()+posHtml();
+    '<div class="om"><a href="#" id="coneTg" style="color:#82a6ff">'+(LS.get('ivConeOn',true)?'Skrij':'Pokaži')+' IV stožec</a> · modro polje = ±1σ, črtkano = ±2σ (95%) · Deribit mark IV'+(OPT.posEnd?' · stožec do expiryja moje zadnje opcije':'')+'</div>'+carryHtml()+riskHtml()+ptcHtml()+posHtml();
   const ps=c.querySelector('#posSet'); if (ps) ps.onclick=e=>{ e.preventDefault(); e.stopPropagation(); posDialog() };
   const ph=c.querySelector('#posHdr'); if (ph) ph.onclick=e=>{ e.preventDefault(); e.stopPropagation(); LS.set('posMin', !LS.get('posMin',false)); optCardRefresh() };
   const ct=c.querySelector('#coneTg'); if (ct) ct.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const on=!LS.get('ivConeOn',true); LS.set('ivConeOn',on); optDraw(); toast(on?'IV stožec prikazan':'IV stožec skrit') };
   const ra=c.querySelector('#raTg'); if (ra) ra.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const on=!riskAlertOn(); LS.set('riskAlertOn',on); if (on){ audioCtx(); riskBeep() } riskAlertUi(); optCardRefresh(); toast(on?'Opozorilo vklopljeno (testni pisk)':'Opozorilo izklopljeno') };
   for (const id of ['#slP','#slV']){ const s=c.querySelector(id); if (s){ s.oninput=slUpdate; s.onchange=()=>{ slUpdate(); s.blur() } } }
-  slUpdate();
+  slUpdate(); ptcBind(c);
   c.querySelector('.oh').onclick=()=>{ c.classList.toggle('min'); LS.set('optMin', c.classList.contains('min')) };
   c.classList.toggle('min', !!LS.get('optMin', isM()));
 }
@@ -1576,13 +1577,13 @@ function optFit(){
   chart.setOffsetRightDistance(Math.min(cap, bars*b)+10);
 }
 function optOn(){
-  const cur=OPT_SYMS[state.sym]||'BTC'; if (cur!==OPT.cur){ OPT.cur=cur; OPT.exp=[]; OPT.dv=new Map(); OPT.dvStats=null; OPT.dvLast=null; POS.list=[]; POS.fut=[]; OPT_CARD_ARGS=null }
+  const cur=OPT_SYMS[state.sym]||'BTC'; if (cur!==OPT.cur){ OPT.cur=cur; OPT.exp=[]; OPT.book=[]; ptcReset(); OPT.dv=new Map(); OPT.dvStats=null; OPT.dvLast=null; POS.list=[]; POS.fut=[]; OPT_CARD_ARGS=null }
   if (!OPT.on){ OPT.on=true; OPT.timer=setInterval(optRefresh, 5*60*1000); OPT.ptimer=setInterval(async()=>{ if (!drbKey()) return; await posFetch(); optDraw(); posDraw() }, 60*1000) }
   optRefresh().then(optFit);
 }
 function optOff(){
   if (!OPT.on) return; OPT.on=false; clearInterval(OPT.timer); clearInterval(OPT.ptimer);
-  chart.removeOverlay({groupId:'opt'}); chart.removeOverlay({groupId:'pos'}); chart.removeIndicator({name:'IVRV', paneId:'pane_IVRV'}); chart.removeIndicator({name:'OPTRNG', paneId:'candle_pane'});
+  chart.removeOverlay({groupId:'opt'}); chart.removeOverlay({groupId:'pos'}); chart.removeOverlay({groupId:'ptc'}); chart.removeIndicator({name:'IVRV', paneId:'pane_IVRV'}); chart.removeIndicator({name:'OPTRNG', paneId:'candle_pane'});
   const c=$('#optCard'); if (c) c.remove();
 }
 /* ---------- TVEGANJE: margin-call nivo + stress test (v brskalniku, brez EliteDeska) ----------
@@ -1760,6 +1761,7 @@ function riskDraw(){
     chart.createOverlay({name:'riskLine', groupId:'risk', lock:true, points:[{timestamp:t, value:p},{timestamp:t, value:p}], extendData:{t, p, c, w, dash, k:k++, txt:lab+' ≈ '+kfmt(p)+' ('+(pct>=0?'+':'')+pct.toFixed(0)+' %)'}}) };
   add(r.dn100, 'LIKVIDACIJA (MM 100 %)', '#f23645', 2, false); add(r.dn80, 'MM 80 %', '#ff9800', 1, true);
   add(r.up100, 'LIKVIDACIJA (MM 100 %)', '#f23645', 2, false); add(r.up80, 'MM 80 %', '#ff9800', 1, true);
+  ptcDraw();
 }
 function carryHtml(){
   if (!drbKey() || !RISK.d || !RISK.d.carry) return '';
@@ -1801,6 +1803,122 @@ function slUpdate(){
   $('#slPv').textContent=(P>0?'+':'')+P+' %'; $('#slVv').textContent=(V>0?'+':'')+V+' t.';
   const m=1+P/100, a=r.at(m, V), col=a.mmPct>=100?'#f23645':a.mmPct>=80?'#ff9800':a.mmPct>=60?'#ffb74d':'#089981';
   o.innerHTML=base+' ≈ <b>'+kfmt(riskPx(base, m))+'</b> · equity <b>'+usd(a.eq)+'</b> <span style="color:'+(a.de>=0?'#089981':'#f23645')+'">('+(a.de>=0?'+':'')+usd(a.de)+')</span> · MM <b style="color:'+col+'">'+(a.mmPct>=999?'∞':a.mmPct.toFixed(0)+' %')+'</b>'+(a.mmPct>=100?' <b style="color:#f23645">→ likvidacija</b>':a.mmPct>=80?' <b style="color:#ff9800">→ opozorilo</b>':'');
+}
+/* ---------- PRE-TRADE CHECK: samo simulacija (private/simulate_portfolio z add_positions), NIKOLI naročilo ----------
+   pred = trenutni portfelj, po = portfelj + simulirana pozicija; likvidacija po trejdu = isti model kot črte Tveganja (približek) */
+const PTC = {open:false, res:null, err:null, busy:false, f:Object.assign({exp:'PERP', K:null, cp:'C', dir:'sell', amt:''}, LS.get('ptcF',{}))};
+function ptcReset(){ PTC.res=null; PTC.err=null; try { chart.removeOverlay({groupId:'ptc'}) } catch(e){} }
+// option chain iz OPT.book (public/get_book_summary_by_currency, inverse opcije te valute)
+function ptcChain(){ const by={}, now=Date.now();
+  for (const o of OPT.book||[]){ const p=o.instrument_name.split('-'); if (p.length!==4 || p[0]!==OPT.cur) continue; const t=expTs(p[1]); if (!t || t<=now) continue;
+    const e=by[p[1]]=by[p[1]]||{code:p[1], ts:t, K:new Set(), F:o.underlying_price}; e.K.add(+p[2]) }
+  return Object.values(by).sort((a,b)=>a.ts-b.ts).map(e=>({...e, K:[...e.K].sort((a,b)=>a-b)})) }
+function ptcInst(f){ f=f||PTC.f; return f.exp==='PERP' ? OPT.cur+'-PERPETUAL' : OPT.cur+'-'+f.exp+'-'+f.K+'-'+f.cp }
+function ptcHtml(){
+  const hdr='<div class="oh2" id="ptcHdr" style="cursor:pointer"><b>Pre-trade check '+(PTC.open?'▾':'▸')+'</b> <span class="om">(samo simulacija – noben gumb ne pošlje naročila)</span></div>';
+  if (!PTC.open) return hdr;
+  if (!drbKey()) return hdr+'<div class="om">Potreben Deribit ključ (samo branje) – glej Moje pozicije.</div>';
+  const ch=ptcChain(), f=PTC.f, C=OPT.cur;
+  if (f.exp!=='PERP' && !ch.some(e=>e.code===f.exp)) f.exp='PERP';
+  const eo='<option value="PERP"'+(f.exp==='PERP'?' selected':'')+'>'+C+' perp</option>'+ch.map(e=>'<option value="'+e.code+'"'+(e.code===f.exp?' selected':'')+'>'+dmyU(e.ts)+' ('+Math.max(0,Math.round((e.ts-Date.now())/864e5))+'d)</option>').join('');
+  return hdr+'<div class="frm"><select id="ptcExp" title="Instrument">'+eo+'</select><select id="ptcK" title="Strike"></select>'+
+    '<select id="ptcCp"><option value="C"'+(f.cp==='C'?' selected':'')+'>Call</option><option value="P"'+(f.cp==='P'?' selected':'')+'>Put</option></select>'+
+    '<select id="ptcDir"><option value="sell"'+(f.dir==='sell'?' selected':'')+'>Prodaj</option><option value="buy"'+(f.dir==='buy'?' selected':'')+'>Kupi</option></select>'+
+    '<input id="ptcAmt" type="number" min="0" style="width:72px" value="'+esc(f.amt)+'"> <span class="om" id="ptcU"></span>'+
+    '<button class="fbtn" id="ptcRun"'+(PTC.busy?' disabled':'')+'>'+(PTC.busy?'Simuliram…':'Simuliraj')+'</button><button class="fbtn g" id="ptcX">Zapri</button></div>'+
+    '<div id="ptcOut">'+ptcOutHtml()+'</div>';
+}
+// posodobi strike/enote brez ponovnega izrisa kartice (select ostane v fokusu)
+function ptcSync(){
+  const ex=$('#ptcExp'); if (!ex) return; const f=PTC.f, perp=f.exp==='PERP', ks=$('#ptcK'), cp=$('#ptcCp'), am=$('#ptcAmt');
+  ks.style.display=cp.style.display=perp?'none':'';
+  if (!perp){ const e=ptcChain().find(x=>x.code===f.exp); const Ks=e?e.K:[], S=OPT.S||(e&&e.F)||0;
+    if (!Ks.includes(f.K)) f.K = Ks.length ? Ks.reduce((b,k)=>Math.abs(k-S*(f.cp==='P'?0.9:1.1))<Math.abs(b-S*(f.cp==='P'?0.9:1.1))?k:b, Ks[0]) : null;
+    ks.innerHTML=Ks.map(k=>'<option value="'+k+'"'+(k===f.K?' selected':'')+'>'+fmt(k,0)+(S?' ('+((k/S-1)*100>=0?'+':'')+((k/S-1)*100).toFixed(1)+'%)':'')+'</option>').join('') }
+  const u = perp ? 'USD' : CUNIT[OPT.cur]+' ('+OPT.cur+')'; $('#ptcU').textContent=u;
+  am.step = perp ? 10 : (OPT.cur==='BTC' ? 0.1 : 1); am.placeholder = perp ? 'npr. 10000' : (OPT.cur==='BTC' ? 'npr. 0.5' : 'npr. 5');
+}
+function ptcBind(c){
+  const h=c.querySelector('#ptcHdr'); if (h) h.onclick=e=>{ e.preventDefault(); e.stopPropagation(); PTC.open=!PTC.open; if (!PTC.open) ptcReset(); optCardRefresh() };
+  if (!c.querySelector('#ptcExp')) return; ptcSync();
+  const chg=(id, k, num)=>{ const el=c.querySelector(id); el.onchange=()=>{ PTC.f[k]=num ? +el.value : el.value; LS.set('ptcF', {...PTC.f, K:null}); ptcReset(); ptcSync(); const o=$('#ptcOut'); if (o) o.innerHTML=ptcOutHtml(); el.blur() } };
+  chg('#ptcExp','exp'); chg('#ptcK','K',true); chg('#ptcCp','cp'); chg('#ptcDir','dir'); chg('#ptcAmt','amt');
+  c.querySelector('#ptcAmt').onkeydown=e=>{ if (e.key==='Enter'){ PTC.f.amt=e.target.value; ptcRun() } };
+  c.querySelector('#ptcRun').onclick=e=>{ e.preventDefault(); PTC.f.amt=c.querySelector('#ptcAmt').value; ptcRun() };
+  c.querySelector('#ptcX').onclick=e=>{ e.preventDefault(); e.stopPropagation(); PTC.open=false; ptcReset(); optCardRefresh() };
+}
+/* izračun "po trejdu" iz odgovorov simulate_portfolio (pred, po) + ticker instrumenta; čista funkcija (testirana na vzorčnem JSON) */
+function ptcCompute(d, inst, size, simB, simA, tk){
+  const R=d.R, cross=R.cross, px=R.px, cur=settleOf(inst), base=inst.split('-')[0].split('_')[0], now=Date.now();
+  const mm=[simMmUsd(simB,cur,px,cross), simMmUsd(simA,cur,px,cross)], im=[simImUsd(simB,cur,px,cross), simImUsd(simA,cur,px,cross)], mb=[simMbUsd(simB,cur,px,cross), simMbUsd(simA,cur,px,cross)];
+  const pct=(a,b)=> b>0 ? a/b*100 : null;
+  const book={...R.book}; if (tk && tk.mark_iv!=null) book[inst]={iv:tk.mark_iv, F:tk.underlying_price};
+  const it=riskItem({instrument_name:inst, size, mark_price:tk&&tk.mark_price, mark_iv:tk&&tk.mark_iv}, book, R.idx, now);
+  const dmm=mm[1]-mm[0], sk=cross ? 'all' : cur, scope=d.scopes&&d.scopes[sk];
+  let rB=null, rA=null;
+  if (scope){ rB=riskBuild(R, scope, d.mm0[sk], cross ? d.eqU0 : null); rA=riskBuild(R, scope, d.mm0[sk], cross ? d.eqU0 : null, {it, dmm}) }
+  // carry: theta nove opcije (BS, mark IV) oz. funding nove perp pozicije (7d povprečje) – enako kot v Carry metru
+  let dTheta=0, dF=0;
+  if (it.kind==='opt' && it.T>0){ dTheta=size*(bsUsd(it.F0,it.K,Math.max(0,it.T-1/365),it.iv,it.cp)-bsUsd(it.F0,it.K,it.T,it.iv,it.cp)) }
+  else if (it.kind==='fut' && /-PERPETUAL$/.test(inst)){ const f=(d.carry&&d.carry.fund[inst])||{}, r=f.d7!=null?f.d7:f.d1; if (r!=null) dF=(it.lin ? size*it.F0 : size)*r }
+  const pc=d.carry&&d.carry.per[base], net0=pc ? pc.net : 0;
+  // delta (v coinu): Deribit delta_total iz simulacije; sicer trenutna + delta instrumenta
+  const dInst = it.kind==='opt' ? size*((tk&&tk.greeks&&tk.greeks.delta)||0) : (it.lin ? size : size/(it.F0||1));
+  const del0=simB&&simB.delta_total!=null ? simB.delta_total : null, del1=simA&&simA.delta_total!=null ? simA.delta_total : (del0!=null ? del0+dInst : null);
+  const prem = it.kind==='opt' && tk ? -size*(size<0 ? (tk.best_bid_price||0) : (tk.best_ask_price||0))*(it.lin?1:(tk.underlying_price||R.idx[base])) : null;
+  const liq = (r, k)=> r && r[k]!=null ? (base==='BTC' ? R.idx.BTC : R.idx.ETH)*(base==='BTC' ? r[k] : 1+(r[k]-1)*RISK.cfg.eb) : null;
+  const elr = s => { const m=s&&s.estimated_liquidation_ratio_map, k=base.toLowerCase()+'_usd'; return m && m[k]>0 ? m[k]*R.idx[base] : null };
+  return {inst, size, base, cur, cross, t:now, mm, im, mb, mmPct:[pct(mm[0],mb[0]), pct(mm[1],mb[1])], imPct:[pct(im[0],mb[0]), pct(im[1],mb[1])],
+    liq:[liq(rB,'dn100'), liq(rA,'dn100')], liq80:[liq(rB,'dn80'), liq(rA,'dn80')], liqUp:[liq(rB,'up100'), liq(rA,'up100')], drbLiq:[elr(simB), elr(simA)],
+    net:[net0, net0+dTheta-dF], dTheta, dF, delta:[del0, del1], prem, avail: simA && simA.available_funds!=null ? simA.available_funds : null,
+    reject: im[1]>mb[1], noteA: rA && rA.note, idx:R.idx[base]};
+}
+async function ptcRun(){
+  if (PTC.busy) return; const k=drbKey(); if (!k) return toast('Najprej poveži Deribit ključ (samo branje)');
+  const d=RISK.d; if (!d || !d.R) return toast('Tveganje se še nalaga – poskusi čez nekaj sekund');
+  const f=PTC.f, amt=+f.amt, inst=ptcInst(); if (!(amt>0)) return toast('Vpiši količino');
+  if (f.exp!=='PERP' && f.K==null) return toast('Izberi strike');
+  const size=(f.dir==='buy'?1:-1)*amt; LS.set('ptcF', {...f, K:null});
+  PTC.busy=true; PTC.err=null; PTC.res=null; chart.removeOverlay({groupId:'ptc'}); optCardRefresh();
+  try {
+    const a=await rpc('public/auth',{grant_type:'client_credentials', client_id:k.id, client_secret:k.secret}), tok={access_token:a.access_token}, cur=settleOf(inst);
+    const tk=await rpc('public/ticker',{instrument_name:inst});
+    const simB=await simQ({currency:cur, add_positions:true, ...tok});
+    const simA=await simQ({currency:cur, add_positions:true, simulated_positions:{[inst]:size}, ...tok});
+    PTC.res=ptcCompute(RISK.d||d, inst, size, simB, simA, tk);
+  } catch(e){ const m=(e && (e.message||e.code))||'napaka'; PTC.err=/scope|forbidden|13009|13021/i.test(String(m)) ? 'ključ nima pravice Account: read' : m }
+  finally { PTC.busy=false }
+  ptcDraw(); if (optCardBusy()) document.activeElement.blur(); optCardRefresh();
+}
+function ptcOutHtml(){
+  if (PTC.err) return '<div class="om" style="color:#f23645">Simulacija ni uspela: '+esc(PTC.err)+'</div>';
+  const r=PTC.res; if (!r) return '';
+  const P=v=> v==null ? '—' : v.toFixed(1)+' %', U=v=> v==null ? '—' : usd(v), L=v=> v==null ? '—' : kfmt(v)+' <span class="om">('+((v/r.idx-1)*100).toFixed(0)+' %)</span>';
+  const col=v=> v==null ? '' : v>=80?'color:#f23645':v>=60?'color:#ff9800':'color:#089981', g=v=>'<b style="color:'+(v>=0?'#089981':'#f23645')+'">'+(v>=0?'+':'−')+'$'+fmt(Math.abs(v),0)+'</b>';
+  const row=(lab, a, b, st)=>'<tr><td>'+lab+'</td><td'+(st?' style="'+st(a)+'"':'')+'>'+a+'</td><td'+(st?' style="'+st(b)+'"':'')+'><b>'+b+'</b></td></tr>';
+  const nm=r.inst.replace('-PERPETUAL',' perp'), sz=r.inst.endsWith('PERPETUAL') ? '$'+fmt(Math.abs(r.size),0) : fmt(Math.abs(r.size),2)+' '+CUNIT[r.base];
+  return '<div style="margin-top:3px"><b>'+(r.size<0?'Prodaj ':'Kupi ')+sz+' '+esc(nm)+'</b> <span class="om">· '+new Date(r.t).toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'})+'</span>'+
+      (r.prem!=null ? ' · premija '+(r.prem>=0?'prejmeš ':'plačaš ')+'<b>'+usd(Math.abs(r.prem))+'</b>' : '')+'</div>'+
+    (r.reject ? '<div style="color:#f23645"><b>IM po trejdu > margin balance – Deribit bi naročilo zavrnil.</b></div>' : '')+
+    '<table><tr><th></th><th>Pred</th><th>Po</th></tr>'+
+    '<tr><td>MM poraba</td><td style="'+col(r.mmPct[0])+'">'+P(r.mmPct[0])+'</td><td style="'+col(r.mmPct[1])+'"><b>'+P(r.mmPct[1])+'</b></td></tr>'+
+    '<tr><td>IM poraba</td><td>'+P(r.imPct[0])+'</td><td><b>'+P(r.imPct[1])+'</b></td></tr>'+
+    row('MM / IM', U(r.mm[0])+' / '+U(r.im[0]), U(r.mm[1])+' / '+U(r.im[1]))+
+    '<tr><td>Likvidacija*</td><td style="color:#f23645">'+L(r.liq[0])+'</td><td style="color:#f23645"><b>'+L(r.liq[1])+'</b></td></tr>'+
+    '<tr><td>MM 80 %*</td><td style="color:#ff9800">'+L(r.liq80[0])+'</td><td style="color:#ff9800"><b>'+L(r.liq80[1])+'</b></td></tr>'+
+    ((r.liqUp[0]||r.liqUp[1]) ? '<tr><td>Likvid. gor*</td><td>'+L(r.liqUp[0])+'</td><td><b>'+L(r.liqUp[1])+'</b></td></tr>' : '')+
+    ((r.drbLiq[0]||r.drbLiq[1]) ? '<tr><td>Deribit est. liq.</td><td>'+L(r.drbLiq[0])+'</td><td><b>'+L(r.drbLiq[1])+'</b></td></tr>' : '')+
+    '<tr><td>Net carry/dan</td><td>'+g(r.net[0])+'</td><td>'+g(r.net[1])+'</td></tr>'+
+    '<tr><td>Delta ('+CUNIT[r.base]+')</td><td>'+(r.delta[0]==null?'—':r.delta[0].toFixed(3))+'</td><td><b>'+(r.delta[1]==null?'—':r.delta[1].toFixed(3))+'</b></td></tr>'+
+    '</table>'+(r.avail!=null ? '<div class="om">Prosta sredstva po trejdu: '+(+r.avail).toFixed(4)+' '+esc(r.cur)+'</div>' : '')+
+    '<div class="om">MM/IM, delta = Deribit private/simulate_portfolio (add_positions). *Likvidacija = PRIBLIŽEK (model Tveganja + prirastek MM iz simulacije), na grafu vijolična črtkana "po trejdu". Carry: '+(r.dTheta?'Θ nove opcije '+g(r.dTheta)+'/dan (BS)':'')+(r.dF?'funding '+g(-r.dF)+'/dan (7d povp.)':'')+(!r.dTheta&&!r.dF?'brez spremembe':'')+'.</div>';
+}
+function ptcDraw(){
+  chart.removeOverlay({groupId:'ptc'}); const r=PTC.res, L=chart.getDataList();
+  if (!PTC.open || !r || !L.length || RISK_SYMS[state.sym]!==r.base) return;
+  const t=L[L.length-1].timestamp;
+  for (const [p,lab,k] of [[r.liq[1],'PO TREJDU: likvidacija',4],[r.liqUp[1],'PO TREJDU: likvidacija gor',5]]){ if (p==null) continue; const pct=(p/r.idx-1)*100;
+    chart.createOverlay({name:'riskLine', groupId:'ptc', lock:true, points:[{timestamp:t, value:p},{timestamp:t, value:p}], extendData:{t, p, c:'#ab47bc', w:2, dash:true, k, txt:lab+' ≈ '+kfmt(p)+' ('+(pct>=0?'+':'')+pct.toFixed(0)+' %)'}}) }
 }
 /* ---------- opozorilo ob bližini margin-call črte (zvok + pasica), izklopljivo ---------- */
 const RALERT = {last:0, zone:'', ctx:null};
