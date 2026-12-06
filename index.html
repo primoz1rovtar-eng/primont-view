@@ -320,8 +320,13 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/klinecharts@10.1.0/dist/umd/klinecharts.min.js"></script>
+<script src="calc.js?v=__BUILD__"></script>
+<script>window.PVCalc || document.write('<script src="https://cdn.jsdelivr.net/gh/primoz1rovtar-eng/primont-view@__BUILD__/calc.js"><\/script>')</script>
 <script>
 {
+/* čisti izračuni (Black-Scholes, Tveganje, Strike Radar, greki, funding) so v calc.js – isti kot v testih (tests/) */
+if (!window.PVCalc){ document.addEventListener('DOMContentLoaded',()=>document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:auto 0 0 0;background:#b71c1c;color:#fff;padding:10px;z-index:99">Napaka: calc.js se ni naložil – osveži stran.</div>')); throw new Error('calc.js manjka') }
+const {MON, expTs, SR_DEF, srMove, srDist, bsDelta, srCompute, RISK_GRID, nCdf, bsUsd, riskItem, itemVal, riskEqUsd, volUp, riskWL, riskModel, greeksAgg, fundDaily, fundAnn} = window.PVCalc;
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = {
@@ -1470,8 +1475,6 @@ mq.addEventListener('change', ()=>{ applyStyles(); closePop() });
 /* ---------- OPCIJE: BTC-PERP in ETH-PERP (stožec pričakovanega gibanja + IV panel + pozicije te valute) ---------- */
 const OPT_SYMS={'BTC-PERP':'BTC','ETH-PERP':'ETH'}, CUNIT={BTC:'₿', ETH:'Ξ'};
 const OPT = {cur:'BTC', on:false, prev:null, exp:[], dv:new Map(), dvLast:null, S:null, timer:null};
-const MON = {JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
-const expTs = code => { const m=/^(\d{1,2})([A-Z]{3})(\d{2})$/.exec(code); return m ? Date.UTC(2000+ +m[3], MON[m[2]], +m[1], 8) : null };
 const kfmt = v => v>=1e4 ? (v/1e3).toFixed(1)+'k' : fmt(v,0);
 function rvSeries(closes, n, perYear=365){ const out=closes.map(()=>null);
   for (let i=n;i<closes.length;i++){ let s=0, s2=0; for (let j=i-n+1;j<=i;j++){ const r=Math.log(closes[j]/closes[j-1]); s+=r; s2+=r*r }
@@ -1599,34 +1602,9 @@ function optOff(){
 /* ---------- STRIKE RADAR: pravilo uporabnika za razdaljo strikov (vsi parametri nastavljivi, shranjeni v brskalniku) ----------
    dnevni pričakovani premik = DVOL / div (%); premik do t dni = t·premik do lin dni, nato premik·lin·sqrt(t/lin) (zvezno pri t=lin)
    call razdalja = cm × premik(t), put razdalja = pm × premik(t); samo expiryji do maxD dni */
-const SR_DEF = {div:21, cm:2, pm:3, lin:3, maxD:30, oi:{BTC:10, ETH:100}, spr:40, put:true, ex:[]};
 const SR = {cfg:Object.assign({}, SR_DEF, LS.get('srCfg',{})), dv:{}, t:0};
 const srSave = () => LS.set('srCfg', SR.cfg);
 const srOn = () => LS.get('srOn', true);
-const srMove = (dvol, cfg) => dvol/cfg.div;
-const srDist = (t, dvol, cfg, mult) => { const m=srMove(dvol,cfg), L=Math.max(1e-9,cfg.lin); return mult*(t<=L ? t*m : m*L*Math.sqrt(t/L)) };
-const bsDelta = (F,K,T,iv,cp) => { if (!(T>0) || !(iv>0)) return cp==='C' ? (F>K?1:0) : (F<K?-1:0); const s=iv*Math.sqrt(T), d1=(Math.log(F/K)+s*s/2)/s; return cp==='C' ? nCdf(d1) : nCdf(d1)-1 };
-/* book = public/get_book_summary_by_currency (opcije), S = cena (perp), dvol = DVOL; vrne pasove in predlagane strike po expiryjih */
-function srCompute(book, S, dvol, now, cfg, cur){
-  const by={}, minOi=(cfg.oi&&cfg.oi[cur])!=null ? cfg.oi[cur] : (SR_DEF.oi[cur]||0);
-  for (const o of book||[]){ const p=o.instrument_name.split('-'); if (p.length!==4 || p[0]!==cur) continue; const ts=expTs(p[1]); if (!ts) continue;
-    const days=(ts-now)/864e5; if (!(days>0) || days>cfg.maxD) continue;
-    (by[p[1]]=by[p[1]]||{code:p[1], ts, days, L:[]}).L.push(o) }
-  const liq = o => { const b=o.bid_price, a=o.ask_price; if (!(b>0) || !(a>0)) return null; const spr=(a-b)/((a+b)/2)*100;
-    return (o.open_interest||0)>=minOi && spr<=cfg.spr ? spr : null };
-  const pick = (e, cp, Kt) => { if (Kt==null) return null;
-    const c=e.L.filter(o=>o.instrument_name.endsWith('-'+cp)).map(o=>({o, K:+o.instrument_name.split('-')[2], spr:liq(o)})).filter(x=>x.spr!=null);
-    const beyond=c.filter(x=> cp==='C' ? x.K>=Kt : x.K<=Kt).sort((a,b)=>Math.abs(a.K-Kt)-Math.abs(b.K-Kt))[0];
-    // nadomestek znotraj pasu samo, če je strike vsaj 75 % razdalje do pasu (sicer bi predlagal preblizu cene)
-    const inside=c.filter(x=> (cp==='C' ? x.K<Kt && x.K>S : x.K>Kt && x.K<S) && Math.abs(x.K-S)>=0.75*Math.abs(Kt-S)).sort((a,b)=>Math.abs(a.K-Kt)-Math.abs(b.K-Kt))[0];
-    const x=beyond||inside; if (!x) return null; const o=x.o, F=o.underlying_price||S, T=e.days/365, iv=(o.mark_iv||0)/100;
-    return {n:o.instrument_name, K:x.K, cp, ok:!!beyond, bid:o.bid_price, ask:o.ask_price, spr:x.spr, oi:o.open_interest, iv:o.mark_iv, F,
-      delta:bsDelta(F,x.K,T,iv,cp), premUsd:o.bid_price*F, theta:bsUsd(F,x.K,T,iv,cp)-bsUsd(F,x.K,Math.max(0,T-1/365),iv,cp), pct:(x.K/S-1)*100} };
-  const rows=Object.values(by).sort((a,b)=>a.ts-b.ts).map(e=>{ const tc=srDist(e.days,dvol,cfg,cfg.cm), tp=srDist(e.days,dvol,cfg,cfg.pm);
-    const Kc=S*(1+tc/100), Kp=tp<100 ? S*(1-tp/100) : null;
-    return {code:e.code, ts:e.ts, days:e.days, tc, tp, Kc, Kp, call:pick(e,'C',Kc), put:cfg.put ? pick(e,'P',Kp) : null, on:!(cfg.ex||[]).includes(e.code)} });
-  return {S, dvol, move:srMove(dvol,cfg), minOi, rows};
-}
 reg({ name:'strikeRadar', totalStep:2, needDefaultPointFigure:false,
   createPointFigures: ({chart, overlay}) => {
     const d=overlay.extendData; if (!d || !d.curve) return [];
@@ -1698,55 +1676,6 @@ function srBind(c){
    Portfelj se prevrednoti po Black-Scholesu (opcije, Deribit mark IV), futures/perp linearno/inverzno,
    collateral (BTC/ETH) po novi ceni. MM pri novi ceni = k × najslabša izguba v mreži šokov (±15 %, vol gor ob padcu),
    kjer je k umerjen tako, da se ujema s trenutnim MM, ki ga poroča Deribit. To je ocena, ne Deribitova formula. */
-const RISK_GRID = [-0.15,-0.12,-0.09,-0.06,-0.03,0.03,0.06,0.09,0.12,0.15];
-const nCdf = x => { const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
-  const s=x<0?-1:1, z=Math.abs(x)/Math.SQRT2, t=1/(1+p*z), y=1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-z*z); return 0.5*(1+s*y) };
-const bsUsd = (F,K,T,iv,cp) => { if (!(T>0) || !(iv>0)) return Math.max(0, cp==='C'?F-K:K-F);
-  const s=iv*Math.sqrt(T), d1=(Math.log(F/K)+s*s/2)/s, d2=d1-s; return cp==='C' ? F*nCdf(d1)-K*nCdf(d2) : K*nCdf(-d2)-F*nCdf(-d1) };
-/* instrument -> model; p = Deribit pozicija, book = {name:{iv,F}}, idx = {BTC:cena, ETH:cena} */
-function riskItem(p, book, idx, now){
-  const n=p.instrument_name, parts=n.split('-'), lin=parts[0].indexOf('_')>0, base=parts[0].split('_')[0];
-  const settle = lin ? parts[0].split('_')[1] : base, b=book[n]||{}, F0=b.F||idx[base]||p.mark_price;
-  if (parts.length===4){ const T=(expTs(parts[1])-now)/(365*864e5), iv=(b.iv||p.mark_iv||80)/100;
-    return {n, kind:'opt', base, settle, lin, size:p.size, K:+parts[2], cp:parts[3], T, iv, F0} }
-  return {n, kind:'fut', base, settle, lin, size:p.size, F0};
-}
-/* vrednost pozicije v valuti poravnave pri množitelju cene m (za base) in premiku IV dv (vol točke) */
-function itemVal(it, m, dv){
-  const F=it.F0*m;
-  if (it.kind==='opt'){ const v=it.size*bsUsd(F, it.K, it.T, Math.max(0.05, it.iv+dv/100), it.cp); return it.lin ? v : v/F }
-  return it.lin ? it.size*(F-it.F0) : it.size*(1/it.F0-1/F);
-}
-/* model: {items, eq:{cur:equity v valuti}, px:{cur:cena USD}, other:USD, mm0:USD, scope:Set valut, eb:beta ETH, vs:vol točke na -100 % ln} */
-function riskEqUsd(M, m, dv){
-  let tot=M.other||0;
-  for (const c of Object.keys(M.eq)){ if (!M.scope.has(c)) continue;
-    const mc = c==='BTC' ? m : c==='ETH' ? 1+(m-1)*M.eb : 1;
-    let e=M.eq[c];
-    for (const it of M.items) if (it.settle===c){ const mi = it.base==='BTC' ? m : it.base==='ETH' ? 1+(m-1)*M.eb : 1;
-      e += itemVal(it, mi, dv) - itemVal(it, 1, 0) }
-    tot += e*(M.px[c]||0)*mc }
-  return tot;
-}
-const volUp = (M, m) => Math.max(0, -Math.log(m))*M.vs;
-function riskWL(M, m, dv){ const e0=riskEqUsd(M, m, dv); let worst=0;
-  for (const g of RISK_GRID){ const m2=m*(1+g); const d=riskEqUsd(M, m2, dv+Math.max(0,-Math.log(1+g))*M.vs)-e0; if (d<worst) worst=d }
-  return -worst }
-function riskModel(M){
-  const wl0=riskWL(M, 1, 0), eq0=riskEqUsd(M, 1, 0); M.k = wl0 > 1e-6*Math.max(1,M.mm0) ? M.mm0/wl0 : null;
-  // standard margin (SM): Deribit sešteje margin po pozicijah (brez nettinga) -> MM = vsota delov (opcije, futures),
-  // vsak del umerjen na svoj MM iz private/simulate_portfolio; WL dela = samo pozicije (brez collaterala)
-  const P=(M.parts||[]).map(p=>{ const Sx={...M, items:p.items, eq:Object.fromEntries(Object.keys(M.eq).map(c=>[c,0])), other:0}, w=riskWL(Sx,1,0);
-    return {Sx, mm0:p.mm0, k: w>1e-6*Math.max(1,p.mm0) ? p.mm0/w : null} });
-  const mm = P.length ? (m, dv) => P.reduce((a,p)=>a+(p.k ? p.k*riskWL(p.Sx, m, dv) : p.mm0), 0) : (m, dv) => M.k ? M.k*riskWL(M, m, dv) : M.mm0;
-  const at = (m, dv) => { const e=riskEqUsd(M, m, dv), x=mm(m, dv); return {eq:e, de:e-eq0, mm:x, mmPct: e>0 ? x/e*100 : 999} };
-  const ratio = (m, dv) => { const e=riskEqUsd(M, m, dv); return e>0 ? mm(m,dv)/e : 9 };
-  const find = (lvl, dir) => { for (let m=1; dir<0 ? m>=0.2 : m<=3; m+=dir*0.0025){ if (ratio(m, volUp(M,m))>=lvl) return m } return null };
-  const sc = [['−10 %',0.9,null],['−25 %',0.75,null],['+15 %',1.15,null],['DVOL +20',1,20],['−25 % in DVOL +20',0.75,20]].map(([lab,m,dv])=>{
-    const d = dv==null ? volUp(M,m) : dv + volUp(M,m), e=riskEqUsd(M,m,d); return {lab, m, eq:e, de:e-eq0, mmPct:mm(m,d)/Math.max(1e-9,e)*100} });
-  return {eq0, mmPct0: M.mm0/Math.max(1e-9,eq0)*100, calibrated: !!M.k || P.some(p=>p.k), split: P.length>0, at, M,
-    dn100: find(1,-1), dn80: find(0.8,-1), up100: find(1,1), up80: find(0.8,1), sc};
-}
 const settleOf = n => { const h=n.split('-')[0]; return h.indexOf('_')>0 ? h.split('_')[1] : h };
 const isOptName = n => n.split('-').length===4;
 /* private/simulate_portfolio: Deribit dovoli največ 1 klic na sekundo -> vrsta z razmikom 1,1 s (velja tudi za pre-trade check) */
@@ -1829,7 +1758,7 @@ async function riskFetch(){
     // CARRY po valutah (BTC, ETH): theta (sam izračun, USD/dan), 30-dnevni razpad, funding na perpih (7d povprečje)
     const perps=P.filter(x=>/-PERPETUAL$/.test(x.instrument_name)), fInst=[...new Set(['BTC-PERPETUAL','ETH-PERPETUAL', ...perps.map(x=>x.instrument_name)])];
     const fh=await Promise.all(fInst.map(n=>rpc('public/get_funding_rate_history',{instrument_name:n, start_timestamp:now-7*864e5, end_timestamp:now}).catch(()=>[])));
-    const fund={}; fInst.forEach((n,i)=>{ const L=(fh[i]||[]).filter(r=>r.interest_1h!=null), avg=a=>a.length ? a.reduce((x,r)=>x+r.interest_1h,0)/a.length*24 : null;
+    const fund={}; fInst.forEach((n,i)=>{ const L=(fh[i]||[]).filter(r=>r.interest_1h!=null), avg=fundDaily;
       fund[n]={d7:avg(L), d1:avg(L.slice(-24))} });
     const per={}; const B=k=> per[k]=per[k]||{theta:0, dec30:0, fcost:0, fl:[], n:0};
     for (const it of items) if (it.kind==='opt' && it.T>0){ const v0=bsUsd(it.F0,it.K,it.T,it.iv,it.cp), o=B(it.base); o.n++;
@@ -1929,16 +1858,6 @@ function bkRemind(){
 const GRK_SYMS = {'BTC-PERP':'BTC','ETH-PERP':'ETH'};
 const grkOn = () => LS.get('grkOn', true);
 const grkThr = () => { const v=+LS.get('grkThr', 25000); return v>0 ? v : 25000 };
-/* P = Deribit pozicije; delta v coinu, gamma v coinu na 1 USD, vega v USD na 1 IV točko (vrednosti, ki jih vrne Deribit za pozicijo) */
-function greeksAgg(P, base, S){
-  const o={base, S, n:0, nOpt:0, dOpt:0, dFut:0, gamma:0, vega:0};
-  for (const x of P||[]){ if (!x || !x.size || Math.abs(x.size)<1e-12) continue;
-    const parts=String(x.instrument_name||'').split('-'); if (parts[0].split('_')[0]!==base) continue; o.n++;
-    if (parts.length===4){ o.nOpt++; o.dOpt+=+x.delta||0; o.gamma+=+x.gamma||0; o.vega+=+x.vega||0 }
-    else { const lin=parts[0].indexOf('_')>0; o.dFut += x.delta!=null ? +x.delta : x.size_currency!=null ? +x.size_currency : (lin ? x.size : x.size/(x.mark_price||S||1)) } }
-  o.net=o.dOpt+o.dFut; o.g1=o.gamma*S*0.01; o.netUsd=o.net*S; o.dOptUsd=o.dOpt*S; o.g1Usd=o.g1*S;
-  return o;
-}
 const kU = v => v>=1e6 ? (v/1e6).toFixed(2)+'M' : v>=1e4 ? (v/1e3).toFixed(1)+'k' : fmt(v,0);
 function grkDraw(){
   const el0=$('#grk'), base=GRK_SYMS[state.sym], d=RISK.d;
@@ -1963,7 +1882,7 @@ function grkDraw(){
 }
 function carryHtml(){
   if (!drbKey() || !RISK.d || !RISK.d.carry) return '';
-  const c=RISK.d.carry, g=v=>'<b style="color:'+(v>=0?'#089981':'#f23645')+'">'+(v>=0?'+':'−')+'$'+fmt(Math.abs(v),0)+'</b>', ann=r=> r==null?'—':(r*365*100).toFixed(1)+' %';
+  const c=RISK.d.carry, g=v=>'<b style="color:'+(v>=0?'#089981':'#f23645')+'">'+(v>=0?'+':'−')+'$'+fmt(Math.abs(v),0)+'</b>', ann=r=> r==null?'—':(fundAnn(r)*100).toFixed(1)+' %';
   const tgt = p => p==null ? '' : p>=3 ? ' <span style="color:#089981">nad ciljem</span>' : p>=1 ? ' <span style="color:#089981">v cilju</span>' : ' <span style="color:#ff9800">pod ciljem</span>';
   const row = (k, o) => { const p=o.eq>0 ? o.mo/o.eq*100 : null;
     return '<tr><td><b>'+k+'</b></td><td>'+g(o.theta)+'</td><td>'+g(-o.fcost)+'</td><td>'+g(o.net)+'</td><td>'+g(o.mo)+'</td><td>'+(p==null?'—':'<b>'+p.toFixed(2)+' %</b>'+tgt(p))+'</td></tr>' };
