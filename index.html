@@ -134,6 +134,18 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #optCard td{padding:0 8px 0 0;white-space:nowrap}
 #optCard tr.pexp td{color:#8a8a8a;font-size:11px;padding-bottom:3px;white-space:normal}
 #app.optmode #optBtn{background:#2962ff;color:#fff}
+#optCard{max-height:calc(100% - 16px);overflow-y:auto}
+#optCard .sl{margin:4px 0;display:grid;gap:2px}
+#optCard .sl label{display:flex;align-items:center;gap:6px}
+#optCard .sl input[type=range]{flex:1;min-width:90px;accent-color:#2962ff}
+#optCard input,#optCard select{background:#1e222d;color:#d1d4dc;border:1px solid #363a45;border-radius:4px;font-size:11px;padding:2px 4px}
+#optCard .fbtn{background:#2962ff;color:#fff;border:0;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer}
+#optCard .fbtn.g{background:#2a2e39;color:#d1d4dc}
+#optCard .frm{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}
+#riskAlert{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:30;background:#b71c1c;color:#fff;border:1px solid #f23645;border-radius:6px;padding:6px 10px;font-size:12px;max-width:min(560px,calc(100% - 20px));box-shadow:0 4px 14px #000a;animation:raPulse 1.6s ease-in-out infinite}
+#riskAlert a{color:#ffd54f}
+@keyframes raPulse{50%{background:#e53935}}
+@media(max-width:900px){#riskAlert{top:auto;bottom:8px;font-size:11px}}
 @media(max-width:900px){#optCard{top:6px;right:62px;font-size:11px;max-width:calc(100% - 70px);padding:6px 8px}}
 @media(max-width:390px){#chg{display:none}#symBtn{font-size:19px!important}}
 @media(max-width:900px){#symBtn.long{font-size:17px!important;padding:6px 4px!important}}
@@ -1527,7 +1539,9 @@ function optDraw(){
   optCard(fr, labs);
 }
 let OPT_CARD_ARGS=null;
-function optCardRefresh(){ if (OPT.on && OPT_CARD_ARGS) optCard(...OPT_CARD_ARGS) }
+// ne prerisuj kartice, medtem ko uporabnik vleče drsnik ali piše v obrazec (sicer izgubi fokus) – poskusi znova čez 3 s
+function optCardBusy(){ const a=document.activeElement, c=$('#optCard'); return !!(a && c && c.contains(a) && a.matches('input,select,textarea')) }
+function optCardRefresh(){ if (!(OPT.on && OPT_CARD_ARGS)) return; if (optCardBusy()){ clearTimeout(optCardRefresh.t); optCardRefresh.t=setTimeout(optCardRefresh, 3000); return } optCard(...OPT_CARD_ARGS) }
 function optCard(fr, labs){
   OPT_CARD_ARGS=[fr, labs];
   let c=$('#optCard'); if (!c){ c=document.createElement('div'); c.id='optCard'; $('#chart').appendChild(c) }
@@ -1546,6 +1560,9 @@ function optCard(fr, labs){
   const ps=c.querySelector('#posSet'); if (ps) ps.onclick=e=>{ e.preventDefault(); e.stopPropagation(); posDialog() };
   const ph=c.querySelector('#posHdr'); if (ph) ph.onclick=e=>{ e.preventDefault(); e.stopPropagation(); LS.set('posMin', !LS.get('posMin',false)); optCardRefresh() };
   const ct=c.querySelector('#coneTg'); if (ct) ct.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const on=!LS.get('ivConeOn',true); LS.set('ivConeOn',on); optDraw(); toast(on?'IV stožec prikazan':'IV stožec skrit') };
+  const ra=c.querySelector('#raTg'); if (ra) ra.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const on=!riskAlertOn(); LS.set('riskAlertOn',on); if (on){ audioCtx(); riskBeep() } riskAlertUi(); optCardRefresh(); toast(on?'Opozorilo vklopljeno (testni pisk)':'Opozorilo izklopljeno') };
+  for (const id of ['#slP','#slV']){ const s=c.querySelector(id); if (s){ s.oninput=slUpdate; s.onchange=()=>{ slUpdate(); s.blur() } } }
+  slUpdate();
   c.querySelector('.oh').onclick=()=>{ c.classList.toggle('min'); LS.set('optMin', c.classList.contains('min')) };
   c.classList.toggle('min', !!LS.get('optMin', isM()));
 }
@@ -1608,13 +1625,68 @@ function riskWL(M, m, dv){ const e0=riskEqUsd(M, m, dv); let worst=0;
   return -worst }
 function riskModel(M){
   const wl0=riskWL(M, 1, 0), eq0=riskEqUsd(M, 1, 0); M.k = wl0 > 1e-6*Math.max(1,M.mm0) ? M.mm0/wl0 : null;
-  const mm = (m, dv) => M.k ? M.k*riskWL(M, m, dv) : M.mm0;
+  // standard margin (SM): Deribit sešteje margin po pozicijah (brez nettinga) -> MM = vsota delov (opcije, futures),
+  // vsak del umerjen na svoj MM iz private/simulate_portfolio; WL dela = samo pozicije (brez collaterala)
+  const P=(M.parts||[]).map(p=>{ const Sx={...M, items:p.items, eq:Object.fromEntries(Object.keys(M.eq).map(c=>[c,0])), other:0}, w=riskWL(Sx,1,0);
+    return {Sx, mm0:p.mm0, k: w>1e-6*Math.max(1,p.mm0) ? p.mm0/w : null} });
+  const mm = P.length ? (m, dv) => P.reduce((a,p)=>a+(p.k ? p.k*riskWL(p.Sx, m, dv) : p.mm0), 0) : (m, dv) => M.k ? M.k*riskWL(M, m, dv) : M.mm0;
+  const at = (m, dv) => { const e=riskEqUsd(M, m, dv), x=mm(m, dv); return {eq:e, de:e-eq0, mm:x, mmPct: e>0 ? x/e*100 : 999} };
   const ratio = (m, dv) => { const e=riskEqUsd(M, m, dv); return e>0 ? mm(m,dv)/e : 9 };
   const find = (lvl, dir) => { for (let m=1; dir<0 ? m>=0.2 : m<=3; m+=dir*0.0025){ if (ratio(m, volUp(M,m))>=lvl) return m } return null };
   const sc = [['−10 %',0.9,null],['−25 %',0.75,null],['+15 %',1.15,null],['DVOL +20',1,20],['−25 % in DVOL +20',0.75,20]].map(([lab,m,dv])=>{
     const d = dv==null ? volUp(M,m) : dv + volUp(M,m), e=riskEqUsd(M,m,d); return {lab, m, eq:e, de:e-eq0, mmPct:mm(m,d)/Math.max(1e-9,e)*100} });
-  return {eq0, mmPct0: M.mm0/Math.max(1e-9,eq0)*100, calibrated: !!M.k,
+  return {eq0, mmPct0: M.mm0/Math.max(1e-9,eq0)*100, calibrated: !!M.k || P.some(p=>p.k), split: P.length>0, at, M,
     dn100: find(1,-1), dn80: find(0.8,-1), up100: find(1,1), up80: find(0.8,1), sc};
+}
+const settleOf = n => { const h=n.split('-')[0]; return h.indexOf('_')>0 ? h.split('_')[1] : h };
+const isOptName = n => n.split('-').length===4;
+/* private/simulate_portfolio: Deribit dovoli največ 1 klic na sekundo -> vrsta z razmikom 1,1 s (velja tudi za pre-trade check) */
+let simLast=0, simChain=Promise.resolve();
+function simQ(params){ const run = async()=>{ const w=simLast+1100-Date.now(); if (w>0) await new Promise(r=>setTimeout(r,w));
+    try { return await rpc('private/simulate_portfolio', params) } finally { simLast=Date.now() } };
+  const p=simChain.then(run, run); simChain=p.catch(()=>{}); return p }
+// cross collateral: total_*_usd (cel račun); brez crossa: polja te valute (total_* bi seštel še druge valute)
+const simUsd = (res, c, px, cross, f) => !res ? 0 : (cross && res['total_'+f+'_usd']!=null) ? res['total_'+f+'_usd'] : (res[f]||0)*px(c);
+const simMmUsd = (res, c, px, cross) => simUsd(res, c, px, cross, 'maintenance_margin');
+const simImUsd = (res, c, px, cross) => simUsd(res, c, px, cross, 'initial_margin');
+const simMbUsd = (res, c, px, cross) => simUsd(res, c, px, cross, 'margin_balance');
+/* umeritev MM po delih (samo SM): za vsako valuto poravnave MM samo opcij in samo futures (add_positions=false) + MM trenutnega portfelja */
+const CAL = {v:null, busy:false, err:null};
+async function calFetch(tok, R){
+  if (CAL.busy) return; CAL.busy=true; const sig=R.sig;
+  try { const curs=[...new Set(R.P.map(x=>settleOf(x.instrument_name)))], cal={cross:R.cross, baseUsd:0, cur:{}};
+    for (const c of curs){ const mine=R.P.filter(x=>settleOf(x.instrument_name)===c);
+      const opt=Object.fromEntries(mine.filter(x=>isOptName(x.instrument_name)).map(x=>[x.instrument_name, x.size])),
+            fut=Object.fromEntries(mine.filter(x=>!isOptName(x.instrument_name)).map(x=>[x.instrument_name, x.size]));
+      const base = (!R.cross || c===curs[0]) ? await simQ({currency:c, add_positions:true, ...tok}) : null;
+      const o = Object.keys(opt).length ? await simQ({currency:c, add_positions:false, simulated_positions:opt, ...tok}) : null;
+      const f = Object.keys(fut).length ? await simQ({currency:c, add_positions:false, simulated_positions:fut, ...tok}) : null;
+      cal.cur[c]={base: base ? simMmUsd(base, c, R.px, R.cross) : 0, opt: simMmUsd(o, c, R.px, R.cross), fut: simMmUsd(f, c, R.px, R.cross)};
+      if (base) cal.baseUsd += cal.cur[c].base }
+    CAL.v={sig, t:Date.now(), cal}; CAL.err=null;
+  } catch(e){ CAL.err=(e && (e.message||e.code))||'napaka'; CAL.v={sig, t:Date.now(), cal:(CAL.v && CAL.v.sig===sig) ? CAL.v.cal : null} }
+  finally { CAL.busy=false }
+  riskTick(true);
+}
+/* model za izbrane valute; extra = {it, dmm, kind}: simulirana dodatna pozicija in njen prirastek MM v USD (pre-trade check) */
+function riskBuild(R, scope, mm0, eqUsd, extra){
+  const eq={}, pxm={}; let known=0;
+  for (const s of R.S){ if (!scope.has(s.currency)) continue; eq[s.currency]=R.eqOf(s)||0; pxm[s.currency]=R.px(s.currency); known+=eq[s.currency]*pxm[s.currency] }
+  const base=R.items.filter(it=>scope.has(it.settle)), dmm=extra ? extra.dmm||0 : 0;
+  const M={items: extra && extra.it ? base.concat([extra.it]) : base, eq, px:pxm, other: eqUsd!=null ? eqUsd-known : 0, mm0: mm0+dmm, scope, eb:RISK.cfg.eb, vs:RISK.cfg.vs};
+  let note=R.calNote||'';
+  if (R.cal && mm0>0){ const C=R.cal, parts=[]; let sum=0, ref=0;
+    for (const c of scope){ const v=C.cur[c]; if (!v) continue; ref+=v.base;
+      for (const kind of ['opt','fut']){ const its=base.filter(it=>it.settle===c && (it.kind==='opt')===(kind==='opt')); if (!its.length || !(v[kind]>0)) continue; parts.push({kind, items:its, mm0:v[kind]}); sum+=v[kind] } }
+    if (C.cross) ref=C.baseUsd;
+    if (!parts.length || !(sum>0)) note='simulate_portfolio ni vrnil MM po delih – enoten faktor';
+    else if (Math.abs(ref-mm0)/mm0 > 0.15) note='simulate_portfolio ('+usd(ref)+') se ne ujema z Deribitovim MM ('+usd(mm0)+') – enoten faktor';
+    else { const f=mm0/sum; parts.forEach(p=>p.mm0*=f);
+      if (extra && extra.it){ const kind=extra.it.kind==='opt'?'opt':'fut', p=parts.find(x=>x.kind===kind && x.items[0].settle===extra.it.settle);
+        if (p){ p.items=p.items.concat([extra.it]); p.mm0=Math.max(0, p.mm0+dmm) } else parts.push({kind, items:[extra.it], mm0:Math.max(0,dmm)}) }
+      M.parts=parts;
+      note='SM: MM po delih iz simulate_portfolio ('+parts.map(p=>(p.kind==='opt'?'opcije ':'futures ')+usd(p.mm0)).join(', ')+'), vsak del prevrednoten posebej' } }
+  const r=riskModel(M); r.note=note; return r;
 }
 
 const RISK = {d:null, err:null, t:0, busy:false, cfg:LS.get('riskCfg',{eb:1, vs:50})};
@@ -1635,11 +1707,16 @@ async function riskFetch(){
     const S=(acc && acc.summaries)||[], px=c=> c==='BTC'?idx.BTC : c==='ETH'?idx.ETH : STABLE[c]||0;
     const eqOf=s=> s.margin_balance!=null ? s.margin_balance : s.equity;
     const tot=S.find(s=>s.total_maintenance_margin_usd!=null), cross=!!(tot && S.some(s=>s.cross_collateral_enabled));
-    const mk=(scope, mm0, eqUsd)=>{ const eq={}, pxm={}; let known=0;
-      for (const s of S){ if (!scope.has(s.currency)) continue; eq[s.currency]=eqOf(s)||0; pxm[s.currency]=px(s.currency); known+=eq[s.currency]*pxm[s.currency] }
-      const M={items:items.filter(it=>scope.has(it.settle)), eq, px:pxm, other: eqUsd!=null ? eqUsd-known : 0, mm0, scope, eb:RISK.cfg.eb, vs:RISK.cfg.vs};
-      return riskModel(M) };
-    const d={cross, idx, t:now, n:P.length};
+    // PM (portfolio margin) netira pozicije -> enoten faktor (kot doslej); SM -> MM po delih iz simulate_portfolio (ozadje, osveži na 10 min ali ob spremembi pozicij)
+    const pm=S.some(s=>/_pm$/.test(s.margin_model||'') || s.portfolio_margining_enabled===true);
+    const sig=P.map(x=>x.instrument_name+':'+x.size).sort().join('|');
+    const R={S, P, items, idx, px, eqOf, cross, pm, sig, cal:null, calNote:'', book};
+    if (pm) R.calNote='portfolio margin: MM umerjen z enim faktorjem na Deribitov MM';
+    else if (P.length){ const v=CAL.v && CAL.v.sig===sig ? CAL.v : null;
+      if (v && v.cal) R.cal=v.cal; else R.calNote = v ? 'simulate_portfolio: '+(CAL.err||'ni podatkov')+' – enoten faktor' : 'umerjam MM s simulate_portfolio… (do tedaj enoten faktor)';
+      if (!v || now-v.t>10*60e3) calFetch(tok, R) }
+    const mk=(scope, mm0, eqUsd)=>riskBuild(R, scope, mm0, eqUsd);
+    const d={cross, idx, t:now, n:P.length, R};
     // CARRY po valutah (BTC, ETH): theta (sam izračun, USD/dan), 30-dnevni razpad, funding na perpih (7d povprečje)
     const perps=P.filter(x=>/-PERPETUAL$/.test(x.instrument_name)), fInst=[...new Set(['BTC-PERPETUAL','ETH-PERPETUAL', ...perps.map(x=>x.instrument_name)])];
     const fh=await Promise.all(fInst.map(n=>rpc('public/get_funding_rate_history',{instrument_name:n, start_timestamp:now-7*864e5, end_timestamp:now}).catch(()=>[])));
@@ -1655,8 +1732,9 @@ async function riskFetch(){
     for (const k of Object.keys(per)){ const o=per[k], s1=S.find(x=>x.currency===k); o.net=o.theta-o.fcost; o.mo=o.dec30-30*o.fcost;
       o.eq = cross ? eqU : (s1 ? (eqOf(s1)||0)*px(k) : 0) }
     d.carry={per, eqU, fund, btc:idx.BTC, cross};
-    if (cross){ d.all=mk(new Set(S.map(s=>s.currency)), tot.total_maintenance_margin_usd, tot.total_margin_balance_usd!=null ? tot.total_margin_balance_usd : tot.total_equity_usd) }
-    else { for (const c of ['BTC','ETH']){ const s=S.find(x=>x.currency===c); if (s && (eqOf(s)||0)>0) d[c]=mk(new Set([c]), (s.maintenance_margin||0)*px(c), null) } }
+    d.scopes={}; d.mm0={};
+    if (cross){ d.scopes.all=new Set(S.map(s=>s.currency)); d.mm0.all=tot.total_maintenance_margin_usd; d.eqU0=tot.total_margin_balance_usd!=null ? tot.total_margin_balance_usd : tot.total_equity_usd; d.all=mk(d.scopes.all, d.mm0.all, d.eqU0) }
+    else { for (const c of ['BTC','ETH']){ const s=S.find(x=>x.currency===c); if (s && (eqOf(s)||0)>0){ d.scopes[c]=new Set([c]); d.mm0[c]=(s.maintenance_margin||0)*px(c); d[c]=mk(d.scopes[c], d.mm0[c], null) } } }
     RISK.d=d; RISK.err=null; RISK.t=now;
   } catch(e){ const m=(e && (e.message||e.code))||'napaka'; RISK.err = /scope|forbidden|13009|13021/i.test(String(m)) ? 'ključ nima pravice Account: read' : m }
   finally { RISK.busy=false }
@@ -1708,13 +1786,57 @@ function riskHtml(){
     '<div>Likvidacija (MM 100 %): <b style="color:#f23645">'+lv(r.dn100)+'</b>'+(r.up100?' · gor: <b style="color:#f23645">'+lv(r.up100)+'</b>':'')+'</div>'+
     '<div>Opozorilo (MM 80 %): <b style="color:#ff9800">'+lv(r.dn80)+'</b>'+(r.up80?' · gor: <b style="color:#ff9800">'+lv(r.up80)+'</b>':'')+'</div>'+
     '<table><tr><th>Stress</th><th>Equity</th><th>Δ</th><th>MM</th></tr>'+rows+'</table>'+
+    (()=>{ RISK.view={r, base}; const sl=LS.get('riskSl',{p:0,v:0});
+      return '<div class="sl"><label>Cena <input type="range" id="slP" min="-40" max="40" step="1" value="'+(+sl.p||0)+'"> <b id="slPv"></b></label>'+
+        '<label>DVOL <input type="range" id="slV" min="-20" max="40" step="1" value="'+(+sl.v||0)+'"> <b id="slVv"></b></label><div id="slOut"></div></div>' })()+
     ((!RISK.d.cross && RISK.d[base==='BTC'?'ETH':'BTC']) ? (()=>{ const oc=base==='BTC'?'ETH':'BTC', e=RISK.d[oc], E0=RISK.d.idx[oc], lp=m=> m==null?'—':fmt(riskPx(oc,m),0)+' <span class="om">('+((riskPx(oc,m)/E0-1)*100).toFixed(0)+' %)</span>';
       return '<div style="margin-top:4px"><b>'+oc+' margin</b>: MM <b style="color:'+col(e.mmPct0)+'">'+e.mmPct0.toFixed(1)+' %</b> · equity '+usd(e.eq0)+' · likvidacija <b style="color:#f23645">'+lp(e.dn100)+'</b> · 80 % <b style="color:#ff9800">'+lp(e.dn80)+'</b>'+(e.up100?' · gor '+lp(e.up100):'')+'<br><span class="om">stress −25 %: MM '+e.sc[1].mmPct.toFixed(0)+' % · −25 % in DVOL +20: MM '+e.sc[4].mmPct.toFixed(0)+' %</span></div>' })() : '')+
-    '<div class="om">Prevrednotenje po Black-Scholesu (Deribit mark IV), ob padcu IV +'+(RISK.cfg.vs/10).toFixed(0)+' točk na vsakih −10 %, ETH enako % kot BTC. MM je umerjen na trenutni Deribit MM'+(r.calibrated?'':' (ni opcij – MM fiksen)')+'. To ni Deribitova formula: realni margin call je lahko bližje, zato ukrepaj pri 80 %.</div>';
+    '<div class="om"><a href="#" id="raTg" style="color:#82a6ff">Opozorilo (zvok + pasica), ko je cena < 10 % od črte: '+(riskAlertOn()?'vklopljeno':'izklopljeno')+'</a></div>'+
+    '<div class="om">PRIBLIŽEK. Prevrednotenje po Black-Scholesu (Deribit mark IV), ob padcu IV +'+(RISK.cfg.vs/10).toFixed(0)+' točk na vsakih −10 %, ETH enako % kot BTC (drsnik DVOL: ročni premik, brez samodejnega). MM je umerjen na trenutni Deribit MM'+(r.calibrated?'':' (ni opcij – MM fiksen)')+(r.note?' · '+esc(r.note):'')+'. To ni Deribitova formula: realni margin call je lahko bližje, zato ukrepaj pri 80 %.</div>';
+}
+/* drsnika stress testa: cena −40…+40 % (BTC; ETH × beta), DVOL −20…+40 točk; izračun brez ponovnega izrisa kartice */
+function slUpdate(){
+  const p=$('#slP'), v=$('#slV'), o=$('#slOut'); if (!p || !v || !o || !RISK.view) return;
+  const P=+p.value, V=+v.value, {r, base}=RISK.view; LS.set('riskSl',{p:P, v:V});
+  $('#slPv').textContent=(P>0?'+':'')+P+' %'; $('#slVv').textContent=(V>0?'+':'')+V+' t.';
+  const m=1+P/100, a=r.at(m, V), col=a.mmPct>=100?'#f23645':a.mmPct>=80?'#ff9800':a.mmPct>=60?'#ffb74d':'#089981';
+  o.innerHTML=base+' ≈ <b>'+kfmt(riskPx(base, m))+'</b> · equity <b>'+usd(a.eq)+'</b> <span style="color:'+(a.de>=0?'#089981':'#f23645')+'">('+(a.de>=0?'+':'')+usd(a.de)+')</span> · MM <b style="color:'+col+'">'+(a.mmPct>=999?'∞':a.mmPct.toFixed(0)+' %')+'</b>'+(a.mmPct>=100?' <b style="color:#f23645">→ likvidacija</b>':a.mmPct>=80?' <b style="color:#ff9800">→ opozorilo</b>':'');
+}
+/* ---------- opozorilo ob bližini margin-call črte (zvok + pasica), izklopljivo ---------- */
+const RALERT = {last:0, zone:'', ctx:null};
+const riskAlertOn = () => LS.get('riskAlertOn', true);
+function audioCtx(){ try { const A=window.AudioContext||window.webkitAudioContext; if (!A) return null; RALERT.ctx=RALERT.ctx||new A(); if (RALERT.ctx.state==='suspended') RALERT.ctx.resume(); return RALERT.ctx } catch(e){ return null } }
+// brskalnik dovoli zvok šele po prvem kliku/tapu na strani
+document.addEventListener('pointerdown', ()=>{ if (riskAlertOn()) audioCtx() }, {passive:true});
+function riskBeep(){ const c=audioCtx(); if (!c) return;
+  try { [0,0.3,0.6].forEach(t=>{ const o=c.createOscillator(), g=c.createGain(), t0=c.currentTime+t; o.type='square'; o.frequency.value=t===0.3?660:880;
+    g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.12,t0+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t0+0.22); o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0+0.25) }) } catch(e){} }
+function riskAlertHits(){ if (!RISK.d) return [];
+  const out=[];
+  for (const b of (RISK.d.cross ? ['BTC'] : ['BTC','ETH'])){ const r=riskRes(b); if (!r) continue; const S0=RISK.d.idx[b];
+    for (const [key,lab] of [['dn100','likvidacija (MM 100 %)'],['dn80','MM 80 %'],['up100','likvidacija gor (MM 100 %)'],['up80','MM 80 % gor']]){ const m=r[key]; if (m==null) continue;
+      const p=riskPx(b, m), dist=Math.abs(p/S0-1); if (dist<0.10) out.push({b, key, lab, m, p, dist}) } }
+  return out.sort((x,y)=>x.dist-y.dist).filter((h,i,a)=>a.findIndex(x=>x.b===h.b)===i) }
+function riskAlertUi(){
+  const hits = riskAlertOn() ? riskAlertHits() : [], tt=()=>{ document.title=document.title.replace(/^⚠ /,'') };
+  let el=$('#riskAlert');
+  if (!hits.length){ if (el) el.remove(); tt(); RALERT.zone=''; return }
+  if (!el){ el=document.createElement('div'); el.id='riskAlert'; $('#chart').appendChild(el) }
+  const muted=Date.now() < LS.get('riskMuteUntil',0);
+  el.innerHTML='<b>⚠ Blizu margin calla</b> '+hits.map(h=>{ const now=h.m===1;
+      return h.b+(RISK.d.cross?' (cross)':'')+': '+(now?'<b>MM je že nad '+(h.key.endsWith('100')?'100':'80')+' %</b>':(h.dist*100).toFixed(1)+' % do '+h.lab+' pri '+kfmt(h.p)+(RISK.d.cross?' / ETH '+kfmt(riskPx('ETH',h.m)):'')) }).join(' · ')+
+    ' <span class="ra">· <a href="#" data-a="mute">'+(muted?'utišano do '+new Date(LS.get('riskMuteUntil',0)).toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'}):'utišaj 1 h')+'</a> · <a href="#" data-a="off">izklopi</a></span>';
+  el.onclick=e=>{ const a=e.target.closest('[data-a]'); if (!a) return; e.preventDefault();
+    if (a.dataset.a==='mute'){ LS.set('riskMuteUntil', muted ? 0 : Date.now()+36e5); riskAlertUi() }
+    else { LS.set('riskAlertOn', false); riskAlertUi(); optCardRefresh(); toast('Opozorilo izklopljeno (vklop v kartici Opcije → Tveganje)') } };
+  if (!/^⚠ /.test(document.title)) document.title='⚠ '+document.title;
+  const zone=hits.map(h=>h.b+h.key).join(), now=Date.now();
+  if (!muted && (zone!==RALERT.zone || now-RALERT.last>5*60e3)){ riskBeep(); RALERT.last=now }
+  RALERT.zone=zone;
 }
 async function riskTick(force){
-  if (!drbKey()) return; if (!force && !(RISK_SYMS[state.sym] || OPT.on)) return;
-  await riskFetch(); riskDraw(); optCardRefresh();
+  if (!drbKey()) return; if (!force && !(RISK_SYMS[state.sym] || OPT.on || riskAlertOn())) return;
+  await riskFetch(); riskDraw(); optCardRefresh(); riskAlertUi();
 }
 /* ---------- moje Deribit pozicije (ključ samo za branje, shranjen samo v tem brskalniku) ---------- */
 const POS = {list:[], fut:[], err:null, t:0};
