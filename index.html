@@ -1725,7 +1725,8 @@ async function riskFetch(){
       fund[n]={d7:avg(L), d1:avg(L.slice(-24))} });
     const per={}; const B=k=> per[k]=per[k]||{theta:0, dec30:0, fcost:0, fl:[], n:0};
     for (const it of items) if (it.kind==='opt' && it.T>0){ const v0=bsUsd(it.F0,it.K,it.T,it.iv,it.cp), o=B(it.base); o.n++;
-      if (it.T>1/365) o.theta += it.size*(bsUsd(it.F0,it.K,it.T-1/365,it.iv,it.cp)-v0);
+      // opcija, ki poteče v < 24 h: dnevni razpad = ves preostali časovni del (prej je bila izpuščena -> theta 0)
+      o.theta += it.size*(bsUsd(it.F0,it.K,Math.max(0,it.T-1/365),it.iv,it.cp)-v0);
       o.dec30 += it.size*(bsUsd(it.F0,it.K,Math.max(0,it.T-30/365),it.iv,it.cp)-v0) }
     for (const x of perps){ const it=items.find(i=>i.n===x.instrument_name), f=fund[x.instrument_name]||{}, r=f.d7!=null?f.d7:f.d1; if (r==null) continue;
       const notional = it.lin ? x.size*it.F0 : x.size, c=notional*r, o=B(it.base); o.n++; o.fcost+=c; o.fl.push({n:x.instrument_name, notional, r, c}) }
