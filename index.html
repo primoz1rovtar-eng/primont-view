@@ -148,6 +148,11 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #grk .gh{color:#787b86;display:flex;gap:6px;align-items:center}
 #grk .gh a{pointer-events:auto;color:#82a6ff;cursor:pointer;text-decoration:none;padding:0 2px}
 #grk b{font-weight:600}
+#bkNote{position:absolute;left:8px;bottom:8px;z-index:25;background:rgba(19,23,34,0.92);border:1px solid #2a2e39;border-radius:6px;padding:5px 9px;font-size:11px;color:#d1d4dc;box-shadow:0 4px 14px #0008}
+#bkNote a{color:#82a6ff;margin-left:6px;cursor:pointer}
+.bkl{padding:0 16px;font-size:12px;line-height:1.6;overflow-y:auto;max-height:46vh}
+.bkl .n{color:#089981}.bkl .o{color:#ff9800}.bkl .s{color:#787b86}
+@media(max-width:900px){#bkNote{bottom:64px}}
 @media(max-width:900px){#grk{top:6px;font-size:10px;padding:2px 5px}}
 @keyframes raPulse{50%{background:#e53935}}
 @media(max-width:900px){#riskAlert{top:auto;bottom:8px;font-size:11px}}
@@ -1419,13 +1424,13 @@ function moreMenu(anchor){
     item('log','Logaritemska lestvica','',state.axis==='log')+item('pct','Odstotna lestvica','',state.axis==='pct')+item('lin','Navadna lestvica','',state.axis==='normal')+
     '<hr>'+
     item('cross','Kazalec: križ',ICON.cross,state.cursor==='cross')+item('dot','Kazalec: pika',ICON.dot,state.cursor==='dot')+'<hr>'+
-    item('tz','Časovni pas: '+(state.tz==='UTC'?'UTC':'Ljubljana'),'')+item('set','Nastavitve grafa','')+item('snap','Posnetek grafa','')+item('fs','Celozaslonski način','')+'<hr><div class="hd" style="text-transform:none">Verzija '+esc(BUILD.slice(0,7))+' · zaslon '+innerWidth+' px</div>';
+    item('bkx','Izvozi nastavitve (JSON)',SV('<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/>'))+item('bki','Uvozi nastavitve (JSON)',SV('<path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 19h14"/>'))+'<hr>'+item('tz','Časovni pas: '+(state.tz==='UTC'?'UTC':'Ljubljana'),'')+item('set','Nastavitve grafa','')+item('snap','Posnetek grafa','')+item('fs','Celozaslonski način','')+'<hr><div class="hd" style="text-transform:none">Verzija '+esc(BUILD.slice(0,7))+' · zaslon '+innerWidth+' px</div>';
   openPop(anchor, h, v=>{
     if (v==='search') symbolSearch(); if (v==='alarms') alertDialog(); if (v==='drb') posDialog(); if (v==='grk'){ const on=!grkOn(); LS.set('grkOn',on); grkDraw(); toast(on ? (drbKey() ? 'Greki prikazani (samo na BTC/ETH perp)' : 'Greki vklopljeni – potreben Deribit ključ') : 'Greki skriti') } if (v==='ind') indDialog(); if (v==='ct') $('#ctBtn').click();
     if (v==='log') setAxis('log'); if (v==='pct') setAxis('pct'); if (v==='lin') setAxis('normal'); if (v==='reset') resetView(true);
     if (v==='cross'||v==='dot') setCursor(v);
     if (v==='tz'){ state.tz = state.tz==='UTC'?'Europe/Ljubljana':'UTC'; chart.setTimezone(state.tz); LS.set('tz',state.tz); tick() }
-    if (v==='set') $('#setBtn').click(); if (v==='snap') $('#snap').click(); if (v==='fs') $('#fsBtn').click() });
+    if (v==='bkx') bkExport(); if (v==='bki') bkImport(); if (v==='set') $('#setBtn').click(); if (v==='snap') $('#snap').click(); if (v==='fs') $('#fsBtn').click() });
 }
 $('#mMore').onclick = e => moreMenu(e.currentTarget);
 $('#fab').onclick = e => {
@@ -1867,6 +1872,57 @@ function riskDraw(){
   add(r.dn100, 'LIKVIDACIJA (MM 100 %)', '#f23645', 2, false); add(r.dn80, 'MM 80 %', '#ff9800', 1, true);
   add(r.up100, 'LIKVIDACIJA (MM 100 %)', '#f23645', 2, false); add(r.up80, 'MM 80 %', '#ff9800', 1, true);
   ptcDraw();
+}
+/* ---------- IZVOZ / UVOZ NASTAVITEV: vsi ključi lc_* v localStorage (risbe, watchlist, indikatorji, stikala, Tveganje, Strike Radar …) ----------
+   Deribit ključ (drbKey) in GitHub ključ (ghToken) se NE izvozita in se ob uvozu ne prepišeta. */
+const BK_SECRET = new Set(['drbKey','ghToken']), BK_META = new Set(['bkLast','bkSnooze']), BK_VER = 1;
+function bkKeys(){ const out=[]; try { for (let i=0; i<localStorage.length; i++){ const k=localStorage.key(i); if (k && k.startsWith('lc_') && !BK_SECRET.has(k.slice(3)) && !BK_META.has(k.slice(3))) out.push(k.slice(3)) } } catch(e){} return out.sort() }
+const bkRaw = k => { try { return localStorage.getItem('lc_'+k) } catch(e){ return null } };
+function bkLabel(k){
+  if (k.startsWith('draw_')) return 'risbe '+k.slice(5); if (k.startsWith('tvimp_')) return 'uvoz TV risb '+k.slice(6);
+  const M={inds2:'indikatorji', indsV3:'indikatorji', indsSTD:'indikatorji', indsClean1:'indikatorji', indHidden:'skriti indikatorji', maHidden:'MA skrite', wlOv:'watchlist', customSyms:'watchlist (dodani simboli)', closedGroups:'watchlist skupine', groupSel:'orodja risanja',
+    srCfg:'Strike Radar nastavitve', srOn:'Strike Radar stikalo', srSetOpen:'Strike Radar', riskCfg:'Tveganje', riskSl:'Tveganje drsnika', riskAlertOn:'Tveganje opozorilo', riskMuteUntil:'Tveganje utišanje', ptcF:'Pre-trade check',
+    grkOn:'greki na grafu', grkThr:'greki prag', concCfg:'koncentracija pragovi', ivConeOn:'IV stožec', posOpen:'datumi odprtja pozicij', tf:'interval', sym2:'simbol', tz:'časovni pas', ct:'vrsta grafa'};
+  return M[k] || k }
+function bkExport(){
+  const keys={}; for (const k of bkKeys()){ const v=bkRaw(k); if (v!=null) keys[k]=v }
+  const now=new Date(), doc={app:'primont-view', version:BK_VER, build:BUILD, date:now.toISOString(), keys};
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(doc, null, 1)], {type:'application/json'}));
+  a.download='primont-view-nastavitve-'+now.toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove() }, 1000);
+  LS.set('bkLast', Date.now()); const n=$('#bkNote'); if (n) n.remove();
+  toast('Izvoženo: '+Object.keys(keys).length+' nastavitev (brez Deribit/GitHub ključa)');
+}
+function bkImport(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
+  inp.onchange=()=>{ const f=inp.files && inp.files[0]; if (!f) return; const rd=new FileReader();
+    rd.onerror=()=>toast('Datoteke ni mogoče prebrati');
+    rd.onload=()=>{ let doc; try { doc=JSON.parse(rd.result) } catch(e){ return toast('Ni veljaven JSON') }
+      if (!doc || doc.app!=='primont-view' || !doc.keys || typeof doc.keys!=='object') return toast('To ni izvoz nastavitev PriMont View');
+      if (+doc.version>BK_VER) return toast('Izvoz je iz novejše verzije aplikacije – najprej osveži stran');
+      const ent=Object.entries(doc.keys).filter(([k,v])=>typeof v==='string' && /^\S{1,200}$/.test(k) && !BK_SECRET.has(k) && !BK_META.has(k));
+      const nw=[], ow=[], same=[]; for (const [k,v] of ent){ const cur=bkRaw(k); (cur==null ? nw : cur===v ? same : ow).push(k) }
+      const keep=bkKeys().filter(k=>!(k in doc.keys));
+      const li=(L, c, t)=> L.length ? '<div class="'+c+'"><b>'+t+' ('+L.length+')</b>: '+L.map(k=>esc(bkLabel(k))+' <span class="s">['+esc(k)+']</span>').join(', ')+'</div>' : '';
+      openModal('<header>Uvoz nastavitev<button data-x>✕</button></header><div class="bkl">'+
+        '<div>Datoteka: <b>'+esc(f.name)+'</b> · izvoženo '+esc(doc.date ? dmyL(Date.parse(doc.date)) : '?')+' · verzija '+esc(doc.version)+'</div>'+
+        li(ow,'o','Prepiše se')+li(nw,'n','Novo')+li(same,'s','Enako, brez spremembe')+
+        (keep.length ? '<div class="s">Ostane nespremenjeno (ni v datoteki): '+keep.length+'</div>' : '')+
+        '<div class="s">Deribit in GitHub ključa se ne uvozita in ostaneta, kot sta. Po uvozu se stran ponovno naloži.</div></div>'+
+        '<div style="display:flex;gap:8px;padding:12px 16px"><button id="bkGo" style="background:#2962ff;color:#fff"'+(ow.length+nw.length?'':' disabled')+'>Uvozi in ponovno naloži</button><button id="bkNo">Prekliči</button></div>');
+      $('#bkNo').onclick=closeModal;
+      $('#bkGo').onclick=()=>{ let bad=0; for (const [k,v] of ent){ try { localStorage.setItem('lc_'+k, v) } catch(e){ bad++ } }
+        if (bad){ toast('Nekaterih nastavitev ni bilo mogoče shraniti ('+bad+') – poln pomnilnik?'); return } location.reload() } };
+    rd.readAsText(f) };
+  inp.click();
+}
+// opomnik: zadnji izvoz starejši od 14 dni (ali še nikoli) -> majhno obvestilo spodaj levo; "kasneje" = 3 dni mir
+function bkRemind(){
+  const last=LS.get('bkLast',0), now=Date.now(); if (now-last < 14*864e5 || now < LS.get('bkSnooze',0) || $('#bkNote') || !bkKeys().length) return;
+  const el=document.createElement('div'); el.id='bkNote';
+  el.innerHTML='💾 Zadnji izvoz nastavitev: '+(last ? Math.floor((now-last)/864e5)+' dni nazaj' : 'še nikoli')+'<a data-a="x">Izvozi</a><a data-a="z">kasneje</a>';
+  el.onclick=e=>{ const t=e.target.closest('[data-a]'); if (!t) return; e.preventDefault(); if (t.dataset.a==='x') bkExport(); else { LS.set('bkSnooze', now+3*864e5); el.remove() } };
+  $('#chart').appendChild(el);
 }
 /* ---------- GREKI NA GRAFU: zgoraj levo, samo BTC-PERP (samo BTC pozicije) in ETH-PERP (samo ETH pozicije) ----------
    vir: RISK.d.R.P = private/get_positions (currency any), ki ga že bere Tveganje -> brez novih klicev, osveži z riskTick (60 s) */
@@ -2363,6 +2419,7 @@ setInterval(checkVersion, 120000); document.addEventListener('visibilitychange',
   chart.subscribeAction('onIndicatorTooltipFeatureClick', d=>{ if (d && d.feature && d.feature.id==='eye' && d.indicator) toggleInd(d.indicator.name) });
   load(); setAxis(state.axis);
   setTimeout(()=>riskTick(), 4000); setInterval(()=>riskTick(), 60e3);
+  setTimeout(bkRemind, 8000);
 })();
 }
 </script>
