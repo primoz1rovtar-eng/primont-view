@@ -144,6 +144,11 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #optCard .frm{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}
 #riskAlert{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:30;background:#b71c1c;color:#fff;border:1px solid #f23645;border-radius:6px;padding:6px 10px;font-size:12px;max-width:min(560px,calc(100% - 20px));box-shadow:0 4px 14px #000a;animation:raPulse 1.6s ease-in-out infinite}
 #riskAlert a{color:#ffd54f}
+#grk{position:absolute;left:8px;top:30px;z-index:15;background:rgba(19,23,34,0.8);border:1px solid #2a2e3988;border-radius:6px;padding:3px 7px;font-size:11px;line-height:1.45;color:#d1d4dc;pointer-events:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+#grk .gh{color:#787b86;display:flex;gap:6px;align-items:center}
+#grk .gh a{pointer-events:auto;color:#82a6ff;cursor:pointer;text-decoration:none;padding:0 2px}
+#grk b{font-weight:600}
+@media(max-width:900px){#grk{top:6px;font-size:10px;padding:2px 5px}}
 @keyframes raPulse{50%{background:#e53935}}
 @media(max-width:900px){#riskAlert{top:auto;bottom:8px;font-size:11px}}
 @media(max-width:900px){#optCard{top:6px;right:62px;font-size:11px;max-width:calc(100% - 70px);padding:6px 8px}}
@@ -1408,7 +1413,7 @@ $('#mTf').onclick = e => { const s=symOf(state.sym);
   h += '<div class="hd">Obdobje</div><div class="tgrid">'+RANGES.map(r=>'<div class="it" data-v="R:'+r[0]+'"><b>'+r[0]+'</b></div>').join('')+'</div>';
   openPop(e.currentTarget, h, v=>{ if (v.startsWith('R:')){ const b=document.querySelector('#ranges [data-r="'+v.slice(2)+'"]'); if (b) b.click() } else { state.tf=v; load() } }) };
 function moreMenu(anchor){
-  const h = item('reset','Ponastavi pogled grafa',SV('<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v5h5"/>'))+item('search','Iskanje simbola',SV('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'))+item('alarms','Alarmi (Telegram)',SV('<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>'))+item('drb','Deribit pozicije (ključ samo za branje)',SV('<path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2"/>'))+
+  const h = item('reset','Ponastavi pogled grafa',SV('<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v5h5"/>'))+item('search','Iskanje simbola',SV('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'))+item('alarms','Alarmi (Telegram)',SV('<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>'))+item('drb','Deribit pozicije (ključ samo za branje)',SV('<path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2"/>'))+item('grk','Greki na grafu (BTC/ETH perp)','',grkOn())+
     item('ind','Indikatorji',SV('<path d="M3 17l5-6 4 4 8-9"/>'))+
     item('ct','Vrsta grafa',CTS.find(c=>c[0]===state.ct)[2])+'<hr>'+
     item('log','Logaritemska lestvica','',state.axis==='log')+item('pct','Odstotna lestvica','',state.axis==='pct')+item('lin','Navadna lestvica','',state.axis==='normal')+
@@ -1416,7 +1421,7 @@ function moreMenu(anchor){
     item('cross','Kazalec: križ',ICON.cross,state.cursor==='cross')+item('dot','Kazalec: pika',ICON.dot,state.cursor==='dot')+'<hr>'+
     item('tz','Časovni pas: '+(state.tz==='UTC'?'UTC':'Ljubljana'),'')+item('set','Nastavitve grafa','')+item('snap','Posnetek grafa','')+item('fs','Celozaslonski način','')+'<hr><div class="hd" style="text-transform:none">Verzija '+esc(BUILD.slice(0,7))+' · zaslon '+innerWidth+' px</div>';
   openPop(anchor, h, v=>{
-    if (v==='search') symbolSearch(); if (v==='alarms') alertDialog(); if (v==='drb') posDialog(); if (v==='ind') indDialog(); if (v==='ct') $('#ctBtn').click();
+    if (v==='search') symbolSearch(); if (v==='alarms') alertDialog(); if (v==='drb') posDialog(); if (v==='grk'){ const on=!grkOn(); LS.set('grkOn',on); grkDraw(); toast(on ? (drbKey() ? 'Greki prikazani (samo na BTC/ETH perp)' : 'Greki vklopljeni – potreben Deribit ključ') : 'Greki skriti') } if (v==='ind') indDialog(); if (v==='ct') $('#ctBtn').click();
     if (v==='log') setAxis('log'); if (v==='pct') setAxis('pct'); if (v==='lin') setAxis('normal'); if (v==='reset') resetView(true);
     if (v==='cross'||v==='dot') setCursor(v);
     if (v==='tz'){ state.tz = state.tz==='UTC'?'Europe/Ljubljana':'UTC'; chart.setTimezone(state.tz); LS.set('tz',state.tz); tick() }
@@ -1854,6 +1859,7 @@ reg({ name:'riskLine', totalStep:2, needDefaultPointFigure:false,
     return [{type:'text', attrs:{x:0, y, text:fmt(d.p,0), align:'left', baseline:'middle'}, styles:{color:'#fff', size:12, backgroundColor:d.c, borderRadius:2, paddingLeft:4, paddingRight:4, paddingTop:3, paddingBottom:3}, ignoreEvent:true}] }
 });
 function riskDraw(){
+  grkDraw();
   chart.removeOverlay({groupId:'risk'}); const base=RISK_SYMS[state.sym], r=base && riskRes(base), L=chart.getDataList(); if (!r || !L.length) return;
   const t=L[L.length-1].timestamp, S0=base==='BTC'?RISK.d.idx.BTC:RISK.d.idx.ETH; let k=0;
   const add=(m, lab, c, w, dash)=>{ if (m==null) return; const p=riskPx(base, m), pct=(p/S0-1)*100;
@@ -1861,6 +1867,43 @@ function riskDraw(){
   add(r.dn100, 'LIKVIDACIJA (MM 100 %)', '#f23645', 2, false); add(r.dn80, 'MM 80 %', '#ff9800', 1, true);
   add(r.up100, 'LIKVIDACIJA (MM 100 %)', '#f23645', 2, false); add(r.up80, 'MM 80 %', '#ff9800', 1, true);
   ptcDraw();
+}
+/* ---------- GREKI NA GRAFU: zgoraj levo, samo BTC-PERP (samo BTC pozicije) in ETH-PERP (samo ETH pozicije) ----------
+   vir: RISK.d.R.P = private/get_positions (currency any), ki ga že bere Tveganje -> brez novih klicev, osveži z riskTick (60 s) */
+const GRK_SYMS = {'BTC-PERP':'BTC','ETH-PERP':'ETH'};
+const grkOn = () => LS.get('grkOn', true);
+const grkThr = () => { const v=+LS.get('grkThr', 25000); return v>0 ? v : 25000 };
+/* P = Deribit pozicije; delta v coinu, gamma v coinu na 1 USD, vega v USD na 1 IV točko (vrednosti, ki jih vrne Deribit za pozicijo) */
+function greeksAgg(P, base, S){
+  const o={base, S, n:0, nOpt:0, dOpt:0, dFut:0, gamma:0, vega:0};
+  for (const x of P||[]){ if (!x || !x.size || Math.abs(x.size)<1e-12) continue;
+    const parts=String(x.instrument_name||'').split('-'); if (parts[0].split('_')[0]!==base) continue; o.n++;
+    if (parts.length===4){ o.nOpt++; o.dOpt+=+x.delta||0; o.gamma+=+x.gamma||0; o.vega+=+x.vega||0 }
+    else { const lin=parts[0].indexOf('_')>0; o.dFut += x.delta!=null ? +x.delta : x.size_currency!=null ? +x.size_currency : (lin ? x.size : x.size/(x.mark_price||S||1)) } }
+  o.net=o.dOpt+o.dFut; o.g1=o.gamma*S*0.01; o.netUsd=o.net*S; o.dOptUsd=o.dOpt*S; o.g1Usd=o.g1*S;
+  return o;
+}
+const kU = v => v>=1e6 ? (v/1e6).toFixed(2)+'M' : v>=1e4 ? (v/1e3).toFixed(1)+'k' : fmt(v,0);
+function grkDraw(){
+  const el0=$('#grk'), base=GRK_SYMS[state.sym], d=RISK.d;
+  const g = (base && grkOn() && drbKey() && !RISK.err && d && d.R && d.idx && d.idx[base]>0) ? greeksAgg(d.R.P, base, d.idx[base]) : null;
+  if (!g || !g.n){ if (el0) el0.remove(); return }
+  let el=el0; if (!el){ el=document.createElement('div'); el.id='grk'; $('#chart').appendChild(el) }
+  // pod legendo sveče (1 vrstica) in indikatorjev glavnega panela; na telefonu je legenda skrita (follow_cross)
+  let n=0; try { const I=chart.getIndicators({paneId:'candle_pane'}); n = I ? (I.length!=null ? I.length : I.size!=null ? I.size : 0) : 0 } catch(e){}
+  el.style.top = isMob() ? '' : (26+Math.min(n,6)*18)+'px';
+  const thr=grkThr(), a=Math.abs(g.netUsd), col = a<thr ? '#089981' : a<2*thr ? '#ff9800' : '#f23645';
+  const U=CUNIT[base], dp=base==='BTC'?3:2, sg=v=>v>=0?'+':'−', cn=v=>sg(v)+Math.abs(v).toFixed(dp)+' '+U, us=v=>sg(v)+'$'+kU(Math.abs(v));
+  el.title='Deribit get_positions · osveženo '+new Date(RISK.t).toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'})+' · net Δ = opcije + perp + futures (brez collaterala) · barva: zelena < $'+kU(thr)+', oranžna < $'+kU(2*thr)+', sicer rdeča';
+  el.innerHTML='<div class="gh">'+base+' greki<a data-a="thr" title="Prag barve net delte (USD)">⚙</a><a data-a="x" title="Skrij (vklop: Meni → Greki na grafu)">✕</a></div>'+
+    '<div>Net Δ <b style="color:'+col+'">'+cn(g.net)+'</b> <span style="color:'+col+'">'+us(g.netUsd)+'</span></div>'+
+    (g.nOpt ? '<div>Δ opcij <b>'+cn(g.dOpt)+'</b> '+us(g.dOptUsd)+'</div>'+
+      '<div>Γ 1 % <b>'+cn(g.g1)+'</b> '+us(g.g1Usd)+'</div>'+
+      '<div>ν <b>'+us(g.vega)+'</b> / IV t.</div>' : '');
+  el.onclick=e=>{ const t=e.target.closest('[data-a]'); if (!t) return; e.preventDefault(); e.stopPropagation();
+    if (t.dataset.a==='x'){ LS.set('grkOn', false); grkDraw(); toast('Greki skriti – vklop: Meni → Greki na grafu') }
+    else { const v=prompt('Prag net delte v USD (zelena pod pragom, oranžna do 2× praga, nad tem rdeča):', String(thr)); if (v==null) return;
+      const x=+String(v).replace(/[^0-9.]/g,''); if (!(x>0)) return toast('Neveljaven prag'); LS.set('grkThr', x); grkDraw() } };
 }
 function carryHtml(){
   if (!drbKey() || !RISK.d || !RISK.d.carry) return '';
@@ -2164,7 +2207,7 @@ function posDialog(){
     LS.set('drbKey',{id,secret:sec}); await posFetch();
     if (POS.err){ LS.set('drbKey',null); toast('Ključ ne deluje: '+POS.err); return }
     toast('✅ Povezano – pozicij: '+(POS.list.length+POS.fut.length)); closeModal(); riskTick(true); if (OPT.on){ optDraw(); posDraw(); optFit() } };
-  const o=$('#dkOut'); if (o) o.onclick=e=>{ e.preventDefault(); LS.set('drbKey',null); POS.list=[]; POS.fut=[]; chart.removeOverlay({groupId:'pos'}); closeModal(); if (OPT.on) optDraw(); else optCardRefresh(); toast('Ključ izbrisan') };
+  const o=$('#dkOut'); if (o) o.onclick=e=>{ e.preventDefault(); LS.set('drbKey',null); POS.list=[]; POS.fut=[]; RISK.d=null; grkDraw(); chart.removeOverlay({groupId:'pos'}); closeModal(); if (OPT.on) optDraw(); else optCardRefresh(); toast('Ključ izbrisan') };
 }
 
 /* ---------- tipkovnica ---------- */
