@@ -1,5 +1,5 @@
 /* PriMont View – čisti izračuni (brez DOM, brez omrežja). Uporabljata jih index.html (window.PVCalc) in testi (node --test tests/).
-   Vsebina je izrezana iz index.html brez spremembe vedenja; dodani so samo bsGamma, bsVega, fundDaily, fundAnn (+ concAgg, concWarn za koncentracijo). */
+   Vsebina je izrezana iz index.html brez spremembe vedenja; dodani so samo bsGamma, bsVega, fundDaily, fundAnn (+ concAgg, concWarn za koncentracijo; parseCmd, resolveExp za ukazno vrstico Dashboard looka). */
 (function(root, factory){
   const m = factory();
   if (typeof module === 'object' && module.exports) module.exports = m; else root.PVCalc = m;
@@ -123,6 +123,49 @@
     for (const [L, t, lim] of [[c.exp,'exp',cfg.exp],[c.strike,'strike',cfg.k]]) for (const x of L){ const by=[]; if (x.pd>lim) by.push('|Δ| '+x.pd.toFixed(0)+' %'); if (x.pv>lim) by.push('vega '+x.pv.toFixed(0)+' %'); if (by.length) w.push({t, k:x.k, ts:x.ts, by, lim}) }
     return w }
 
+
+  /* ---------- UKAZNA VRSTICA (Dashboard look): razčlenjevanje ukaza, brez DOM ----------
+     vrne {t:'none'|'help'|'coin'|'mode'|'focus'|'export'|'pt'|'err', ...}; neobčutljivo na velike/male črke */
+  const CMD_FOCUS = {RISK:'risk', TVEGANJE:'risk', RADAR:'radar', PT:'pt', CHAIN:'chain', FUND:'fund', FUNDING:'fund', GRAF:'chart', CHART:'chart'};
+  const CMD_DIR = {SELL:'sell', S:'sell', PRODAJ:'sell', BUY:'buy', B:'buy', KUPI:'buy'};
+  function parseCmd(input){
+    const s=String(input==null?'':input).trim().toUpperCase().replace(/\s+/g,' ');
+    if (!s) return {t:'none'};
+    const w=s.split(' '), c=w[0];
+    if (w.length===1){
+      if (c==='HELP' || c==='?' || c==='POMOC' || c==='POMOČ') return {t:'help'};
+      if (c==='BTC' || c==='ETH') return {t:'coin', coin:c};
+      if (c==='TV' || c==='DASH') return {t:'mode', mode:c.toLowerCase()};
+      if (c==='EXPORT' || c==='IZVOZ') return {t:'export'};
+      if (CMD_FOCUS[c]) return {t:'focus', panel:CMD_FOCUS[c]};
+    }
+    if (c!=='PT') return {t:'err', msg:'Neznan ukaz: '+s.slice(0,40)+' – vpiši HELP'};
+    const dir=CMD_DIR[w[1]]; if (!dir) return {t:'err', msg:'PT: manjka smer (SELL ali BUY), npr. PT SELL 0.2 C99000 13DEC'};
+    const amt=+String(w[2]||'').replace(',', '.'); if (!(amt>0) || !isFinite(amt)) return {t:'err', msg:'PT: neveljavna količina "'+(w[2]||'')+'"'};
+    const o={t:'pt', dir, amt, perp:false, cp:null, K:null, day:null, mon:null, yy:null};
+    for (const x of w.slice(3)){
+      let m;
+      if (x==='PERP' || x==='PERPETUAL'){ o.perp=true; continue }
+      if ((m=/^([CP])(\d+(?:\.\d+)?)(K?)$/.exec(x)) || (m=/^(\d+(?:\.\d+)?)(K?)([CP])$/.exec(x))){
+        const cp=/^[CP]/.test(x) ? m[1] : m[3], num=/^[CP]/.test(x) ? m[2] : m[1], k=/^[CP]/.test(x) ? m[3] : m[2];
+        o.cp=cp; o.K=+num*(k?1000:1); continue }
+      if ((m=/^(\d{1,2})([A-Z]{3})(\d{2})?$/.exec(x)) && MON[m[2]]!=null && +m[1]>=1 && +m[1]<=31){ o.day=+m[1]; o.mon=m[2]; o.yy=m[3]||null; continue }
+      return {t:'err', msg:'PT: ne razumem "'+x+'" (strike npr. C99000, expiry npr. 13DEC)'};
+    }
+    if (o.perp){ if (o.cp || o.day) return {t:'err', msg:'PT: PERP nima strika ali expiryja'}; return o }
+    if (!o.cp) return {t:'err', msg:'PT: manjka strike (npr. C99000 ali P84000)'};
+    if (!(o.K>0)) return {t:'err', msg:'PT: neveljaven strike'};
+    if (!o.day) return {t:'err', msg:'PT: manjka expiry (npr. 13DEC)'};
+    return o;
+  }
+  /* expiry iz ukaza (dan + mesec [+ leto]) -> Deribit koda iz option chaina (npr. 13DEC26); brez leta najbližji prihodnji; null = ni v chainu */
+  function resolveExp(p, codes, now){
+    if (!p || !p.day || !p.mon) return null;
+    if (p.yy) { const c=p.day+p.mon+p.yy; return (codes||[]).includes(c) && expTs(c)>now ? c : null }
+    const L=(codes||[]).map(c=>({c, m:/^(\d{1,2})([A-Z]{3})(\d{2})$/.exec(c), ts:expTs(c)})).filter(x=>x.m && +x.m[1]===p.day && x.m[2]===p.mon && x.ts>now).sort((a,b)=>a.ts-b.ts);
+    return L.length ? L[0].c : null;
+  }
+
   return {MON, expTs, SR_DEF, srMove, srDist, bsDelta, srCompute, RISK_GRID, nCdf, nPdf, bsUsd, bsGamma, bsVega, riskItem, itemVal, riskEqUsd, volUp, riskWL, riskModel,
-    greeksAgg, fundDaily, fundAnn, concAgg, concWarn};
+    greeksAgg, fundDaily, fundAnn, concAgg, concWarn, parseCmd, resolveExp};
 });
