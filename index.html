@@ -335,6 +335,7 @@ body.dash #grk,body.dash #fab{display:none!important}
 #dfk button kbd{color:#6d8eff;font-family:inherit;font-weight:700}
 #dfk button.on{background:#2b4cff;color:#fff}#dfk button.on kbd{color:#fff}
 #dfk button.prep{color:#4d5878}
+span.lqd{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 4px 0 0;vertical-align:middle}
 #dgrid .ptcLegs,#optCard .ptcLegs{margin:2px 0 4px;padding:3px 6px;border-left:2px solid #6d8eff55}
 .ptcDel{color:#ff5f73;text-decoration:none;margin-left:4px}
 </style>
@@ -1720,23 +1721,50 @@ reg({ name:'strikeRadar', totalStep:2, needDefaultPointFigure:false,
     figs.push({type:'line', attrs:{coordinates:cc}, styles:{color:C1, size:1.5, style:'dashed', dashedValue:[6,3]}, ignoreEvent:true});
     if (d.put && pc.length>1) figs.push({type:'line', attrs:{coordinates:pc}, styles:{color:P1, size:1.5, style:'dashed', dashedValue:[6,3]}, ignoreEvent:true});
     for (const m of d.marks){
-      for (const [K,Kt,col,cp,ok] of [[m.kc,m.Kc,C1,'C',m.okc],[m.kp,m.Kp,P1,'P',m.okp]]){ if (Kt==null || (cp==='P' && !d.put)) continue;
+      for (const [K,Kt,col,cp,ok,oi,lq] of [[m.kc,m.Kc,C1,'C',m.okc,m.oic,m.lcc],[m.kp,m.Kp,P1,'P',m.okp,m.oip,m.lcp]]){ if (Kt==null || (cp==='P' && !d.put)) continue;
         const a=P(m.ts,Kt); figs.push({type:'line', attrs:{coordinates:[{x:a.x-6,y:a.y},{x:a.x+6,y:a.y}]}, styles:{color:col, size:2}, ignoreEvent:true});
-        if (K!=null){ const b=P(m.ts,K); figs.push({type:'circle', attrs:{x:b.x, y:b.y, r:3}, styles:{style:'fill', color:col}, ignoreEvent:true});
-          figs.push({type:'text', attrs:{x:b.x+5, y:b.y, text:cp+' '+kfmt(K)+(ok?'':' ⚠'), align:'left', baseline:'middle'}, styles:{color:col, size:10, backgroundColor:'rgba(19,23,34,0.7)'}, ignoreEvent:true}) } } }
+        // velikost oznake = OI (oiRadius), obroč = likvidnost (zelena / oranžna / siva)
+        if (K!=null){ const b=P(m.ts,K), rr=oiRadius(oi, d.oiMax); figs.push({type:'circle', attrs:{x:b.x, y:b.y, r:rr}, styles:{style:'fill', color:col}, ignoreEvent:true});
+          if (lq) figs.push({type:'circle', attrs:{x:b.x, y:b.y, r:rr+2}, styles:{style:'stroke', borderColor:lq, borderSize:1.5}, ignoreEvent:true});
+          figs.push({type:'text', attrs:{x:b.x+rr+4, y:b.y, text:cp+' '+kfmt(K)+(ok?'':' ⚠'), align:'left', baseline:'middle'}, styles:{color:col, size:10, backgroundColor:'rgba(19,23,34,0.7)'}, ignoreEvent:true}) } } }
     return figs;
   }
 });
 function srDvol(){ const v=SR.dv[OPT.cur]; return v && Date.now()-v.t<5*60e3 ? v.v : OPT.dvLast }
 function srData(){ const dv=srDvol(), S=OPT.S; if (!(dv>0) || !(S>0) || !(OPT.book||[]).length) return null; return srCompute(OPT.book, S, dv, Date.now(), SR.cfg, OPT.cur) }
+/* LIKVIDNOST predlaganih strikov (liqClass v calc.js): OI in spread iz book summary, globina na bidu = best_bid_amount iz public/get_order_book (depth=1)
+   samo za predlagane strike, predpomnjenje 60 s, javni klici skozi pubQ (skupni limit ticker/order book 1/s, burst 5). Pragovi nastavljivi (lqCfg). */
+const lqCfgLoad = () => { const c=LS.get('lqCfg',{}); return {oiG:{...LQ_DEF.oiG, ...(c.oiG||{})}, oiO:{...LQ_DEF.oiO, ...(c.oiO||{})}, sprG:c.sprG!=null?+c.sprG:LQ_DEF.sprG, sprO:c.sprO!=null?+c.sprO:LQ_DEF.sprO, depG:{...LQ_DEF.depG, ...(c.depG||{})}} };
+const LQ = {cfg:lqCfgLoad(), dep:{}, busy:false};
+const lqSave = () => LS.set('lqCfg', LQ.cfg);
+const LQ_COL = {g:'#089981', o:'#ff9800', x:'#787b86'}, LQ_TXT = {g:'proda se', o:'tanko', x:'nelikvidno'};
+function lqOf(x){ if (!x) return null; const d=LQ.dep[x.n]; return liqClass({oi:x.oi, bid:x.bid, ask:x.ask, dep: d && Date.now()-d.t<180e3 ? d.amt : null}, OPT.cur, LQ.cfg) }
+const lqAmt = x => { const d=x && LQ.dep[x.n]; return d && Date.now()-d.t<180e3 ? d.amt : null };
+function lqDot(x){ const q=lqOf(x); if (!q) return ''; const a=lqAmt(x);
+  return '<span class="lqd" style="background:'+LQ_COL[q.c]+'" title="'+esc(LQ_TXT[q.c]+' – '+q.why+' · OI '+fmt(q.oi,0)+' '+CUNIT[OPT.cur]+(q.spr!=null?' · spread '+q.spr.toFixed(0)+' %':'')+' · bid globina '+(a==null?'nalagam…':fmt(a, a<10?1:0)+' '+CUNIT[OPT.cur]))+'"></span>' }
+const lqDepTxt = x => { const a=lqAmt(x); return a==null ? '…' : '×'+(a>=100?fmt(a,0):a.toFixed(a<10?1:0)) };
+async function lqFetch(){
+  if (LQ.busy || !OPT.on || !srOn() || document.hidden) return; const r=srData(); if (!r) return; const now=Date.now(), cur=OPT.cur;
+  const names=[...new Set(r.rows.filter(x=>x.on).flatMap(x=>[x.call, x.put]).filter(Boolean).map(x=>x.n))].filter(n=>!LQ.dep[n] || now-LQ.dep[n].t>60e3);
+  if (!names.length) return; LQ.busy=true; let n=0;
+  try { for (const nm of names){ if (cur!==OPT.cur || !OPT.on) break;
+      try { const b=await pubQ('public/get_order_book',{instrument_name:nm, depth:1}); LQ.dep[nm]={amt:+(b && b.best_bid_amount)||0, bid:b && b.best_bid_price, t:Date.now()}; n++ }
+      catch(e){ if (/too_many|10028/i.test(String(e && (e.message||e.code)))) break } } }
+  finally { LQ.busy=false }
+  if (n){ srDraw(); optCardRefresh() }
+}
 function srDraw(){
   chart.removeOverlay({groupId:'sr'}); if (!OPT.on || !srOn()) return;
   const r=srData(), L=chart.getDataList(); if (!r || !L.length) return;
   const t0=L[L.length-1].timestamp, now=Date.now(), cfg=SR.cfg, curve=[];
   for (let t=0; t<=cfg.maxD+1e-9; t+= t<cfg.lin ? 0.25 : 1){ const tc=srDist(t,r.dvol,cfg,cfg.cm), tp=srDist(t,r.dvol,cfg,cfg.pm);
     curve.push({ts:(t===0?t0:now+t*864e5), c:r.S*(1+tc/100), p: tp<100 ? r.S*(1-tp/100) : null}) }
-  const marks=r.rows.filter(x=>x.on).map(x=>({ts:x.ts, Kc:x.Kc, Kp:x.Kp, kc:x.call&&x.call.K, kp:x.put&&x.put.K, okc:x.call&&x.call.ok, okp:x.put&&x.put.ok}));
-  chart.createOverlay({name:'strikeRadar', groupId:'sr', lock:true, points:[{timestamp:t0, value:r.S},{timestamp:t0, value:r.S}], extendData:{curve, marks, put:cfg.put, cc:DASH.on?'#6d8eff':null, pc:DASH.on?'#c58bff':null}});
+  const on=r.rows.filter(x=>x.on), lc=x=>{ const q=lqOf(x); return q ? LQ_COL[q.c] : null };
+  const marks=on.map(x=>({ts:x.ts, Kc:x.Kc, Kp:x.Kp, kc:x.call&&x.call.K, kp:x.put&&x.put.K, okc:x.call&&x.call.ok, okp:x.put&&x.put.ok,
+    oic:x.call?x.call.oi:0, oip:x.put?x.put.oi:0, lcc:lc(x.call), lcp:lc(x.put)}));
+  const oiMax=Math.max(0, ...marks.map(m=>Math.max(m.oic||0, cfg.put?(m.oip||0):0)));
+  chart.createOverlay({name:'strikeRadar', groupId:'sr', lock:true, points:[{timestamp:t0, value:r.S},{timestamp:t0, value:r.S}], extendData:{curve, marks, oiMax, put:cfg.put, dash:DASH.on, cc:DASH.on?'#6d8eff':null, pc:DASH.on?'#c58bff':null}});
+  clearTimeout(srDraw.lq); srDraw.lq=setTimeout(lqFetch, 400);
 }
 // osveževanje na 60 s, ko je radar vklopljen in zavihek viden: book summary + DVOL (zadnjih 10 min)
 async function srTick(){
@@ -1756,7 +1784,9 @@ function srHeadHtml(r){
     '<div class="om"><a href="#" id="srTg" style="color:#82a6ff">'+(srOn()?'Skrij':'Pokaži')+' na grafu</a> · <a href="#" id="srPutTg" style="color:#82a6ff">put: '+(cfg.put?'vklopljen':'izklopljen')+'</a> · <a href="#" id="srSetTg" style="color:#82a6ff">nastavitve '+(setOpen?'▾':'▸')+'</a></div>';
   if (setOpen){ const ni=(id,v,st,w)=>'<input type="number" id="'+id+'" value="'+v+'" step="'+st+'" style="width:'+(w||46)+'px">';
     h+='<div class="frm om">premik = DVOL / '+ni('srDiv',cfg.div,1)+' · call × '+ni('srCm',cfg.cm,0.1)+' · put × '+ni('srPm',cfg.pm,0.1)+' · linearno do '+ni('srLin',cfg.lin,1)+' d · do '+ni('srMax',cfg.maxD,1)+' d</div>'+
-      '<div class="frm om">likvidnost: OI ≥ '+ni('srOi',r?r.minOi:(cfg.oi[OPT.cur]||0),1,56)+' '+U+' · spread ≤ '+ni('srSpr',cfg.spr,1)+' % · <a href="#" id="srReset" style="color:#82a6ff">privzeto</a></div>' }
+      '<div class="frm om">likvidnost: OI ≥ '+ni('srOi',r?r.minOi:(cfg.oi[OPT.cur]||0),1,56)+' '+U+' · spread ≤ '+ni('srSpr',cfg.spr,1)+' % · <a href="#" id="srReset" style="color:#82a6ff">privzeto</a></div>'+
+      '<div class="frm om">oznake: <span class="lqd" style="background:'+LQ_COL.g+'"></span>OI ≥ '+ni('lqOiG',LQ.cfg.oiG[OPT.cur],1,56)+' spread ≤ '+ni('lqSprG',LQ.cfg.sprG,1)+' % bid ≥ '+ni('lqDepG',LQ.cfg.depG[OPT.cur],0.1)+' '+U+
+        ' · <span class="lqd" style="background:'+LQ_COL.x+'"></span>OI < '+ni('lqOiO',LQ.cfg.oiO[OPT.cur],1)+' ali spread > '+ni('lqSprO',LQ.cfg.sprO,1)+' %</div>' }
   return h;
 }
 function srTableHtml(r){
@@ -1764,23 +1794,27 @@ function srTableHtml(r){
   const sp=v=>v==null?'':'<span class="om">'+(v>=0?'+':'')+v.toFixed(1)+'%</span>';
   const cell=(x, Kt, cp)=>{ if (Kt==null) return '<td colspan="6" class="om">'+cp+': pas pod 0 (razdalja ≥ 100 %)</td>'; if (!x) return '<td colspan="6" class="om">'+cp+' pas '+kfmt(Kt)+' '+sp((Kt/r.S-1)*100)+' – ni likvidnega strika</td>';
     const col=cp==='C'?'#26a69a':'#ec407a';
-    return '<td><a href="#" class="srPick" data-n="'+esc(x.n)+'" style="color:'+col+'" title="Prenesi v Pre-trade check">'+cp+' '+kfmt(x.K)+'</a>'+(x.ok?'':' <span title="znotraj pasu – ni likvidnega strika za pasom" style="color:#ff9800">⚠</span>')+'<br><span class="om">pas '+kfmt(Kt)+'</span></td>'+
-      '<td>'+x.bid.toFixed(4)+'<br><span class="om">±'+x.spr.toFixed(0)+'%</span></td><td>'+(x.iv!=null?x.iv.toFixed(0):'—')+'</td><td>'+x.delta.toFixed(2)+'</td><td>$'+fmt(x.premUsd,0)+'</td><td>$'+fmt(x.theta,1)+'</td>' };
+    return '<td>'+lqDot(x)+'<a href="#" class="srPick" data-n="'+esc(x.n)+'" style="color:'+col+'" title="Prenesi v Pre-trade check">'+cp+' '+kfmt(x.K)+'</a>'+(x.ok?'':' <span title="znotraj pasu – ni likvidnega strika za pasom" style="color:#ff9800">⚠</span>')+'<br><span class="om">pas '+kfmt(Kt)+' · OI '+fmt(x.oi,0)+'</span></td>'+
+      '<td>'+x.bid.toFixed(4)+'<br><span class="om">±'+x.spr.toFixed(0)+'% '+lqDepTxt(x)+'</span></td><td>'+(x.iv!=null?x.iv.toFixed(0):'—')+'</td><td>'+x.delta.toFixed(2)+'</td><td>$'+fmt(x.premUsd,0)+'</td><td>$'+fmt(x.theta,1)+'</td>' };
   const rows=r.rows.map(x=>{ const lab='<td rowspan="'+(cfg.put&&x.on?2:1)+'"><label style="display:flex;gap:3px;align-items:center"><input type="checkbox" class="srEx" data-c="'+x.code+'"'+(x.on?' checked':'')+'>'+dmyU(x.ts)+'</label><span class="om">'+(x.days<1?(x.days*24).toFixed(0)+' h':x.days.toFixed(1)+' d')+'</span></td>';
     if (!x.on) return '<tr style="opacity:.5">'+lab+'<td colspan="6" class="om">izklopljeno</td></tr>';
     return '<tr>'+lab+cell(x.call, x.Kc, 'C')+'</tr>'+(cfg.put ? '<tr>'+cell(x.put, x.Kp, 'P')+'</tr>' : '') }).join('');
   return h+(r.rows.length ? '<table><tr><th>Expiry</th><th>Strike</th><th>Bid '+U+'</th><th>IV</th><th>Δ</th><th>Prem.</th><th>Θ/dan</th></tr>'+rows+'</table>' : '<div class="om">Ni expiryjev do '+cfg.maxD+' dni.</div>')+
-    '<div class="om">Na kontrakt (1 '+OPT.cur+'): bid, prem. = bid × underlying (USD, prodaja po bidu), Δ in Θ = Black-Scholes iz Deribit mark IV. Predlagan je najbližji likviden strike ZA pasom; ⚠ = za pasom ni likvidnega, prikazan najbližji znotraj (vsaj 75 % razdalje do pasu). Klik na strike → Pre-trade check.</div>';
+    '<div class="om">Na kontrakt (1 '+OPT.cur+'): bid, prem. = bid × underlying (USD, prodaja po bidu), Δ in Θ = Black-Scholes iz Deribit mark IV. Predlagan je najbližji likviden strike ZA pasom; ⚠ = za pasom ni likvidnega, prikazan najbližji znotraj (vsaj 75 % razdalje do pasu). Klik na strike → Pre-trade check.<br>'+lqLegend()+'</div>';
 }
+const lqLegend = () => 'Likvidnost: <span class="lqd" style="background:'+LQ_COL.g+'"></span>proda se · <span class="lqd" style="background:'+LQ_COL.o+'"></span>tanko · <span class="lqd" style="background:'+LQ_COL.x+'"></span>nelikvidno (OI, spread, ×bid globina = koliko prodaš po bidu, order book na 60 s); na grafu velikost oznake = OI.';
 function srBind(c){
   const a=(id, fn)=>{ const el=c.querySelector(id); if (el) el.onclick=e=>{ e.preventDefault(); e.stopPropagation(); fn(el) } };
   a('#srTg', ()=>{ const on=!srOn(); LS.set('srOn',on); srDraw(); optCardRefresh(); toast(on?'Strike Radar prikazan':'Strike Radar skrit') });
   a('#srPutTg', ()=>{ SR.cfg.put=!SR.cfg.put; srSave(); srDraw(); optCardRefresh() });
   a('#srSetTg', ()=>{ LS.set('srSetOpen', !LS.get('srSetOpen',false)); optCardRefresh() });
-  a('#srReset', ()=>{ SR.cfg=Object.assign({}, SR_DEF, {put:SR.cfg.put, ex:SR.cfg.ex}); srSave(); srDraw(); optCardRefresh() });
+  a('#srReset', ()=>{ SR.cfg=Object.assign({}, SR_DEF, {put:SR.cfg.put, ex:SR.cfg.ex}); srSave(); LS.set('lqCfg',{}); LQ.cfg=lqCfgLoad(); srDraw(); optCardRefresh() });
   for (const [id,k,min] of [['#srDiv','div',1],['#srCm','cm',0],['#srPm','pm',0],['#srLin','lin',0.01],['#srMax','maxD',1],['#srOi','oi',0],['#srSpr','spr',0]]){ const el=c.querySelector(id); if (!el) continue;
     el.onchange=()=>{ const v=+el.value; if (!isFinite(v) || v<min){ el.value=k==='oi'?(SR.cfg.oi[OPT.cur]||0):SR.cfg[k]; return }
       if (k==='oi') SR.cfg.oi={...SR.cfg.oi, [OPT.cur]:v}; else SR.cfg[k]=v; srSave(); srDraw(); el.blur(); optCardRefresh() } }
+  for (const [id,k,per] of [['#lqOiG','oiG',1],['#lqOiO','oiO',1],['#lqDepG','depG',1],['#lqSprG','sprG',0],['#lqSprO','sprO',0]]){ const el=c.querySelector(id); if (!el) continue;
+    el.onchange=()=>{ const v=+el.value; if (!isFinite(v) || v<0){ el.value = per ? LQ.cfg[k][OPT.cur] : LQ.cfg[k]; return }
+      if (per) LQ.cfg[k]={...LQ.cfg[k], [OPT.cur]:v}; else LQ.cfg[k]=v; lqSave(); srDraw(); el.blur(); optCardRefresh() } }
   c.querySelectorAll('.srEx').forEach(el=>{ el.onchange=()=>{ const s=new Set(SR.cfg.ex||[]); el.checked ? s.delete(el.dataset.c) : s.add(el.dataset.c); SR.cfg.ex=[...s].slice(-60); srSave(); srDraw(); el.blur(); optCardRefresh() } });
   c.querySelectorAll('.srPick').forEach(el=>{ el.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const p=el.dataset.n.split('-');
     Object.assign(PTC.f, {type:'opt', exp:p[1], K:+p[2], cp:p[3], dir:'sell'}); ptcReset(); PTC.open=true; optCardRefresh(); toast('Prenešeno v Pre-trade check: '+el.dataset.n) } });
@@ -1927,7 +1961,7 @@ const bkRaw = k => { try { return localStorage.getItem('lc_'+k) } catch(e){ retu
 function bkLabel(k){
   if (k.startsWith('draw_')) return 'risbe '+k.slice(5); if (k.startsWith('tvimp_')) return 'uvoz TV risb '+k.slice(6);
   const M={inds2:'indikatorji', indsV3:'indikatorji', indsSTD:'indikatorji', indsClean1:'indikatorji', indHidden:'skriti indikatorji', maHidden:'MA skrite', wlOv:'watchlist', customSyms:'watchlist (dodani simboli)', closedGroups:'watchlist skupine', groupSel:'orodja risanja',
-    srCfg:'Strike Radar nastavitve', srOn:'Strike Radar stikalo', srSetOpen:'Strike Radar', riskCfg:'Tveganje', riskSl:'Tveganje drsnika', riskAlertOn:'Tveganje opozorilo', riskMuteUntil:'Tveganje utišanje', ptcF:'Pre-trade check', ptcLegs:'Pre-trade noge',
+    srCfg:'Strike Radar nastavitve', lqCfg:'Strike Radar likvidnost', srOn:'Strike Radar stikalo', srSetOpen:'Strike Radar', riskCfg:'Tveganje', riskSl:'Tveganje drsnika', riskAlertOn:'Tveganje opozorilo', riskMuteUntil:'Tveganje utišanje', ptcF:'Pre-trade check', ptcLegs:'Pre-trade noge',
     viewMode:'videz (TV / Dashboard)', dashCoin:'Dashboard coin', grkOn:'greki na grafu', grkThr:'greki prag', concCfg:'koncentracija pragovi', concSetOpen:'koncentracija', ivConeOn:'IV stožec', posOpen:'datumi odprtja pozicij', tf:'interval', sym2:'simbol', tz:'časovni pas', ct:'vrsta grafa'};
   return M[k] || k }
 function bkExport(){
@@ -2561,15 +2595,15 @@ function dashRadar(){
   const rows=[];
   for (const x of r.rows){
     const exp='<label style="display:flex;gap:3px;align-items:center"><input type="checkbox" class="srEx" data-c="'+x.code+'"'+(x.on?' checked':'')+'>'+dmyU(x.ts).slice(0,5)+'</label><span class="mu">'+(x.days<1?(x.days*24).toFixed(0)+'h':x.days.toFixed(1)+'d')+'</span>';
-    if (!x.on){ rows.push('<tr style="opacity:.45"><td>'+exp+'</td><td colspan="5" class="mu">izklopljeno</td></tr>'); continue }
+    if (!x.on){ rows.push('<tr style="opacity:.45"><td>'+exp+'</td><td colspan="6" class="mu">izklopljeno</td></tr>'); continue }
     const legs=[['C', x.call, x.Kc, '#6d8eff']].concat(cfg.put ? [['P', x.put, x.Kp, '#c58bff']] : []);
     legs.forEach(([cp, o, Kt, col], i)=>{ const e0 = i===0 ? '<td rowspan="'+legs.length+'">'+exp+'</td>' : '';
-      if (Kt==null){ rows.push('<tr>'+e0+'<td colspan="5" class="mu">'+cp+': pas pod 0</td></tr>'); return }
-      if (!o){ rows.push('<tr>'+e0+'<td colspan="5" class="mu">'+cp+' pas '+kfmt(Kt)+' – ni likvidnega strika</td></tr>'); return }
-      rows.push('<tr>'+e0+'<td><a href="#" class="srPick" data-n="'+esc(o.n)+'" style="color:'+col+'" title="Prenesi v Pre-trade (panel 4)">'+cp+' '+kfmt(o.K)+'</a>'+(o.ok?'':' <span class="wa" title="znotraj pasu – za pasom ni likvidnega strika">⚠</span>')+' <span class="mu">'+(o.pct>=0?'+':'')+o.pct.toFixed(1)+'%</span></td>'+
-        '<td class="r">'+o.bid.toFixed(4)+'</td><td class="r">'+(o.iv!=null?o.iv.toFixed(0):'—')+'</td><td class="r">'+o.delta.toFixed(2)+'</td><td class="r">'+fmt(o.theta,1)+'</td></tr>') }) }
-  return h+(rows.length ? '<table><tr><th>EXP</th><th>STRIKE</th><th class="r">BID '+CUNIT[OPT.cur]+'</th><th class="r">IV</th><th class="r">Δ</th><th class="r">Θ$</th></tr>'+rows.join('')+'</table>' : '<div class="dmsg">Ni expiryjev do '+cfg.maxD+' dni.</div>')+
-    '<div class="om">Na 1 '+OPT.cur+' · Δ, Θ$/dan = Black-Scholes (mark IV) · klik na strike → Pre-trade.</div>';
+      if (Kt==null){ rows.push('<tr>'+e0+'<td colspan="6" class="mu">'+cp+': pas pod 0</td></tr>'); return }
+      if (!o){ rows.push('<tr>'+e0+'<td colspan="6" class="mu">'+cp+' pas '+kfmt(Kt)+' – ni likvidnega strika</td></tr>'); return }
+      rows.push('<tr>'+e0+'<td>'+lqDot(o)+'<a href="#" class="srPick" data-n="'+esc(o.n)+'" style="color:'+col+'" title="Prenesi v Pre-trade (panel 4)">'+cp+' '+kfmt(o.K)+'</a>'+(o.ok?'':' <span class="wa" title="znotraj pasu – za pasom ni likvidnega strika">⚠</span>')+' <span class="mu">'+(o.pct>=0?'+':'')+o.pct.toFixed(1)+'%</span></td>'+
+        '<td class="r">'+o.bid.toFixed(4)+'</td><td class="r mu" title="best_bid_amount: koliko prodaš po bidu">'+lqDepTxt(o)+'</td><td class="r">'+(o.iv!=null?o.iv.toFixed(0):'—')+'</td><td class="r">'+o.delta.toFixed(2)+'</td><td class="r">'+fmt(o.theta,1)+'</td></tr>') }) }
+  return h+(rows.length ? '<table><tr><th>EXP</th><th>STRIKE</th><th class="r">BID '+CUNIT[OPT.cur]+'</th><th class="r">×BID</th><th class="r">IV</th><th class="r">Δ</th><th class="r">Θ$</th></tr>'+rows.join('')+'</table>' : '<div class="dmsg">Ni expiryjev do '+cfg.maxD+' dni.</div>')+
+    '<div class="om">Na 1 '+OPT.cur+' · Δ, Θ$/dan = Black-Scholes (mark IV) · klik na strike → Pre-trade.<br>'+lqLegend()+'</div>';
 }
 function dashPtHtml(){
   return '<div class="dpt">'+ptcFormHtml()+'</div>'+
