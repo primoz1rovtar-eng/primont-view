@@ -1,7 +1,8 @@
 /* PriMont View – čisti izračuni (brez DOM, brez omrežja). Uporabljata jih index.html (window.PVCalc) in testi (node --test tests/).
    Vsebina je izrezana iz index.html brez spremembe vedenja; dodani so samo bsGamma, bsVega, fundDaily, fundAnn (+ concAgg, concWarn za koncentracijo; parseCmd, resolveExp za ukazno vrstico Dashboard looka;
    del B: mmPctOf/pctTxt (∞), noge pre-tradea, spotApply, pmeMargins, liqClass, chainRows, deribitUrl;
-   del C: payoff krivulje (payoff, payHorizons, payEntry, payZeros), roll (rollThreat, rollCands); ukaza PAYOFF in ROLL v parseCmd). */
+   del C: payoff krivulje (payoff, payHorizons, payEntry, payZeros), roll (rollThreat, rollCands); ukaza PAYOFF in ROLL v parseCmd;
+   del D1: ROI 0.1 / ROI IM / ROI seje, theta % portfelja, perp funding po obdobjih, razredi stress matrike, mergePos; fokus GREKI, KOŠARICA, POZICIJE, STRESS). */
 (function(root, factory){
   const m = factory();
   if (typeof module === 'object' && module.exports) module.exports = m; else root.PVCalc = m;
@@ -279,9 +280,35 @@
     out.picks=picks.sort((a,b)=>order[a.type]-order[b.type]).slice(0, cfg.n); out.need=[...new Set(out.need)];
     return out }
 
+  /* ---------- DASHBOARD F (del D1): ROI, theta % portfelja, perp funding, stress razredi, pozicije po seji ---------- */
+  const ROI_COLL = 0.1;   // teoretični kolateral na 1 kontrakt za ROI 0.1 (nastavljivo kasneje)
+  /* ROI 0.1 = bid / dni do expiryja / kolateral (0.1) -> % na dan (uporabnikova formula iz Google Sheeta) */
+  function roi01(bid, days, coll){ const c = coll>0 ? coll : ROI_COLL; return (bid>0 && days>0) ? bid/days/c*100 : null }
+  /* ROI IM = premija / dni / prirastek IM za 1 kontrakt (ista enota, npr. USD) -> % na dan; brez prirastka IM (≤ 0) ni smiselno -> null */
+  function roiIm(prem, days, dIm){ return (prem>0 && days>0 && dIm>0) ? prem/days/dIm*100 : null }
+  /* ROI seje / dan: Σ (premija noge / dni noge) ÷ prirastek IM seje × 100; legs = [{prem (USD, + prejeto, − plačano), days}], perp/spot brez dni se ne štejejo */
+  function roiSession(legs, dIm){ let s=0, n=0; for (const l of legs||[]){ if (!(l && l.days>0) || l.prem==null || !isFinite(l.prem)) continue; s+=l.prem/l.days; n++ }
+    return (n && dIm>0) ? s/dIm*100 : null }
+  /* theta % portfelja: theta $/dan ÷ equity -> dan / teden (×7) / mesec (×30) v % */
+  function thetaPct(theta, eq){ if (theta==null || !isFinite(theta) || !(eq>0)) return null; const d=theta/eq*100; return {d, w:d*7, m:d*30} }
+  /* perp funding iz TRENUTNE stopnje: rDay = dnevna stopnja (npr. funding_8h × 3), notional = velikost perpa v USD (+ long, − short).
+     cost > 0 = uporabnik plača (long pri pozitivnem fundingu ali short pri negativnem) -> rdeče; cost < 0 = prejme -> zeleno */
+  const FUND_PAY = '#ff5f73', FUND_GET = '#3ad6a4', FUND_NIL = '#7f8bab';
+  function perpFunding(rDay, notional){ if (rDay==null || !isFinite(rDay) || notional==null || !isFinite(notional)) return null;
+    const d=notional*rDay, pays=d>0, gets=d<0;
+    return {cost:{d, w:d*7, m:d*30, y:d*365}, pays, gets, ann:rDay*365, col: pays ? FUND_PAY : gets ? FUND_GET : FUND_NIL, txt: pays ? 'plačuješ' : gets ? 'prejemaš' : 'brez'} }
+  /* razred celice stress matrike po MM %: 0 = < 55, 1 = 55–80, 2 = 80–100, 3 = ≥ 100 ali ∞ (likvidacija) */
+  function mmCls(v){ return !isFinite(v) || v>=100 ? 3 : v>=80 ? 2 : v>=55 ? 1 : 0 }
+  /* Deribit pozicije + dodatne (noge seje kot {instrument_name, size, delta, vega}) -> združeno po instrumentu (za koncentracijo po seji); size 0 -> izpade */
+  function mergePos(P, extra){ const by=new Map();
+    for (const x of [...(P||[]), ...(extra||[])]){ if (!x || !x.instrument_name) continue; const o=by.get(x.instrument_name);
+      if (!o) by.set(x.instrument_name, {...x, size:+x.size||0, delta:+x.delta||0, vega:+x.vega||0});
+      else { o.size+=+x.size||0; o.delta+=+x.delta||0; o.vega+=+x.vega||0 } }
+    return [...by.values()].filter(x=>Math.abs(x.size)>1e-12) }
+
   /* ---------- UKAZNA VRSTICA (Dashboard look): razčlenjevanje ukaza, brez DOM ----------
      vrne {t:'none'|'help'|'coin'|'mode'|'focus'|'export'|'pt'|'err', ...}; neobčutljivo na velike/male črke */
-  const CMD_FOCUS = {RISK:'risk', TVEGANJE:'risk', RADAR:'radar', PT:'pt', CHAIN:'chain', FUND:'fund', FUNDING:'fund', GRAF:'chart', CHART:'chart'};
+  const CMD_FOCUS = {RISK:'risk', TVEGANJE:'risk', GREKI:'risk', CARRY:'risk', KOSARICA:'pt', 'KOŠARICA':'pt', POZICIJE:'pos', POS:'pos', STRESS:'stress', RADAR:'radar', PT:'pt', CHAIN:'chain', FUND:'fund', FUNDING:'fund', GRAF:'chart', CHART:'chart'};
   const CMD_DIR = {SELL:'sell', S:'sell', PRODAJ:'sell', BUY:'buy', B:'buy', KUPI:'buy'};
   function parseCmd(input){
     const s=String(input==null?'':input).trim().toUpperCase().replace(/\s+/g,' ');
@@ -328,5 +355,6 @@
   return {MON, expTs, SR_DEF, srMove, srDist, bsDelta, srCompute, RISK_GRID, nCdf, nPdf, bsUsd, bsGamma, bsVega, riskItem, itemVal, riskEqUsd, volUp, riskWL, riskModel,
     greeksAgg, fundDaily, fundAnn, concAgg, concWarn, parseCmd, resolveExp,
     mmPctOf, pctTxt, legInst, legSize, simPositions, pmePositions, pmeMargins, spotApply, legGreeks, LQ_DEF, liqClass, oiRadius, chainExps, chainRows, deribitUrl,
-    PAY_DEF, payEntry, payHorizons, payAt, payoff, payZeros, ROLL_DEF, srBand, rollThreat, rollCands};
+    PAY_DEF, payEntry, payHorizons, payAt, payoff, payZeros, ROLL_DEF, srBand, rollThreat, rollCands,
+    ROI_COLL, roi01, roiIm, roiSession, thetaPct, FUND_PAY, FUND_GET, perpFunding, mmCls, mergePos};
 });
