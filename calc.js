@@ -1,6 +1,7 @@
 /* PriMont View – čisti izračuni (brez DOM, brez omrežja). Uporabljata jih index.html (window.PVCalc) in testi (node --test tests/).
    Vsebina je izrezana iz index.html brez spremembe vedenja; dodani so samo bsGamma, bsVega, fundDaily, fundAnn (+ concAgg, concWarn za koncentracijo; parseCmd, resolveExp za ukazno vrstico Dashboard looka;
-   del B: mmPctOf/pctTxt (∞), noge pre-tradea, spotApply, pmeMargins, liqClass, chainRows, deribitUrl). */
+   del B: mmPctOf/pctTxt (∞), noge pre-tradea, spotApply, pmeMargins, liqClass, chainRows, deribitUrl;
+   del C: payoff krivulje (payoff, payHorizons, payEntry, payZeros), roll (rollThreat, rollCands); ukaza PAYOFF in ROLL v parseCmd). */
 (function(root, factory){
   const m = factory();
   if (typeof module === 'object' && module.exports) module.exports = m; else root.PVCalc = m;
@@ -203,6 +204,81 @@
     if (p.length===2) return 'https://www.deribit.com/futures/'+n;
     return 'https://www.deribit.com/options/'+(cur||'BTC') }
 
+  /* ---------- PAYOFF (risk profile) po coinu (del C) ----------
+     items = riskItem(...) (opcije, perp, futures); P&L pri ceni S0·m in času h (leta od zdaj): opcije BS z mark IV pri T−h (T−h ≤ 0 -> intrinzično),
+     futures/perp linearno (USDC) ali inverzno (coin). P&L v valuti poravnave = vrednost − osnova; osnova 'now' = vrednost zdaj pri trenutni ceni (krivulja
+     T+0 gre skozi 0 pri trenutni ceni), 'entry' = vstopna vrednost it.e0 (payEntry; povprečna cena iz Deribita). coin = P&L coin-poravnanih + USDC/S, usd = coin·S + USDC. */
+  const PAY_DEF = {rng:0.4, n:161, h7:7, maxD:30};
+  /* vstopna vrednost pozicije v valuti poravnave (za osnovo 'entry'); p = Deribit pozicija (average_price), it = riskItem; null = ni podatka */
+  function payEntry(p, it){ const a=+p.average_price; if (!(a>0)) return null;
+    if (it.kind==='opt') return it.size*a;                       // opcija: plačana (+) / prejeta (−) premija; inverse v coinu, linear v USDC
+    return it.lin ? it.size*(a-it.F0) : it.size*(1/it.F0-1/a) }   // futures: vrednost pri F0 je 0 -> P&L = size·(F−avg) oz. size·(1/avg−1/F)
+  /* časi krivulj: T+0, T+7 (ali prvi expiry, če je prej) in zadnji expiry (do maxD dni); podvojene izpusti */
+  function payHorizons(items, cfg){ cfg=Object.assign({}, PAY_DEF, cfg||{}); const Y=365, Ts=items.filter(it=>it.kind==='opt' && it.T>0).map(it=>it.T).sort((a,b)=>a-b);
+    const h7 = Ts.length ? Math.min(cfg.h7/Y, Ts[0]) : cfg.h7/Y, inR=Ts.filter(t=>t<=cfg.maxD/Y+1e-12), he = inR.length ? inR[inR.length-1] : (Ts.length ? cfg.maxD/Y : h7);
+    const dl = h => { const d=h*Y; return d<1 ? Math.round(d*24)+' h' : (Math.abs(d-Math.round(d))<0.05 ? Math.round(d) : d.toFixed(1))+' d' };
+    const H=[{k:'t0', h:0, lab:'T+0 (danes)'}, {k:'t7', h:h7, lab:'T+'+dl(h7)+(Ts.length && Math.abs(h7-Ts[0])<1e-9 ? ' (1. expiry)' : '')}];
+    if (Math.abs(he-h7)>1e-6) H.push({k:'te', h:he, lab:'T+'+dl(he)+(inR.length ? ' (zadnji expiry)' : ' (30 d)')});
+    else H[1].lab='T+'+dl(h7)+(Ts.length ? ' (expiry)' : '');
+    return H }
+  /* P&L vseh items coina cur pri množitelju m in času h */
+  function payAt(items, cur, S0, m, h, base){ let coin=0, usd=0; const S=S0*m;
+    for (const it of items){ if (it.base!==cur) continue;
+      const v=itemVal(it.kind==='opt' ? {...it, T:it.T-h} : it, m, 0), b0 = base==='entry' && it.e0!=null ? it.e0 : itemVal(it, 1, 0), d=v-b0;
+      if (it.lin){ usd+=d; coin+=d/S } else { coin+=d; usd+=d*S } }
+    return {coin, usd} }
+  /* krivulje: {S0, m[], px[], curves:[{k, lab, h, coin[], usd[]}], i0 = indeks trenutne cene}; opts = {base, rng, n, h:[…] (časi), …PAY_DEF} */
+  function payoff(items, S0, cur, opts){ const o=Object.assign({}, PAY_DEF, opts||{}), n=Math.max(3, o.n|0), its=(items||[]).filter(it=>it.base===cur);
+    const H = o.h || payHorizons(its, o), m=[], px=[];
+    for (let i=0;i<n;i++){ const x=1-o.rng+2*o.rng*i/(n-1); m.push(x); px.push(S0*x) }
+    const curves=H.map(hz=>{ const c={...hz, coin:[], usd:[]}; for (const x of m){ const r=payAt(its, cur, S0, x, hz.h, o.base); c.coin.push(r.coin); c.usd.push(r.usd) } return c });
+    return {S0, cur, m, px, curves, i0:Math.round((n-1)/2), n:its.length} }
+  /* ničle krivulje (break-even), linearna interpolacija med točkami mreže */
+  function payZeros(px, y){ const z=[]; for (let i=1;i<y.length;i++){ const a=y[i-1], b=y[i]; if (a===0) z.push(px[i-1]); else if (a*b<0) z.push(px[i-1]+(px[i]-px[i-1])*a/(a-b)) } return z }
+
+  /* ---------- ROLL: ogrožene short opcije + predlogi (del C) ----------
+     ogrožena = |Δ| ≥ dAbs  ALI  strike znotraj pasu Strike Radarja za preostali čas (srDist: DVOL/div, call cm×, put pm×)  ALI  DTE ≤ dte in |K−S| < mv dnevnih premikov */
+  const ROLL_DEF = {dAbs:0.35, band:true, dte:2, mv:1, maxD:30, n:3};
+  const srBand = (S, days, dvol, sr, cp) => { const d=srDist(Math.max(0,days), dvol, sr, cp==='C' ? sr.cm : sr.pm); return cp==='C' ? S*(1+d/100) : (d<100 ? S*(1-d/100) : 0) };
+  /* x = Deribit pozicija {instrument_name, size, delta (pozicije)} ali {…, ud} (Δ na enoto); vrne null, če ni short opcija */
+  function rollThreat(x, S, dvol, now, sr, cfg){ cfg=Object.assign({}, ROLL_DEF, cfg||{}); sr=Object.assign({}, SR_DEF, sr||{});
+    const p=String(x && x.instrument_name || '').split('-'); if (p.length!==4 || !(x.size<0)) return null;
+    const K=+p[2], cp=p[3], days=(expTs(p[1])-now)/864e5, ud = x.ud!=null ? Math.abs(+x.ud) : (x.delta!=null && x.size ? Math.abs(x.delta/x.size) : null);
+    const why=[], Kb = dvol>0 && S>0 ? srBand(S, days, dvol, sr, cp) : null, mv = dvol>0 && S>0 ? S*srMove(dvol, sr)/100 : null;
+    if (ud!=null && ud>=cfg.dAbs) why.push('|Δ| '+ud.toFixed(2)+' ≥ '+cfg.dAbs);
+    const inB = cfg.band && Kb!=null && (cp==='C' ? K<Kb : K>Kb); if (inB) why.push('strike v pasu radarja ('+(cp==='C'?'meja ':'meja ')+Math.round(Kb)+')');
+    const near = mv!=null && days<=cfg.dte && Math.abs(K-S)<cfg.mv*mv; if (near) why.push('DTE '+days.toFixed(1)+' ≤ '+cfg.dte+' in strike < '+cfg.mv+'× dnevni premik od cene');
+    return {n:x.instrument_name, K, cp, exp:p[1], days, qty:-x.size, ud, Kb, mv, on:why.length>0, why} }
+  /* kandidati za roll: book = get_book_summary_by_currency (bid/ask v coinu, OI, underlying_price), dep = {inst: best_bid_amount}, lq = pragovi liqClass.
+     tipi: 'up' (isti expiry, strike dlje od cene: call višji / put nižji), 'out' (kasnejši expiry, isti strike), 'upout' (oboje); nov strike izven pasu za svoj expiry,
+     expiry ≤ maxD dni, likvidnost ≠ siva in globina na bidu ≥ količina (neznana globina -> pending + v need za nalaganje).
+     kredit = prodaj novo @ bid − odkupi trenutno @ ask; če obstaja vsaj en kredit, debitnih ne vrne; iz vsakega tipa najmanjša sprememba (najbližji expiry, strike najbližje pasu). */
+  function rollCands(th, book, S, dvol, now, sr, lq, dep, cfg){ cfg=Object.assign({}, ROLL_DEF, cfg||{}); sr=Object.assign({}, SR_DEF, sr||{}); dep=dep||{};
+    const out={picks:[], need:[], err:null, credit:false}; if (!th) return out;
+    const cur=th.n.split('-')[0], by={}; for (const o of book||[]) by[o.instrument_name]=o;
+    const c0=by[th.n]; if (!c0 || !(c0.ask_price>0)){ out.err='ni aska za odkup '+th.n; return out }
+    const ts0=expTs(th.exp), F0=c0.underlying_price||S, q=th.qty, dir = th.cp==='C' ? 1 : -1, all=[];
+    for (const o of book||[]){ const p=String(o.instrument_name).split('-'); if (p.length!==4 || p[0]!==cur || p[3]!==th.cp || o.instrument_name===th.n) continue;
+      const ts=expTs(p[1]), K=+p[2], days=(ts-now)/864e5; if (!ts || !(days>0) || days>cfg.maxD || ts<ts0) continue;
+      const later=ts>ts0, further=dir*(K-th.K)>0, same=K===th.K; let type=null;
+      if (!later && further) type='up'; else if (later && same) type='out'; else if (later && further) type='upout'; if (!type) continue;
+      const Kb=srBand(S, days, dvol, sr, th.cp); if (dir*(K-Kb)<0) continue;                         // znotraj pasu -> ne
+      const d=dep[o.instrument_name], L=liqClass({oi:o.open_interest, bid:o.bid_price, ask:o.ask_price, dep:d}, cur, lq); if (L.c==='x') continue;
+      const pending = d==null; if (!pending && d<q) continue;                                          // globina na bidu < količina -> ne
+      const F=o.underlying_price||S, cr=q*(o.bid_price-c0.ask_price), crUsd=q*(o.bid_price*F-c0.ask_price*F0);
+      all.push({type, n:o.instrument_name, exp:p[1], ts, days, K, Kb, bid:o.bid_price, ask:o.ask_price, buyN:th.n, buyAsk:c0.ask_price, q, cr, crUsd, debit:cr<0, liq:L.c, pending}) }
+    const order={up:0, out:1, upout:2}, best={};
+    for (const t of Object.keys(order)){ const L=all.filter(x=>x.type===t).sort((a,b)=> (b.cr>=0)-(a.cr>=0) || a.ts-b.ts || dir*(a.K-b.K) || (a.liq==='g'?0:1)-(b.liq==='g'?0:1));
+      if (L.length) best[t]=L[0];
+      // globino naloži za prve kandidate tega tipa (da se pending razreši)
+      for (const x of L.slice(0,3)) if (x.pending) out.need.push(x.n) }
+    let picks=Object.values(best); out.credit=picks.some(x=>!x.debit);
+    if (out.credit){ // kredit pred debitom: debitni tip zamenjaj z najboljšim kreditnim istega tipa (če obstaja), sicer izpusti
+      picks=Object.keys(order).map(t=>all.filter(x=>x.type===t && !x.debit).sort((a,b)=>a.ts-b.ts || dir*(a.K-b.K))[0]).filter(Boolean) }
+    else picks=picks.sort((a,b)=>b.cr-a.cr);
+    out.picks=picks.sort((a,b)=>order[a.type]-order[b.type]).slice(0, cfg.n); out.need=[...new Set(out.need)];
+    return out }
+
   /* ---------- UKAZNA VRSTICA (Dashboard look): razčlenjevanje ukaza, brez DOM ----------
      vrne {t:'none'|'help'|'coin'|'mode'|'focus'|'export'|'pt'|'err', ...}; neobčutljivo na velike/male črke */
   const CMD_FOCUS = {RISK:'risk', TVEGANJE:'risk', RADAR:'radar', PT:'pt', CHAIN:'chain', FUND:'fund', FUNDING:'fund', GRAF:'chart', CHART:'chart'};
@@ -216,6 +292,8 @@
       if (c==='BTC' || c==='ETH') return {t:'coin', coin:c};
       if (c==='TV' || c==='DASH') return {t:'mode', mode:c.toLowerCase()};
       if (c==='EXPORT' || c==='IZVOZ') return {t:'export'};
+      if (c==='PAYOFF') return {t:'payoff'};
+      if (c==='ROLL') return {t:'roll'};
       if (CMD_FOCUS[c]) return {t:'focus', panel:CMD_FOCUS[c]};
     }
     if (c!=='PT') return {t:'err', msg:'Neznan ukaz: '+s.slice(0,40)+' – vpiši HELP'};
@@ -249,5 +327,6 @@
 
   return {MON, expTs, SR_DEF, srMove, srDist, bsDelta, srCompute, RISK_GRID, nCdf, nPdf, bsUsd, bsGamma, bsVega, riskItem, itemVal, riskEqUsd, volUp, riskWL, riskModel,
     greeksAgg, fundDaily, fundAnn, concAgg, concWarn, parseCmd, resolveExp,
-    mmPctOf, pctTxt, legInst, legSize, simPositions, pmePositions, pmeMargins, spotApply, legGreeks, LQ_DEF, liqClass, oiRadius, chainExps, chainRows, deribitUrl};
+    mmPctOf, pctTxt, legInst, legSize, simPositions, pmePositions, pmeMargins, spotApply, legGreeks, LQ_DEF, liqClass, oiRadius, chainExps, chainRows, deribitUrl,
+    PAY_DEF, payEntry, payHorizons, payAt, payoff, payZeros, ROLL_DEF, srBand, rollThreat, rollCands};
 });
