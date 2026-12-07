@@ -418,7 +418,8 @@ body.dash #grk,body.dash #fab{display:none!important}
 {
 /* čisti izračuni (Black-Scholes, Tveganje, Strike Radar, greki, funding) so v calc.js – isti kot v testih (tests/) */
 if (!window.PVCalc){ document.addEventListener('DOMContentLoaded',()=>document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:auto 0 0 0;background:#b71c1c;color:#fff;padding:10px;z-index:99">Napaka: calc.js se ni naložil – osveži stran.</div>')); throw new Error('calc.js manjka') }
-const {MON, expTs, SR_DEF, srMove, srDist, bsDelta, srCompute, RISK_GRID, nCdf, bsUsd, riskItem, itemVal, riskEqUsd, volUp, riskWL, riskModel, greeksAgg, fundDaily, fundAnn, concAgg, concWarn, parseCmd, resolveExp} = window.PVCalc;
+const {MON, expTs, SR_DEF, srMove, srDist, bsDelta, srCompute, RISK_GRID, nCdf, bsUsd, riskItem, itemVal, riskEqUsd, volUp, riskWL, riskModel, greeksAgg, fundDaily, fundAnn, concAgg, concWarn, parseCmd, resolveExp,
+  mmPctOf, pctTxt, legInst, legSize, simPositions, pmePositions, pmeMargins, spotApply, legGreeks, LQ_DEF, liqClass, oiRadius, chainExps, chainRows, deribitUrl, bsGamma, bsVega} = window.PVCalc;
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = {
@@ -2039,9 +2040,9 @@ function riskHtml(){
   const pref=RISK_SYMS[state.sym]||'BTC', r=riskRes(pref) || riskRes('BTC') || riskRes('ETH'); if (!r) return RISK.d ? '<div class="om" style="margin-top:4px">Tveganje: ni margina za izračun.</div>' : '<div class="om" style="margin-top:4px">Tveganje: nalagam…</div>';
   const base=riskRes(pref)?pref:(riskRes('BTC')?'BTC':'ETH'), S0=RISK.d.idx[base], lv=m=> m==null ? '—' : kfmt(riskPx(base,m))+' <span class="om">('+((riskPx(base,m)/S0-1)*100).toFixed(0)+' %)</span>';
   const col=v=> v>=80?'#f23645': v>=60?'#ff9800':'#089981';
-  const rows=r.sc.map(s=>'<tr><td>'+s.lab+'</td><td>'+usd(s.eq)+'</td><td style="color:'+(s.de>=0?'#089981':'#f23645')+'">'+(s.de>=0?'+':'')+usd(s.de).replace('$','$')+'</td><td style="color:'+col(s.mmPct)+'"><b>'+s.mmPct.toFixed(0)+' %</b></td></tr>').join('');
+  const rows=r.sc.map(s=>'<tr><td>'+s.lab+'</td><td>'+usd(s.eq)+'</td><td style="color:'+(s.de>=0?'#089981':'#f23645')+'">'+(s.de>=0?'+':'')+usd(s.de).replace('$','$')+'</td><td style="color:'+col(s.mmPct)+'"><b>'+pctTxt(s.mmPct)+'</b></td></tr>').join('');
   return '<div class="oh2"><b>Tveganje</b> <span class="om">('+(RISK.d.cross?'cross margin':base+' margin')+', ocena)</span></div>'+
-    '<div>MM zdaj <b style="color:'+col(r.mmPct0)+'">'+r.mmPct0.toFixed(1)+' %</b> · equity <b>'+usd(r.eq0)+'</b></div>'+
+    '<div>MM zdaj <b style="color:'+col(r.mmPct0)+'">'+pctTxt(r.mmPct0,1)+'</b> · equity <b>'+usd(r.eq0)+'</b></div>'+
     '<div>Likvidacija (MM 100 %): <b style="color:#f23645">'+lv(r.dn100)+'</b>'+(r.up100?' · gor: <b style="color:#f23645">'+lv(r.up100)+'</b>':'')+'</div>'+
     '<div>Opozorilo (MM 80 %): <b style="color:#ff9800">'+lv(r.dn80)+'</b>'+(r.up80?' · gor: <b style="color:#ff9800">'+lv(r.up80)+'</b>':'')+'</div>'+
     '<table><tr><th>Stress</th><th>Equity</th><th>Δ</th><th>MM</th></tr>'+rows+'</table>'+
@@ -2049,7 +2050,7 @@ function riskHtml(){
       return '<div class="sl"><label>Cena <input type="range" id="slP" min="-40" max="40" step="1" value="'+(+sl.p||0)+'"> <b id="slPv"></b></label>'+
         '<label>DVOL <input type="range" id="slV" min="-20" max="40" step="1" value="'+(+sl.v||0)+'"> <b id="slVv"></b></label><div id="slOut"></div></div>' })()+
     ((!RISK.d.cross && RISK.d[base==='BTC'?'ETH':'BTC']) ? (()=>{ const oc=base==='BTC'?'ETH':'BTC', e=RISK.d[oc], E0=RISK.d.idx[oc], lp=m=> m==null?'—':fmt(riskPx(oc,m),0)+' <span class="om">('+((riskPx(oc,m)/E0-1)*100).toFixed(0)+' %)</span>';
-      return '<div style="margin-top:4px"><b>'+oc+' margin</b>: MM <b style="color:'+col(e.mmPct0)+'">'+e.mmPct0.toFixed(1)+' %</b> · equity '+usd(e.eq0)+' · likvidacija <b style="color:#f23645">'+lp(e.dn100)+'</b> · 80 % <b style="color:#ff9800">'+lp(e.dn80)+'</b>'+(e.up100?' · gor '+lp(e.up100):'')+'<br><span class="om">stress −25 %: MM '+e.sc[1].mmPct.toFixed(0)+' % · −25 % in DVOL +20: MM '+e.sc[4].mmPct.toFixed(0)+' %</span></div>' })() : '')+
+      return '<div style="margin-top:4px"><b>'+oc+' margin</b>: MM <b style="color:'+col(e.mmPct0)+'">'+pctTxt(e.mmPct0,1)+'</b> · equity '+usd(e.eq0)+' · likvidacija <b style="color:#f23645">'+lp(e.dn100)+'</b> · 80 % <b style="color:#ff9800">'+lp(e.dn80)+'</b>'+(e.up100?' · gor '+lp(e.up100):'')+'<br><span class="om">stress −25 %: MM '+pctTxt(e.sc[1].mmPct)+' · −25 % in DVOL +20: MM '+pctTxt(e.sc[4].mmPct)+'</span></div>' })() : '')+
     concHtml(base)+
     '<div class="om"><a href="#" id="raTg" style="color:#82a6ff">Opozorilo (zvok + pasica), ko je cena < 10 % od črte: '+(riskAlertOn()?'vklopljeno':'izklopljeno')+'</a></div>'+
     '<div class="om">PRIBLIŽEK. Prevrednotenje po Black-Scholesu (Deribit mark IV), ob padcu IV +'+(RISK.cfg.vs/10).toFixed(0)+' točk na vsakih −10 %, ETH enako % kot BTC (drsnik DVOL: ročni premik, brez samodejnega). MM je umerjen na trenutni Deribit MM'+(r.calibrated?'':' (ni opcij – MM fiksen)')+(r.note?' · '+esc(r.note):'')+'. To ni Deribitova formula: realni margin call je lahko bližje, zato ukrepaj pri 80 %.</div>';
@@ -2060,7 +2061,7 @@ function slUpdate(){
   const P=+p.value, V=+v.value, {r, base}=RISK.view; LS.set('riskSl',{p:P, v:V});
   $('#slPv').textContent=(P>0?'+':'')+P+' %'; $('#slVv').textContent=(V>0?'+':'')+V+' t.';
   const m=1+P/100, a=r.at(m, V), col=a.mmPct>=100?'#f23645':a.mmPct>=80?'#ff9800':a.mmPct>=60?'#ffb74d':'#089981';
-  o.innerHTML=base+' ≈ <b>'+kfmt(riskPx(base, m))+'</b> · equity <b>'+usd(a.eq)+'</b> <span style="color:'+(a.de>=0?'#089981':'#f23645')+'">('+(a.de>=0?'+':'')+usd(a.de)+')</span> · MM <b style="color:'+col+'">'+(a.mmPct>=999?'∞':a.mmPct.toFixed(0)+' %')+'</b>'+(a.mmPct>=100?' <b style="color:#f23645">→ likvidacija</b>':a.mmPct>=80?' <b style="color:#ff9800">→ opozorilo</b>':'');
+  o.innerHTML=base+' ≈ <b>'+kfmt(riskPx(base, m))+'</b> · equity <b>'+usd(a.eq)+'</b> <span style="color:'+(a.de>=0?'#089981':'#f23645')+'">('+(a.de>=0?'+':'')+usd(a.de)+')</span> · MM <b style="color:'+col+'">'+pctTxt(a.mmPct)+'</b>'+(a.mmPct>=100?' <b style="color:#f23645">→ likvidacija</b>':a.mmPct>=80?' <b style="color:#ff9800">→ opozorilo</b>':'');
 }
 /* ---------- PRE-TRADE CHECK: samo simulacija (private/simulate_portfolio z add_positions), NIKOLI naročilo ----------
    pred = trenutni portfelj, po = portfelj + simulirana pozicija; likvidacija po trejdu = isti model kot črte Tveganja (približek) */
@@ -2459,18 +2460,18 @@ function dashRisk(C){
       row('Δ opcij', cn(g.dOpt), dUsd(g.dOptUsd))+row('Γ / 1 %', cn(g.g1), dUsd(g.g1Usd))+row('ν / IV t.', dUsd(g.vega), '')+
       row('Θ / dan', th==null?'—':dUsd(th), '', th>=0?'up':'dn') }
   else h+=row('Greki', 'ni pozicij '+C, '');
-  if (r){ h+=row('Equity', usd(r.eq0), '')+row('MM zdaj', '<b>'+r.mmPct0.toFixed(1)+' %</b>', '', r.mmPct0>=80?'dn':r.mmPct0>=55?'wa':'up')+
+  if (r){ h+=row('Equity', usd(r.eq0), '')+row('MM zdaj', '<b>'+pctTxt(r.mmPct0,1)+'</b>', '', r.mmPct0>=80?'dn':r.mmPct0>=55?'wa':'up')+
       row('Likvidacija', '<span class="dn">'+lv(r.dn100)+'</span>', r.up100?'gor '+kfmt(riskPx(C,r.up100)):'')+
       row('MM 80 %', '<span class="wa">'+lv(r.dn80)+'</span>', r.up80?'gor '+kfmt(riskPx(C,r.up80)):'') }
   h+='</table>';
   if (r){ const N=30, MX=120, p=Math.min(r.mmPct0, MX), x=v=>(v/MX*100).toFixed(2)+'%';
     h+='<div class="dsub">MM PORABA</div><div class="dg" title="poraba vzdrževalnega margina (MM / equity)">'+
       Array.from({length:N}, (_,i)=>{ const v=(i+0.5)/N*MX; return '<i style="background:'+(v<=p?dCol(v):'#131c34')+'"></i>' }).join('')+
-      '<span class="cur" style="left:'+x(p)+';color:'+dCol(r.mmPct0)+'">▼ '+r.mmPct0.toFixed(1)+' %</span>'+
+      '<span class="cur" style="left:'+x(p)+';color:'+dCol(r.mmPct0)+'">▼ '+pctTxt(r.mmPct0,1)+'</span>'+
       '<span class="mk" style="left:'+x(80)+';border-color:#ffb547"><span style="color:#ffb547">80 %</span></span>'+
       '<span class="mk" style="left:'+x(100)+';border-color:#ff5f73"><span style="color:#ff5f73">100 %</span></span></div>';
     const oc=C==='BTC'?'ETH':'BTC', e=!RISK.d.cross && RISK.d[oc];
-    if (e) h+='<div class="om">'+oc+' margin: MM <b style="color:'+dCol(e.mmPct0)+'">'+e.mmPct0.toFixed(1)+' %</b> · equity '+usd(e.eq0)+' · likv. '+(e.dn100==null?'—':kfmt(riskPx(oc,e.dn100)))+'</div>';
+    if (e) h+='<div class="om">'+oc+' margin: MM <b style="color:'+dCol(e.mmPct0)+'">'+pctTxt(e.mmPct0,1)+'</b> · equity '+usd(e.eq0)+' · likv. '+(e.dn100==null?'—':kfmt(riskPx(oc,e.dn100)))+'</div>';
     h+='<div class="om">'+(r.note?esc(r.note)+' · ':'')+'PRIBLIŽEK (model Tveganja, ne Deribitova formula) – ukrepaj pri 80 %.</div>' }
   else h+='<div class="dmsg">Ni margina '+C+' za izračun.</div>';
   return h+'<div class="om"><a href="#" id="raTg">Opozorilo (zvok + pasica) < 10 % od črte: '+(riskAlertOn()?'vklopljeno':'izklopljeno')+'</a></div>'+posHtml();
@@ -2503,7 +2504,7 @@ function dashStress(C){
   const head='<tr><th>'+C+' \\ DVOL</th>'+VS.map(v=>'<th>'+(v>0?'+':'')+v+'</th>').join('')+'</tr>';
   const rows=PS.map(p=>{ const m = C==='BTC' ? 1+p/100 : 1+(p/100)/eb;
     return '<tr><td class="lab">'+(p>0?'+':'')+p+' % <span class="mu">'+kfmt(S0*(1+p/100))+'</span></td>'+VS.map(v=>{ const a=r.at(m, v), x=a.mmPct;
-      return '<td class="c'+(p===0&&v===0?' z0':'')+'" style="background:'+dCol(x)+'" title="equity '+usd(a.eq)+' ('+(a.de>=0?'+':'')+usd(a.de)+')">'+(x>=999?'∞':x.toFixed(0))+'</td>' }).join('')+'</tr>' }).join('');
+      return '<td class="c'+(p===0&&v===0?' z0':'')+'" style="background:'+dCol(x)+'" title="equity '+usd(a.eq)+' ('+(a.de>=0?'+':'')+usd(a.de)+')">'+(isFinite(x)?x.toFixed(0):'∞')+'</td>' }).join('')+'</tr>' }).join('');
   return '<div class="dsub">STRESS · MM % pri ceni × DVOL (točke)</div><table class="dsm">'+head+rows+'</table>'+
     '<div class="om"><span style="color:#3ad6a4">■</span> &lt;55 <span style="color:#e9d66b">■</span> 55–80 <span style="color:#ffb547">■</span> 80–100 <span style="color:#ff5f73">■</span> ≥100/∞ · '+(RISK.d.cross?'cross: ETH z beto '+eb:'samo '+C+' margin')+' · DVOL ročni premik (kot drsnik)</div>';
 }
