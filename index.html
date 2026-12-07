@@ -335,6 +335,8 @@ body.dash #grk,body.dash #fab{display:none!important}
 #dfk button kbd{color:#6d8eff;font-family:inherit;font-weight:700}
 #dfk button.on{background:#2b4cff;color:#fff}#dfk button.on kbd{color:#fff}
 #dfk button.prep{color:#4d5878}
+#dfk .fkTag{font-size:9px;line-height:12px;padding:0 4px;border-radius:6px;background:#3a2a00;color:#ffb547;border:1px solid #6b4e00}
+body.dash #bkNote{display:none}
 #dchain{position:fixed;top:37px;bottom:29px;left:3px;right:3px;z-index:45;display:flex;flex-direction:column;background:#0a0f1c;border:1px solid #2b4cff;box-shadow:0 8px 40px #000c}
 #dchain header{display:flex;align-items:center;gap:8px;height:28px;flex:none;padding:0 8px;background:#131c34;border-bottom:1px solid #1a2440;font-size:11px;white-space:nowrap}
 #dchain header i{font-style:normal;color:#6d8eff;font-weight:700}#dchain header b{letter-spacing:.05em}#dchain header select{font:inherit;background:#0a0f1c;color:#dfe5f2;border:1px solid #1a2440}
@@ -486,7 +488,8 @@ function addSym(it, group){
   if (s.src==='ljse'){ s.src='yahoo'; s.daily=true; s.ljse=true }
   SYM[s.id]=s; return s;
 }
-const symOf = id => SYM[id] || addSym({id, src:'deribit', inst:id}, 'Deribit');
+// rezerva, če simbola (še) ni v watchlisti: BTC-PERP / ETH-PERP -> Deribit BTC-PERPETUAL / ETH-PERPETUAL (sicer get_tradingview_chart_data zavrne instrument_name)
+const symOf = id => SYM[id] || addSym({id, src:'deribit', inst: /^(BTC|ETH)-PERP$/.test(id) ? id+'ETUAL' : id, ...(/^(BTC|ETH)-PERP$/.test(id) ? {name:id.slice(0,3)+' perp (Deribit)'} : {})}, 'Deribit');
 
 let inds0 = LS.get('inds2', null);
 if (!inds0) inds0 = (LS.get('inds',['VOL'])||[]).map(n=>({name:n}));
@@ -615,6 +618,9 @@ let pendingRange = null, tfTemp = false;
 
 const loader = {
   getBars: async ({type, timestamp, callback}) => {
+    // zastareli odgovor (simbol/interval se je medtem zamenjal, npr. ob vstopu v Dashboard BTCUSD -> ETH-PERP) se zavrže, sicer bi prepisal sveče novega simbola;
+    // KLineCharts ob setSymbol/setPeriod sam ponastavi stanje nalaganja, zato izpuščen callback ne zatakne grafa
+    const sym0=state.sym, tf0=state.tf, cb0=callback; callback = (...a) => { if (state.sym===sym0 && state.tf===tf0) cb0(...a) };
     const s = symOf(state.sym), tf = tfOf(state.tf);
     const noMore = s.src==='yahoo' || tf.agg==='M';
     if (type==='backward' || (type==='forward' && noMore)) { callback([], {forward:false, backward:false}); return }
@@ -957,8 +963,8 @@ function applyStyles(){
     candle:{type: area?'area':(state.ct==='heikin'?'candle_solid':state.ct),
       bar:{upColor:u,downColor:d,noChangeColor:'#787b86',upBorderColor:u,downBorderColor:d,upWickColor:u,downWickColor:d},
       area:{lineColor:'#2962ff',lineSize:2,backgroundColor: state.ct==='line' ? [{offset:0,color:'rgba(0,0,0,0)'},{offset:1,color:'rgba(0,0,0,0)'}] : [{offset:0,color:'rgba(41,98,255,0.01)'},{offset:1,color:'rgba(41,98,255,0.25)'}]},
-      priceMark:{last:{upColor:u,downColor:d}},tooltip:{showRule: isMob() ? 'follow_cross' : 'always', text:{size: isMob()?11:12}}},
-    indicator:{tooltip:{showRule: isMob() ? 'follow_cross' : 'always', text:{size: isMob()?10:12}}, ohlc:{upColor:u,downColor:d},bars:[{upColor:u+'80',downColor:d+'80',noChangeColor:'#787b86'}]},
+      priceMark:{last:{upColor:u,downColor:d}},tooltip:{showRule: D || isMob() ? 'follow_cross' : 'always', text:{size: D?11:isMob()?11:12}}},
+    indicator:{tooltip:{showRule: D ? 'none' : isMob() ? 'follow_cross' : 'always', text:{size: isMob()?10:12}}, ohlc:{upColor:u,downColor:d},bars:[{upColor:u+'80',downColor:d+'80',noChangeColor:'#787b86'}]},
     xAxis:{axisLine:{color:ax},tickLine:{color:ax},tickText:{color:tt}},
     yAxis:{axisLine:{color:ax},tickLine:{color:ax},tickText:{color:tt}},
     separator:{color:ax},
@@ -1104,7 +1110,9 @@ const IND = [
 const indMeta = n => IND.find(x=>x[0]===n);
 const paneOf = n => indMeta(n)[2] ? 'candle_pane' : 'pane_'+n;
 const MA_IND=['LMA','MA','EMA','SMA','BOLL','BBI','AVP','SAR'];
-function addInd(o){ const m=indMeta(o.name); if (!m) return; const ci={name:o.name, paneId:paneOf(o.name), visible:!indHid(o.name)};
+function addInd(o){ const m=indMeta(o.name); if (!m) return;
+  if (DASH.on && DASH.hid && dashHides(o)){ if (!DASH.hid.includes(o.name)) DASH.hid.push(o.name); return }   // Dashboard: brez podoken, doda se ob vrnitvi v TV look
+  const ci={name:o.name, paneId:paneOf(o.name), visible:!indHid(o.name)};
   const p = o.params && o.params.length ? o.params : m[3]; if (p.length) ci.calcParams=p; chart.createIndicator(ci, !!m[2]) }
 function indHid(n){ return MA_IND.includes(n) ? LS.get('maHidden',false) : LS.get('indHidden',[]).includes(n) }
 // oko v legendi: skrije/pokaže indikator, legenda (in oko) ostane, da ga lahko spet vklopiš
@@ -1627,7 +1635,7 @@ reg({ name:'ivCone', totalStep:2, needDefaultPointFigure:false,
       // oznaka nad ±2σ; če je to nad vrhom grafa (daljni expiryji), gre na dno grafa (zgoraj desno je kartica Opcije)
       const top=u2[i+1].y-4, ly = top>=22 ? top : Math.min(PH-6, l2[i+1].y+16) - 18*(top<22 && l2[i+1].y+16>PH-6 ? k++ : 0), al = a.x>PW-80 ? 'right' : a.x<80 ? 'left' : 'center';
       figs.push({type:'line', attrs:{coordinates:[{x:a.x,y:u2[i+1].y},{x:a.x,y:l2[i+1].y}]}, styles:{color:'rgba(255,152,0,0.5)', size:1, style:'dashed', dashedValue:[2,3]}, ignoreEvent:true});
-      figs.push({type:'text', attrs:{x:a.x, y:ly, text:n.lab+' 1σ ±'+n.pct.toFixed(1)+'%', align:al, baseline:'bottom'}, styles:{...lbl('#ff9800'), color:'#000', size:10}, ignoreEvent:true});
+      figs.push({type:'text', attrs:{x:a.x, y:ly, text:(DASH.on?n.lab+' ±':n.lab+' 1σ ±')+n.pct.toFixed(1)+'%', align:al, baseline:'bottom'}, styles:{...lbl('#ff9800'), color:'#000', size:DASH.on?9:10}, ignoreEvent:true});
       figs.push({type:'text', attrs:{x:a.x, y:a.y-2, text:kfmt(n.u1), align:'center', baseline:'bottom'}, styles:{color:'#82a6ff', size:10, backgroundColor:'transparent'}, ignoreEvent:true});
       figs.push({type:'text', attrs:{x:b.x, y:b.y+2, text:kfmt(n.l1), align:'center', baseline:'top'}, styles:{color:'#82a6ff', size:10, backgroundColor:'transparent'}, ignoreEvent:true}) });
     return figs;
@@ -1704,7 +1712,7 @@ function optBind(c){
   for (const id of ['#slP','#slV']){ const s=c.querySelector(id); if (s){ s.oninput=slUpdate; s.onchange=()=>{ slUpdate(); s.blur() } } }
   slUpdate(); ptcBind(c); srBind(c); concBind(c);
 }
-async function optRefresh(){ try { await Promise.all([optData(), posFetch()]); optDraw(); posDraw(); if (OPT.on){ chart.removeIndicator({name:'IVRV', paneId:'pane_IVRV'}); chart.createIndicator({name:'IVRV', paneId:'pane_IVRV'}, false, {height: DASH.on?60:isM()?120:150}) } } catch(e){ toast('Opcije: '+(e.message||e)) } }
+async function optRefresh(){ try { await Promise.all([optData(), posFetch()]); optDraw(); posDraw(); if (OPT.on && !DASH.on){ chart.removeIndicator({name:'IVRV', paneId:'pane_IVRV'}); chart.createIndicator({name:'IVRV', paneId:'pane_IVRV'}, false, {height: isM()?120:150}) } } catch(e){ toast('Opcije: '+(e.message||e)) } }
 function optFit(){
   const L=chart.getDataList(); if (L.length<3) return; const per=L[L.length-1].timestamp-L[L.length-2].timestamp;
   const sz=chart.getSize('candle_pane','main'), W=(sz&&sz.width)||600, bs=chart.getBarSpace().bar;
@@ -2023,6 +2031,7 @@ reg({ name:'riskLine', totalStep:2, needDefaultPointFigure:false,
     const r=chart.convertToPixel([{timestamp:d.t, value:d.p}],{paneId:'candle_pane'}); const y=(Array.isArray(r)?r[0]:r).y, W=bounding.width, H=bounding.height, F=[];
     const inside = y>=0 && y<=H;
     if (inside) F.push({type:'line', attrs:{coordinates:[{x:0,y},{x:W,y}]}, styles:{color:d.c, size:d.w, style:d.dash?'dashed':'solid', dashedValue:[6,4]}, ignoreEvent:true});
+    if (d.nl) return F;   // Dashboard: oznaka v skupni plasti dashLbl (desno ob cenovni osi, brez prekrivanja)
     const ly = inside ? y-3 : (y>H ? H-6-d.k*18 : 18+d.k*18);
     F.push({type:'text', attrs:{x:8, y:ly, text:(inside?'':(y>H?'↓ ':'↑ '))+d.txt, align:'left', baseline:inside?'bottom':'middle'}, styles:{color:'#fff', size:11, backgroundColor:d.c, borderRadius:2, paddingLeft:4, paddingRight:4, paddingTop:2, paddingBottom:2}, ignoreEvent:true});
     return F },
@@ -2030,12 +2039,34 @@ reg({ name:'riskLine', totalStep:2, needDefaultPointFigure:false,
     const r=chart.convertToPixel([{timestamp:d.t, value:d.p}],{paneId:'candle_pane'}); const y=(Array.isArray(r)?r[0]:r).y; if (y<0 || y>bounding.height) return [];
     return [{type:'text', attrs:{x:0, y, text:fmt(d.p,0), align:'left', baseline:'middle'}, styles:{color:'#fff', size:12, backgroundColor:d.c, borderRadius:2, paddingLeft:4, paddingRight:4, paddingTop:3, paddingBottom:3}, ignoreEvent:true}] }
 });
+/* Dashboard: oznake vodoravnih črt (likvidacija, MM 80 %, po trejdu, perp vstop) v eni plasti – ena vrstica, poravnane desno ob cenovni osi;
+   razvrščene po y, ob trku razmaknjene (≥15 px) in omejene na višino panela; če je oznaka premaknjena s svoje črte, jo z njo poveže kratka črtica. */
+const DLBL = {risk:[], ptc:[], pos:[]};
+reg({ name:'dashLbl', totalStep:2, needDefaultPointFigure:false,
+  createPointFigures: ({chart, overlay, bounding}) => { const d=overlay.extendData; if (!d || !d.items) return [];
+    const W=bounding.width, H=bounding.height, G=15, F=[], T=26, B=H-40;   // T: pod gumbom USD, B: nad gumbom MA (spodaj desno)
+    const it=d.items.map(x=>{ const r=chart.convertToPixel([{timestamp:d.t, value:x.p}],{paneId:'candle_pane'}); const y=(Array.isArray(r)?r[0]:r).y; return {...x, y0:y, y:Math.max(T, Math.min(B, y))} }).sort((a,b)=>a.y-b.y);
+    for (let i=1;i<it.length;i++) if (it[i].y-it[i-1].y<G) it[i].y=it[i-1].y+G;
+    for (let i=it.length-1;i>=0;i--){ const lim = i===it.length-1 ? B : it[i+1].y-G; if (it[i].y>lim) it[i].y=lim }
+    for (let i=0;i<it.length;i++){ const lo = i===0 ? T : it[i-1].y+G; if (it[i].y<lo) it[i].y=lo }
+    for (const x of it){ const off = x.y0<0 ? '↑ ' : x.y0>H ? '↓ ' : '';
+      if (Math.abs(x.y-x.y0)>3 && x.y0>=0 && x.y0<=H) F.push({type:'line', attrs:{coordinates:[{x:W-10,y:x.y0},{x:W-4,y:x.y}]}, styles:{color:x.c, size:1}, ignoreEvent:true});
+      F.push({type:'text', attrs:{x:W-4, y:x.y, text:off+x.txt, align:'right', baseline:'middle'}, styles:{color:'#fff', size:10, backgroundColor:x.c, borderRadius:2, paddingLeft:3, paddingRight:3, paddingTop:1, paddingBottom:1}, ignoreEvent:true}) }
+    return F }
+});
+function dlblDraw(){
+  chart.removeOverlay({groupId:'dlbl'}); if (!DASH.on) return; const L=chart.getDataList(); if (!L.length) return;
+  const items=[...DLBL.risk, ...DLBL.ptc, ...DLBL.pos]; if (!items.length) return; const t=L[L.length-1].timestamp;
+  chart.createOverlay({name:'dashLbl', groupId:'dlbl', lock:true, points:[{timestamp:t, value:L[L.length-1].close},{timestamp:t, value:L[L.length-1].close}], extendData:{t, items}});
+}
+const pctS = (p,S)=>{ const v=(p/S-1)*100; return (v>=0?'+':'−')+Math.abs(v).toFixed(0)+'%' };
 function riskDraw(){
-  grkDraw();
+  grkDraw(); DLBL.risk=[];
   chart.removeOverlay({groupId:'risk'}); const base=RISK_SYMS[state.sym], r=base && riskRes(base), L=chart.getDataList(); if (!r || !L.length) return;
   const t=L[L.length-1].timestamp, S0=base==='BTC'?RISK.d.idx.BTC:RISK.d.idx.ETH; let k=0;
   const add=(m, lab, c, w, dash)=>{ if (m==null) return; const p=riskPx(base, m), pct=(p/S0-1)*100;
-    chart.createOverlay({name:'riskLine', groupId:'risk', lock:true, points:[{timestamp:t, value:p},{timestamp:t, value:p}], extendData:{t, p, c, w, dash, k:k++, txt:lab+' ≈ '+kfmt(p)+' ('+(pct>=0?'+':'')+pct.toFixed(0)+' %)'}}) };
+    if (DASH.on) DLBL.risk.push({p, c, txt:(lab[0]==='L'?'LIKV ':'MM80 ')+kfmt(p)+' '+pctS(p,S0)});
+    chart.createOverlay({name:'riskLine', groupId:'risk', lock:true, points:[{timestamp:t, value:p},{timestamp:t, value:p}], extendData:{t, p, c, w, dash, k:k++, nl:DASH.on, txt:lab+' ≈ '+kfmt(p)+' ('+(pct>=0?'+':'')+pct.toFixed(0)+' %)'}}) };
   const cL=DASH.on?'#ff5f73':'#f23645', cW=DASH.on?'#ffb547':'#ff9800';
   add(r.dn100, 'LIKVIDACIJA (MM 100 %)', cL, 2, false); add(r.dn80, 'MM 80 %', cW, 1, true);
   add(r.up100, 'LIKVIDACIJA (MM 100 %)', cL, 2, false); add(r.up80, 'MM 80 %', cW, 1, true);
@@ -2058,7 +2089,7 @@ function bkExport(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(doc, null, 1)], {type:'application/json'}));
   a.download='primont-view-nastavitve-'+now.toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove() }, 1000);
-  LS.set('bkLast', Date.now()); const n=$('#bkNote'); if (n) n.remove();
+  LS.set('bkLast', Date.now()); const n=$('#bkNote'); if (n) n.remove(); bkDueFk();
   toast('Izvoženo: '+Object.keys(keys).length+' nastavitev (brez Deribit/GitHub ključa)');
 }
 function bkImport(){
@@ -2085,11 +2116,18 @@ function bkImport(){
   inp.click();
 }
 // opomnik: zadnji izvoz starejši od 14 dni (ali še nikoli) -> majhno obvestilo spodaj levo; "kasneje" = 3 dni mir
+/* Dashboard: obvestilo ne prekriva grafa (CSS ga skrije) – namesto njega majhna oznaka na gumbu F7 IZVOZ ("nikoli" / "Nd") */
+function bkDue(){ const last=LS.get('bkLast',0), now=Date.now(); return now-last >= 14*864e5 && now >= LS.get('bkSnooze',0) && bkKeys().length>0 }
+function bkDueFk(){ const b=$('#dfk') && $('#dfk').querySelector('button[data-k="7"]'); if (!b) return; let g=b.querySelector('.fkTag'); const last=LS.get('bkLast',0);
+  if (!bkDue()){ if (g) g.remove(); return }
+  if (!g){ g=document.createElement('span'); g.className='fkTag'; b.appendChild(g) }
+  g.textContent = last ? Math.floor((Date.now()-last)/864e5)+'d' : 'nikoli'; b.title='Zadnji izvoz nastavitev: '+(last ? Math.floor((Date.now()-last)/864e5)+' dni nazaj' : 'še nikoli')+' – F7 izvozi' }
 function bkRemind(){
+  bkDueFk();
   const last=LS.get('bkLast',0), now=Date.now(); if (now-last < 14*864e5 || now < LS.get('bkSnooze',0) || $('#bkNote') || !bkKeys().length) return;
   const el=document.createElement('div'); el.id='bkNote';
   el.innerHTML='💾 Zadnji izvoz nastavitev: '+(last ? Math.floor((now-last)/864e5)+' dni nazaj' : 'še nikoli')+'<a data-a="x">Izvozi</a><a data-a="z">kasneje</a>';
-  el.onclick=e=>{ const t=e.target.closest('[data-a]'); if (!t) return; e.preventDefault(); if (t.dataset.a==='x') bkExport(); else { LS.set('bkSnooze', now+3*864e5); el.remove() } };
+  el.onclick=e=>{ const t=e.target.closest('[data-a]'); if (!t) return; e.preventDefault(); if (t.dataset.a==='x') bkExport(); else { LS.set('bkSnooze', now+3*864e5); el.remove(); bkDueFk() } };
   $('#chart').appendChild(el);
 }
 /* ---------- GREKI NA GRAFU: zgoraj levo, samo BTC-PERP (samo BTC pozicije) in ETH-PERP (samo ETH pozicije) ----------
@@ -2376,11 +2414,13 @@ function ptcOutHtml(){
       '*Likvidacija in MM 80 % = PRIBLIŽEK (model Tveganja + prirastek MM iz simulacije'+(r.legs.length>1 && r.sim ? ', pri več nogah razdeljen po nominalu' : '')+'), na grafu vijolična in oranžna črtkana "po trejdu". Δ, Γ, ν = Deribit greki (pozicije + ticker nog), Θ in carry = Black-Scholes / funding 7d'+(r.dF?' (funding nove perp pozicije '+g(-r.dF)+'/dan)':'')+'.</div>';
 }
 function ptcDraw(){
-  chart.removeOverlay({groupId:'ptc'}); const r=PTC.res, L=chart.getDataList();
-  if (!(PTC.open || DASH.on) || !r || !L.length || RISK_SYMS[state.sym]!==r.base) return;
+  chart.removeOverlay({groupId:'ptc'}); DLBL.ptc=[]; const r=PTC.res, L=chart.getDataList();
+  if (!(PTC.open || DASH.on) || !r || !L.length || RISK_SYMS[state.sym]!==r.base) return dlblDraw();
   const t=L[L.length-1].timestamp;
   for (const [p,lab,k,c] of [[r.liq[1],'PO TREJDU: likvidacija',4,'#ab47bc'],[r.liq80[1],'PO TREJDU: MM 80 %',6,'#ff9800'],[r.liqUp[1],'PO TREJDU: likvidacija gor',5,'#ab47bc']]){ if (p==null) continue; const pct=(p/r.idx-1)*100;
-    chart.createOverlay({name:'riskLine', groupId:'ptc', lock:true, points:[{timestamp:t, value:p},{timestamp:t, value:p}], extendData:{t, p, c, w:k===6?1.5:2, dash:true, k, txt:lab+' ≈ '+kfmt(p)+' ('+(pct>=0?'+':'')+pct.toFixed(0)+' %)'}}) }
+    if (DASH.on) DLBL.ptc.push({p, c, txt:'PO TR. '+(k===6?'MM80 ':'LIKV ')+kfmt(p)+' '+pctS(p,r.idx)});
+    chart.createOverlay({name:'riskLine', groupId:'ptc', lock:true, points:[{timestamp:t, value:p},{timestamp:t, value:p}], extendData:{t, p, c, w:k===6?1.5:2, dash:true, k, nl:DASH.on, txt:lab+' ≈ '+kfmt(p)+' ('+(pct>=0?'+':'')+pct.toFixed(0)+' %)'}}) }
+  dlblDraw();
 }
 /* ---------- opozorilo ob bližini margin-call črte (zvok + pasica), izklopljivo ---------- */
 const RALERT = {last:0, zone:'', ctx:null};
@@ -2458,7 +2498,7 @@ reg({ name:'posLines', totalStep:2, needDefaultPointFigure:false,
       figs.push({type:'line', attrs:{coordinates:[a,b]}, styles:{color:col, size:2, style:'solid'}, ignoreEvent:true});
       if (x.be!=null){ const c=P(t0,x.be), e=P(x.exp,x.be); figs.push({type:'line', attrs:{coordinates:[c,e]}, styles:{color:col, size:1, style:'dashed', dashedValue:[3,3]}, ignoreEvent:true});
         figs.push({type:'text', attrs:{x:e.x+3, y:e.y, text:'BE '+kfmt(x.be), align:'left', baseline:'middle'}, styles:{color:col, size:10, backgroundColor:'transparent'}, ignoreEvent:true}) }
-      figs.push({type:'text', attrs:{x:b.x+3, y:b.y, text:(x.size<0?'S ':'L ')+x.cp+' '+kfmt(x.K)+' ×'+Math.abs(x.size), align:'left', baseline:'middle'}, styles:{...lbl(col), size:10}, ignoreEvent:true}) }
+      figs.push({type:'text', attrs:{x:b.x+3, y:b.y, text:(x.size<0?'S ':'L ')+x.cp+' '+kfmt(x.K)+' ×'+Math.abs(x.size), align:'left', baseline:'middle'}, styles:{...lbl(col), size:DASH.on?9:10}, ignoreEvent:true}) }
     return figs;
   }
 });
@@ -2466,11 +2506,12 @@ reg({ name:'posLines', totalStep:2, needDefaultPointFigure:false,
 reg({ name:'perpLine', totalStep:2, needDefaultPointFigure:false,
   createPointFigures: ({chart, overlay, bounding}) => { const d=overlay.extendData; if (!d) return [];
     const r=chart.convertToPixel([{timestamp:d.t, value:d.p}],{paneId:'candle_pane'}); const y=(Array.isArray(r)?r[0]:r).y, W=bounding.width;
-    return [{type:'line', attrs:{coordinates:[{x:0,y},{x:W,y}]}, styles:{color:'#2962ff', size:2, style:'solid'}, ignoreEvent:true},
-      {type:'text', attrs:{x:4, y:y-3, text:d.txt, align:'left', baseline:'bottom'}, styles:{color:'#fff', size:11, backgroundColor:'#2962ff', borderRadius:2, paddingLeft:4, paddingRight:4, paddingTop:2, paddingBottom:2}, ignoreEvent:true}] },
+    const c=d.c||'#2962ff', L=[{type:'line', attrs:{coordinates:[{x:0,y},{x:W,y}]}, styles:{color:c, size:d.nl?1.5:2, style:'solid'}, ignoreEvent:true}];
+    if (!d.nl) L.push({type:'text', attrs:{x:4, y:y-3, text:d.txt, align:'left', baseline:'bottom'}, styles:{color:'#fff', size:11, backgroundColor:c, borderRadius:2, paddingLeft:4, paddingRight:4, paddingTop:2, paddingBottom:2}, ignoreEvent:true});
+    return L },
   createYAxisFigures: ({chart, overlay, bounding}) => { const d=overlay.extendData; if (!d) return [];
-    const r=chart.convertToPixel([{timestamp:d.t, value:d.p}],{paneId:'candle_pane'}); const y=(Array.isArray(r)?r[0]:r).y;
-    return [{type:'text', attrs:{x:0, y, text:fmt(d.p,1), align:'left', baseline:'middle'}, styles:{color:'#fff', size:12, backgroundColor:'#2962ff', borderRadius:2, paddingLeft:4, paddingRight:4, paddingTop:3, paddingBottom:3}, ignoreEvent:true}] }
+    const r=chart.convertToPixel([{timestamp:d.t, value:d.p}],{paneId:'candle_pane'}); const y=(Array.isArray(r)?r[0]:r).y; if (d.nl && (y<0 || y>bounding.height)) return [];
+    return [{type:'text', attrs:{x:0, y, text:fmt(d.p,1), align:'left', baseline:'middle'}, styles:{color:'#fff', size:d.nl?11:12, backgroundColor:d.c||'#2962ff', borderRadius:2, paddingLeft:4, paddingRight:4, paddingTop:d.nl?2:3, paddingBottom:d.nl?2:3}, ignoreEvent:true}] }
 });
 // pre/post-market cena na VSEH intervalih (kot TV: 'Pre/post market price line' + oznaka na cenovni osi)
 reg({ name:'extLine', totalStep:2, needDefaultPointFigure:false,
@@ -2490,9 +2531,11 @@ function extDraw(){
   chart.createOverlay({name:'extLine', groupId:'ext', lock:true, points:[{timestamp:t, value:e.p},{timestamp:t, value:e.p}], extendData:{t, p:e.p, c, last:L[L.length-1].close, pt:fmt(e.p,pp), txt:(e.s==='pre'?'Pre':'Post')}});
 }
 function posDraw(){
-  chart.removeOverlay({groupId:'pos'}); const L=chart.getDataList(); if (!L.length) return;
-  for (const f of POS.fut) chart.createOverlay({name:'perpLine', groupId:'pos', lock:true, points:[{timestamp:L[L.length-1].timestamp, value:f.average_price},{timestamp:L[L.length-1].timestamp, value:f.average_price}],
-    extendData:{t:L[L.length-1].timestamp, p:f.average_price, txt:'PERP '+(f.size<0?'S ':'L ')+fmt(Math.abs(f.btc),3)+' '+OPT.cur+' @ '+fmt(f.average_price,1)+' · P&L '+(f.lin?usd(f.plUsd):(f.plBtc>=0?'+':'')+f.plBtc.toFixed(4)+' '+OPT.cur+' ≈ '+usd(f.plUsd))}});
+  chart.removeOverlay({groupId:'pos'}); DLBL.pos=[]; const L=chart.getDataList(); if (!L.length) return dlblDraw();
+  for (const f of POS.fut){ if (DASH.on) DLBL.pos.push({p:f.average_price, c:'#2962ff', txt:'PERP '+(f.size<0?'S ':'L ')+fmt(Math.abs(f.btc),3)+' @ '+kfmt(f.average_price)});
+  chart.createOverlay({name:'perpLine', groupId:'pos', lock:true, points:[{timestamp:L[L.length-1].timestamp, value:f.average_price},{timestamp:L[L.length-1].timestamp, value:f.average_price}],
+    extendData:{t:L[L.length-1].timestamp, p:f.average_price, nl:DASH.on, txt:'PERP '+(f.size<0?'S ':'L ')+fmt(Math.abs(f.btc),3)+' '+OPT.cur+' @ '+fmt(f.average_price,1)+' · P&L '+(f.lin?usd(f.plUsd):(f.plBtc>=0?'+':'')+f.plBtc.toFixed(4)+' '+OPT.cur+' ≈ '+usd(f.plUsd))}}) }
+  dlblDraw();
   if (!POS.list.length) return;
   const last=L[L.length-1];
   const list=POS.list.map(x=>({exp:x.exp, open:x.open, K:x.K, cp:x.cp, size:x.size, be: x.average_price_usd!=null ? (x.cp==='P' ? x.K-x.average_price_usd : x.K+x.average_price_usd) : null}));
@@ -2556,8 +2599,8 @@ function dashEnter(){
   DASH.on=true; closePop(); closeDtb(); document.body.classList.add('dash');
   $('#dp1b').appendChild($('#chart'));
   const o=$('#optCard'); if (o) o.remove();
-  $('#dfk').innerHTML=DASH_FK.map(([n,l,k])=>'<button data-k="'+n+'"'+(k==='chain'?' title="Options chain (klik na strike v radarju odpre chain pri tem striku)"':'')+'><kbd>F'+n+'</kbd>'+l+'</button>').join('');
-  applyStyles(); riskDraw(); srDraw(); dashPanes(true);
+  $('#dfk').innerHTML=DASH_FK.map(([n,l,k])=>'<button data-k="'+n+'"'+(k==='chain'?' title="Options chain (klik na strike v radarju odpre chain pri tem striku)"':'')+'><kbd>F'+n+'</kbd>'+l+'</button>').join(''); bkDueFk();
+  dashPanes(true); applyStyles(); riskDraw(); srDraw(); posDraw(); bkDueFk();
   if (!OPT_SYMS[state.sym]) pick(LS.get('dashCoin','BTC')==='ETH' ? 'ETH-PERP' : 'BTC-PERP'); else if (!OPT.on) optOn();
   clearInterval(DASH.timer); DASH.timer=setInterval(dashTick, 1000); dashTick(); dashRender();
 }
@@ -2566,13 +2609,23 @@ function dashExit(){
   $('#app').insertBefore($('#chart'), $('#wl'));
   for (const id of ['#dp2b','#dp3b','#dp4b','#dp5b']) $(id).innerHTML='';   // brez podvojenih id-jev s kartico Opcije
   clearInterval(DASH.timer); dashMsg('');
-  dashPanes(false); applyStyles(); riskDraw(); srDraw(); grkDraw();
+  dashPanes(false); applyStyles(); riskDraw(); srDraw(); grkDraw(); posDraw(); chart.removeOverlay({groupId:'dlbl'});
   if (OPT.on && OPT_CARD_ARGS) optCard(...OPT_CARD_ARGS);
 }
+/* Dashboard = graf za trejdanje, ne za analizo: BREZ podoken (RSI+MFI, Funding, DVOL/RV, volumen, vsi indikatorji v svojem podoknu) –
+   samo glavni graf s svečami čez cel panel 1. Na grafu ostanejo MA-ji, risbe (fraktali), črte Tveganja / po trejdu, Strike Radar, pozicije, IV stožec.
+   Indikatorji se samo odstranijo z grafa: state.inds in shranjene nastavitve (inds2, indHidden, maHidden …) ostanejo nespremenjeni;
+   ob vrnitvi v TV look se dodajo v istem vrstnem redu (addInd) in z istimi višinami podoken kot prej. */
+const dashHides = o => { const m=indMeta(o.name); return !!m && (!m[2] || o.name==='LVOL') };
 function dashPanes(on){
-  const ids=[...new Set(state.inds.map(o=>indMeta(o.name)).filter(m=>m && !m[2]).map(m=>'pane_'+m[0]).concat(['pane_IVRV']))];
-  if (on){ DASH.ph={}; for (const id of ids){ let h=null; try { const z=chart.getSize(id); h=z&&z.height } catch(e){} if (h>0){ DASH.ph[id]=h; try { chart.setPaneOptions({id, height:60}) } catch(e){} } } }
-  else { const ph=DASH.ph||{}; for (const id of ids){ const h = id==='pane_IVRV' ? (isM()?120:150) : ph[id]; if (h>0) try { chart.setPaneOptions({id, height:h}) } catch(e){} } DASH.ph=null }
+  if (on){ if (DASH.hid) return; DASH.ph={}; DASH.hid=[];
+    const hp=id=>{ try { const z=chart.getSize(id); if (z && z.height>0) DASH.ph[id]=z.height } catch(e){} };
+    for (const o of state.inds){ if (!dashHides(o)) continue; if (paneOf(o.name)!=='candle_pane') hp(paneOf(o.name)); rmInd(o.name); DASH.hid.push(o.name) }
+    hp('pane_IVRV'); chart.removeIndicator({name:'IVRV', paneId:'pane_IVRV'}) }
+  else { if (!DASH.hid) return; const ph=DASH.ph||{}, H=new Set(DASH.hid); DASH.hid=null; DASH.ph=null;
+    for (const o of state.inds) if (H.has(o.name)) addInd(o);
+    if (OPT.on) chart.createIndicator({name:'IVRV', paneId:'pane_IVRV'}, false, {height: ph.pane_IVRV || (isM()?120:150)});
+    for (const id in ph) try { chart.setPaneOptions({id, height:ph[id]}) } catch(e){} }
 }
 function dashCoin(c){ c = c==='ETH' ? 'ETH' : 'BTC'; LS.set('dashCoin', c); if (state.sym!==c+'-PERP') pick(c+'-PERP'); dashRender() }
 /* ---- ukazna vrstica ---- */
