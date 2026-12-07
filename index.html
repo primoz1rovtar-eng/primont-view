@@ -335,6 +335,23 @@ body.dash #grk,body.dash #fab{display:none!important}
 #dfk button kbd{color:#6d8eff;font-family:inherit;font-weight:700}
 #dfk button.on{background:#2b4cff;color:#fff}#dfk button.on kbd{color:#fff}
 #dfk button.prep{color:#4d5878}
+#dchain{position:fixed;top:37px;bottom:29px;left:3px;right:3px;z-index:45;display:flex;flex-direction:column;background:#0a0f1c;border:1px solid #2b4cff;box-shadow:0 8px 40px #000c}
+#dchain header{display:flex;align-items:center;gap:8px;height:28px;flex:none;padding:0 8px;background:#131c34;border-bottom:1px solid #1a2440;font-size:11px;white-space:nowrap}
+#dchain header i{font-style:normal;color:#6d8eff;font-weight:700}#dchain header b{letter-spacing:.05em}#dchain header select{font:inherit;background:#0a0f1c;color:#dfe5f2;border:1px solid #1a2440}
+#dchain header .chX{margin-left:auto;background:none;border:0;color:#dfe5f2;font-size:14px;cursor:pointer}
+.chb{flex:1;overflow:auto;padding:0 8px 4px;min-height:0}
+.dlg.chn{width:min(1180px,96vw);max-height:86vh}.dlg.chn header{font-size:15px;gap:10px}.dlg.chn .chh{font-size:12px;font-weight:400}.dlg.chn .chb{padding:0 12px 10px}
+table.chT{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12px}
+table.chT th{position:sticky;top:0;background:var(--pop,#131722);color:#7f8bab;font-weight:500;padding:2px 6px;z-index:1}
+table.chT tr.chs th{top:0;text-align:center;letter-spacing:.1em}table.chT tr:nth-child(2) th{top:19px}
+body.dash table.chT th{background:#0a0f1c}
+table.chT td{padding:2px 6px;border-top:1px solid #ffffff0d;white-space:nowrap}
+table.chT td.r,table.chT th.r{text-align:right}
+table.chT td.k,table.chT th.k{text-align:center;font-weight:600;background:#ffffff08;cursor:pointer}
+table.chT tr.atm td{border-top:1px solid #ffb54788}
+table.chT tr.hl td{background:#2b4cff33}table.chT tr.hl td.k{background:#2b4cff;color:#fff}
+table.chT td.cha a{color:#6d8eff;text-decoration:none;padding:0 3px;border:1px solid #6d8eff55;border-radius:3px;font-size:11px}
+table.chT td.cha a:hover{background:#6d8eff33}
 span.lqd{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 4px 0 0;vertical-align:middle}
 #dgrid .ptcLegs,#optCard .ptcLegs{margin:2px 0 4px;padding:3px 6px;border-left:2px solid #6d8eff55}
 .ptcDel{color:#ff5f73;text-decoration:none;margin-left:4px}
@@ -1019,7 +1036,7 @@ const item = (v, label, icon, on, kbd) => '<div class="it'+(on?' on':'')+'" data
 const modal = $('#modal'), dlg = $('#dlg');
 function openModal(html){ dlg.innerHTML = html; modal.classList.add('open'); const x=dlg.querySelector('[data-x]'); if (x) x.onclick=closeModal;
   const i=dlg.querySelector('input[type=search]'); if (i && matchMedia('(pointer:fine)').matches){ i.focus(); const v=i.value; i.value=''; i.value=v } }
-const closeModal = () => modal.classList.remove('open');
+const closeModal = () => { modal.classList.remove('open'); dlg.classList.remove('chn') };
 modal.addEventListener('pointerdown', e => { if (e.target===modal) closeModal() });
 
 /* ---------- iskanje simbola ---------- */
@@ -1772,7 +1789,7 @@ async function srTick(){
   try { const [book, dv]=await Promise.all([rpc('public/get_book_summary_by_currency',{currency:cur, kind:'option'}),
       rpc('public/get_volatility_index_data',{currency:cur, start_timestamp:now-10*60e3, end_timestamp:now, resolution:'60'})]);
     if (cur!==OPT.cur) return; OPT.book=book||[]; OPT.bookT=now; const L=(dv&&dv.data)||[]; if (L.length) SR.dv[cur]={v:L[L.length-1][4], t:now};
-    srDraw(); optCardRefresh() } catch(e){}
+    srDraw(); optCardRefresh(); if (chainOn() && cur===OPT.cur) chainRender() } catch(e){}
 }
 function srHtml(){
   const r=srData();
@@ -1794,13 +1811,13 @@ function srTableHtml(r){
   const sp=v=>v==null?'':'<span class="om">'+(v>=0?'+':'')+v.toFixed(1)+'%</span>';
   const cell=(x, Kt, cp)=>{ if (Kt==null) return '<td colspan="6" class="om">'+cp+': pas pod 0 (razdalja ≥ 100 %)</td>'; if (!x) return '<td colspan="6" class="om">'+cp+' pas '+kfmt(Kt)+' '+sp((Kt/r.S-1)*100)+' – ni likvidnega strika</td>';
     const col=cp==='C'?'#26a69a':'#ec407a';
-    return '<td>'+lqDot(x)+'<a href="#" class="srPick" data-n="'+esc(x.n)+'" style="color:'+col+'" title="Prenesi v Pre-trade check">'+cp+' '+kfmt(x.K)+'</a>'+(x.ok?'':' <span title="znotraj pasu – ni likvidnega strika za pasom" style="color:#ff9800">⚠</span>')+'<br><span class="om">pas '+kfmt(Kt)+' · OI '+fmt(x.oi,0)+'</span></td>'+
+    return '<td>'+lqDot(x)+'<a href="#" class="srPick" data-n="'+esc(x.n)+'" style="color:'+col+'" title="Odpri options chain pri tem striku">'+cp+' '+kfmt(x.K)+'</a>'+(x.ok?'':' <span title="znotraj pasu – ni likvidnega strika za pasom" style="color:#ff9800">⚠</span>')+'<br><span class="om">pas '+kfmt(Kt)+' · OI '+fmt(x.oi,0)+'</span></td>'+
       '<td>'+x.bid.toFixed(4)+'<br><span class="om">±'+x.spr.toFixed(0)+'% '+lqDepTxt(x)+'</span></td><td>'+(x.iv!=null?x.iv.toFixed(0):'—')+'</td><td>'+x.delta.toFixed(2)+'</td><td>$'+fmt(x.premUsd,0)+'</td><td>$'+fmt(x.theta,1)+'</td>' };
   const rows=r.rows.map(x=>{ const lab='<td rowspan="'+(cfg.put&&x.on?2:1)+'"><label style="display:flex;gap:3px;align-items:center"><input type="checkbox" class="srEx" data-c="'+x.code+'"'+(x.on?' checked':'')+'>'+dmyU(x.ts)+'</label><span class="om">'+(x.days<1?(x.days*24).toFixed(0)+' h':x.days.toFixed(1)+' d')+'</span></td>';
     if (!x.on) return '<tr style="opacity:.5">'+lab+'<td colspan="6" class="om">izklopljeno</td></tr>';
     return '<tr>'+lab+cell(x.call, x.Kc, 'C')+'</tr>'+(cfg.put ? '<tr>'+cell(x.put, x.Kp, 'P')+'</tr>' : '') }).join('');
   return h+(r.rows.length ? '<table><tr><th>Expiry</th><th>Strike</th><th>Bid '+U+'</th><th>IV</th><th>Δ</th><th>Prem.</th><th>Θ/dan</th></tr>'+rows+'</table>' : '<div class="om">Ni expiryjev do '+cfg.maxD+' dni.</div>')+
-    '<div class="om">Na kontrakt (1 '+OPT.cur+'): bid, prem. = bid × underlying (USD, prodaja po bidu), Δ in Θ = Black-Scholes iz Deribit mark IV. Predlagan je najbližji likviden strike ZA pasom; ⚠ = za pasom ni likvidnega, prikazan najbližji znotraj (vsaj 75 % razdalje do pasu). Klik na strike → Pre-trade check.<br>'+lqLegend()+'</div>';
+    '<div class="om">Na kontrakt (1 '+OPT.cur+'): bid, prem. = bid × underlying (USD, prodaja po bidu), Δ in Θ = Black-Scholes iz Deribit mark IV. Predlagan je najbližji likviden strike ZA pasom; ⚠ = za pasom ni likvidnega, prikazan najbližji znotraj (vsaj 75 % razdalje do pasu). Klik na strike → options chain (od tam Pre-trade ali Deribit).<br>'+lqLegend()+'</div>';
 }
 const lqLegend = () => 'Likvidnost: <span class="lqd" style="background:'+LQ_COL.g+'"></span>proda se · <span class="lqd" style="background:'+LQ_COL.o+'"></span>tanko · <span class="lqd" style="background:'+LQ_COL.x+'"></span>nelikvidno (OI, spread, ×bid globina = koliko prodaš po bidu, order book na 60 s); na grafu velikost oznake = OI.';
 function srBind(c){
@@ -1816,10 +1833,81 @@ function srBind(c){
     el.onchange=()=>{ const v=+el.value; if (!isFinite(v) || v<0){ el.value = per ? LQ.cfg[k][OPT.cur] : LQ.cfg[k]; return }
       if (per) LQ.cfg[k]={...LQ.cfg[k], [OPT.cur]:v}; else LQ.cfg[k]=v; lqSave(); srDraw(); el.blur(); optCardRefresh() } }
   c.querySelectorAll('.srEx').forEach(el=>{ el.onchange=()=>{ const s=new Set(SR.cfg.ex||[]); el.checked ? s.delete(el.dataset.c) : s.add(el.dataset.c); SR.cfg.ex=[...s].slice(-60); srSave(); srDraw(); el.blur(); optCardRefresh() } });
-  c.querySelectorAll('.srPick').forEach(el=>{ el.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const p=el.dataset.n.split('-');
-    Object.assign(PTC.f, {type:'opt', exp:p[1], K:+p[2], cp:p[3], dir:'sell'}); ptcReset(); PTC.open=true; optCardRefresh(); toast('Prenešeno v Pre-trade check: '+el.dataset.n) } });
+  // klik na strike -> options chain pri tem expiryju, pomaknjen na strike in poudarjen (od tam Pre-trade ali Deribit)
+  c.querySelectorAll('.srPick').forEach(el=>{ el.onclick=e=>{ e.preventDefault(); e.stopPropagation(); chainOpen(el.dataset.n) } });
 }
 /* ---------- END STRIKE RADAR ---------- */
+/* ---------- OPTIONS CHAIN: calli | strike | puti za izbran expiry (public/get_book_summary_by_currency = OPT.book, osveženo na 60 s) ----------
+   Odpre se s klikom na strike v Strike Radarju (pomaknjen na ta strike in poudarjen), v Dashboardu tudi F5 / ukaz CHAIN.
+   Dashboard: prekrivno okno nad mrežo panelov; TV look: modalno okno. Globina na bidu (best_bid_amount) iz public/get_order_book (depth=1)
+   samo za ±4 vrstice okoli poudarjenega strika, isti predpomnilnik 60 s in vrsta pubQ kot Strike Radar. Samo branje – noben gumb ne pošlje naročila. */
+const CH = {open:false, code:null, K:null, cp:null, scroll:true};
+const chainOn = () => CH.open && (DASH.on ? !!$('#dchain') : modal.classList.contains('open') && dlg.classList.contains('chn'));
+function chainOpen(n){
+  if (!OPT.on || !(OPT.book||[]).length) return toast('Option chain se še nalaga – poskusi čez nekaj sekund');
+  const exps=chainExps(OPT.book, OPT.cur, Date.now()); if (!exps.length) return toast('Ni expiryjev za '+OPT.cur);
+  const p=n ? String(n).split('-') : null;
+  if (p && p.length===4 && exps.includes(p[1])) Object.assign(CH, {code:p[1], K:+p[2], cp:p[3]});
+  else { const pf=PTC.f.type==='opt' && exps.includes(PTC.f.exp) ? PTC.f.exp : null; Object.assign(CH, {code: exps.includes(CH.code) ? CH.code : pf || exps[Math.min(1, exps.length-1)], K:null, cp:null}) }
+  CH.open=true; CH.scroll=true; chainRender();
+}
+function chainClose(){ CH.open=false; const d=$('#dchain'); if (d) d.remove(); if (dlg.classList.contains('chn')) closeModal(); $('#dfk') && $('#dfk').querySelectorAll('button').forEach(b=>{ if (b.dataset.k==='5') b.classList.remove('on') }) }
+function chainBody(){
+  const exps=chainExps(OPT.book, OPT.cur, Date.now()), S=OPT.S, U=CUNIT[OPT.cur];
+  if (!exps.includes(CH.code)) CH.code=exps[0];
+  const r=chainRows(OPT.book, OPT.cur, CH.code, S, Date.now()), hk = CH.K!=null ? CH.K : (r.atm>=0 ? r.rows[r.atm].K : null);
+  const eo=exps.map(c=>{ const t=expTs(c); return '<option value="'+c+'"'+(c===CH.code?' selected':'')+'>'+dmyU(t)+' ('+Math.max(0,Math.round((t-Date.now())/864e5))+'d)</option>' }).join('');
+  const f4=v=>v==null?'—':v.toFixed(4), iv=v=>v==null?'—':v.toFixed(1), dl=v=>v==null?'—':v.toFixed(2), oi=v=>v?fmt(v, v<10?1:0):'—';
+  const side=(o, cp)=>{ if (!o) return '<td colspan="7" class="mu">—</td>';
+    const d=LQ.dep[o.n], dep = d && Date.now()-d.t<180e3 ? (d.amt>=100?fmt(d.amt,0):d.amt.toFixed(d.amt<10?1:0)) : '·';
+    const act='<td class="cha"><a href="#" class="chPt" data-n="'+esc(o.n)+'" title="Pre-trade: predizpolni obrazec (prodaj '+esc(o.n)+')">PT</a> <a href="'+esc(deribitUrl(o.n))+'" target="_blank" rel="noopener" class="chDrb" title="Odpri '+esc(o.n)+' na Deribitu (nov zavihek)">↗</a></td>';
+    const nums='<td class="r">'+f4(o.bid)+'</td><td class="r">'+f4(o.ask)+'</td><td class="r">'+iv(o.iv)+'</td><td class="r">'+dl(o.delta)+'</td><td class="r mu">'+oi(o.oi)+'</td><td class="r mu" title="best_bid_amount (order book, ±4 vrstice okoli poudarjenega strika)">'+dep+'</td>';
+    return cp==='C' ? act+nums : nums+act };
+  const rows=r.rows.map((x,i)=>{ const hl=x.K===hk;
+    return '<tr class="'+(hl?'hl':'')+(i===r.atm?' atm':'')+'" data-k="'+x.K+'">'+
+      side(x.C,'C')+'<td class="k'+(hl?' hl':'')+'">'+fmt(x.K,0)+(i===r.atm?' <span class="mu">ATM</span>':'')+'</td>'+side(x.P,'P')+'</tr>' }).join('');
+  const hd='<tr><th></th><th class="r">BID</th><th class="r">ASK</th><th class="r">IV</th><th class="r">Δ</th><th class="r">OI</th><th class="r">×BID</th><th class="k">STRIKE</th><th class="r">BID</th><th class="r">ASK</th><th class="r">IV</th><th class="r">Δ</th><th class="r">OI</th><th class="r">×BID</th><th></th></tr>';
+  return {r, hk, head:'<select id="chExp" title="Expiry">'+eo+'</select> <span class="mu">'+OPT.cur+' · cena '+kfmt(S)+' · cene v '+U+' na 1 '+OPT.cur+' · '+(OPT.bookT?'osveženo '+new Date(OPT.bookT).toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'}):'')+'</span>',
+    table: r.rows.length ? '<table class="chT"><tr class="chs"><th colspan="7">CALL</th><th></th><th colspan="7">PUT</th></tr>'+hd+rows+'</table>' : '<div class="dmsg">Ni strikov za '+esc(CH.code)+'.</div>',
+    foot:'<div class="om">IV = Deribit mark IV, Δ = Black-Scholes (mark IV), OI in ×BID (globina na bidu = koliko prodaš po bidu) v '+U+'. PT = predizpolni Pre-trade (samo simulacija), ↗ = stran instrumenta na deribit.com. Esc zapre.</div>'};
+}
+function chainRender(){
+  if (!CH.open) return; const b=chainBody();
+  let sc=null;
+  if (DASH.on){ let d=$('#dchain'); const keep=d && !CH.scroll ? d.querySelector('.chb').scrollTop : null;
+    if (!d){ d=document.createElement('section'); d.id='dchain'; $('#dash').appendChild(d) }
+    d.innerHTML=dashPal('<header><i>5</i><b>OPTIONS CHAIN</b> '+b.head+'<button class="chX" title="Zapri (Esc / F5)">✕</button></header><div class="chb">'+b.table+b.foot+'</div>');
+    $('#dfk').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.k==='5'));
+    sc=d.querySelector('.chb'); if (keep!=null) sc.scrollTop=keep }
+  else { const was=modal.classList.contains('open') && dlg.classList.contains('chn'), keep=was && !CH.scroll ? (dlg.querySelector('.chb')||{}).scrollTop : null;
+    const h='<header>Options chain <span class="chh">'+b.head+'</span><button data-x>✕</button></header><div class="chb">'+b.table+b.foot+'</div>';
+    if (was){ dlg.innerHTML=h; const x=dlg.querySelector('[data-x]'); if (x) x.onclick=chainClose } else { openModal(h); dlg.classList.add('chn'); const x=dlg.querySelector('[data-x]'); if (x) x.onclick=chainClose }
+    sc=dlg.querySelector('.chb'); if (keep!=null) sc.scrollTop=keep }
+  const root = DASH.on ? $('#dchain') : dlg;
+  if (CH.scroll){ const tr=root.querySelector('tr.hl'); if (tr && sc) sc.scrollTop=Math.max(0, tr.offsetTop - sc.clientHeight/2 + tr.offsetHeight/2); CH.scroll=false }
+  const ex=root.querySelector('#chExp'); if (ex) ex.onchange=()=>{ CH.code=ex.value; CH.K=null; CH.cp=null; CH.scroll=true; chainRender(); ex.blur() };
+  const cx=root.querySelector('.chX'); if (cx) cx.onclick=e=>{ e.preventDefault(); chainClose() };
+  root.querySelectorAll('.chPt').forEach(a=>{ a.onclick=e=>{ e.preventDefault(); e.stopPropagation(); chainPt(a.dataset.n) } });
+  root.querySelectorAll('tr[data-k] td.k').forEach(td=>{ td.onclick=()=>{ CH.K=+td.parentElement.dataset.k; CH.cp=null; chainRender(); chainDepth() } });
+  chainDepth();
+}
+/* globina na bidu za ±4 vrstice okoli poudarjenega strika (samo kar je starejše od 60 s) */
+async function chainDepth(){
+  if (CH.busy || !chainOn()) return; const r=chainRows(OPT.book, OPT.cur, CH.code, OPT.S, Date.now()); if (!r.rows.length) return;
+  const hk=CH.K!=null ? CH.K : r.rows[Math.max(0,r.atm)].K, i0=Math.max(0, r.rows.findIndex(x=>x.K===hk)), now=Date.now();
+  const names=r.rows.slice(Math.max(0,i0-4), i0+5).flatMap(x=>[x.C, x.P]).filter(o=>o && o.bid>0).map(o=>o.n).filter(n=>!LQ.dep[n] || now-LQ.dep[n].t>60e3);
+  if (!names.length) return; CH.busy=true; let n=0;
+  try { for (const nm of names){ if (!chainOn()) break;
+      try { const b=await pubQ('public/get_order_book',{instrument_name:nm, depth:1}); LQ.dep[nm]={amt:+(b && b.best_bid_amount)||0, bid:b && b.best_bid_price, t:Date.now()}; n++ }
+      catch(e){ if (/too_many|10028/i.test(String(e && (e.message||e.code)))) break } } }
+  finally { CH.busy=false }
+  if (n && chainOn()) chainRender();
+}
+/* vrstica chaina -> Pre-trade (prodaj 1 nogo te opcije; smer in količino uporabnik nastavi v obrazcu) */
+function chainPt(n){ const p=String(n).split('-'); if (p.length!==4) return;
+  Object.assign(PTC.f, {type:'opt', exp:p[1], K:+p[2], cp:p[3], dir:'sell'}); ptcSave(); ptcReset(); PTC.open=true; chainClose();
+  if (DASH.on){ dashRender(); dashFlash('pt'); dashMsg('Pre-trade predizpolnjen: '+n+' → vpiši količino in Simuliraj (panel 4)', 'ok') }
+  else { optCardRefresh(); const c=$('#optCard'); if (c){ c.classList.remove('min'); const h=c.querySelector('#ptcHdr'); if (h) h.scrollIntoView({block:'start'}) } toast('Prenešeno v Pre-trade check: '+n) } }
 /* ---------- TVEGANJE: margin-call nivo + stress test (v brskalniku, brez EliteDeska) ----------
    Portfelj se prevrednoti po Black-Scholesu (opcije, Deribit mark IV), futures/perp linearno/inverzno,
    collateral (BTC/ETH) po novi ceni. MM pri novi ceni = k × najslabša izguba v mreži šokov (±15 %, vol gor ob padcu),
@@ -2452,7 +2540,8 @@ const DASH_PANEL = {chart:'#dp1', risk:'#dp2', radar:'#dp3', pt:'#dp4', fund:'#d
 const DASH_HELP = 'UKAZI (velike/male črke vseeno, ↑ ↓ zgodovina, Esc zapre)\n'+
   '  BTC | ETH                     preklop coina (F8)\n'+
   '  TV | DASH                     videz aplikacije\n'+
-  '  GRAF RISK RADAR PT CHAIN FUND fokus/povečava panela (F1–F6, ponovno = nazaj)\n'+
+  '  GRAF RISK RADAR PT FUND       fokus/povečava panela (F1–F4, F6; ponovno = nazaj)\n'+
+  '  CHAIN                         options chain (F5; klik na strike v radarju = chain pri tem striku)\n'+
   '  PT SELL 0.2 C99000 13DEC      predizpolni Pre-trade (tudi BUY, P84000, 27DEC26, 99KC, PERP, SPOT)\n'+
   '  EXPORT                        izvoz nastavitev (F7)';
 const dashMode = () => LS.get('viewMode','tv')==='dash' ? 'dash' : 'tv';
@@ -2467,13 +2556,13 @@ function dashEnter(){
   DASH.on=true; closePop(); closeDtb(); document.body.classList.add('dash');
   $('#dp1b').appendChild($('#chart'));
   const o=$('#optCard'); if (o) o.remove();
-  $('#dfk').innerHTML=DASH_FK.map(([n,l,k])=>'<button data-k="'+n+'"'+(k==='chain'?' class="prep" title="Option chain – pripravljeno za del B"':'')+'><kbd>F'+n+'</kbd>'+l+'</button>').join('');
+  $('#dfk').innerHTML=DASH_FK.map(([n,l,k])=>'<button data-k="'+n+'"'+(k==='chain'?' title="Options chain (klik na strike v radarju odpre chain pri tem striku)"':'')+'><kbd>F'+n+'</kbd>'+l+'</button>').join('');
   applyStyles(); riskDraw(); srDraw(); dashPanes(true);
   if (!OPT_SYMS[state.sym]) pick(LS.get('dashCoin','BTC')==='ETH' ? 'ETH-PERP' : 'BTC-PERP'); else if (!OPT.on) optOn();
   clearInterval(DASH.timer); DASH.timer=setInterval(dashTick, 1000); dashTick(); dashRender();
 }
 function dashExit(){
-  DASH.on=false; DASH.max=null; document.body.classList.remove('dash'); $('#dgrid').classList.remove('max');
+  DASH.on=false; DASH.max=null; document.body.classList.remove('dash'); $('#dgrid').classList.remove('max'); const dch=$('#dchain'); if (dch){ dch.remove(); CH.open=false }
   $('#app').insertBefore($('#chart'), $('#wl'));
   for (const id of ['#dp2b','#dp3b','#dp4b','#dp5b']) $(id).innerHTML='';   // brez podvojenih id-jev s kartico Opcije
   clearInterval(DASH.timer); dashMsg('');
@@ -2519,7 +2608,7 @@ function dashPt(p){
 /* ---- paneli: fokus / povečava ---- */
 function dashFlash(k){ const el=$(DASH_PANEL[k]); if (!el) return; el.classList.add('flash'); clearTimeout(dashFlash.t); dashFlash.t=setTimeout(()=>el.classList.remove('flash'), 900) }
 function dashFocus(k, fromCmd){
-  if (k==='chain'){ dashMsg('CHAIN: prikaz option chaina še ne obstaja – gumb F5 je pripravljen za del B', 'err'); return }
+  if (k==='chain'){ if (chainOn()){ chainClose(); if (fromCmd) dashMsg('Options chain zaprt', 'ok') } else { chainOpen(null); if (fromCmd && CH.open) dashMsg('Options chain '+OPT.cur+' '+CH.code+' (F5 ali Esc = zapri)', 'ok') } return }
   const g=$('#dgrid'), tgt = k==='fund' ? 'fund' : k;
   const next = tgt && DASH.max!==tgt ? tgt : null;
   DASH.max=next; g.classList.toggle('max', !!next);
@@ -2600,10 +2689,10 @@ function dashRadar(){
     legs.forEach(([cp, o, Kt, col], i)=>{ const e0 = i===0 ? '<td rowspan="'+legs.length+'">'+exp+'</td>' : '';
       if (Kt==null){ rows.push('<tr>'+e0+'<td colspan="6" class="mu">'+cp+': pas pod 0</td></tr>'); return }
       if (!o){ rows.push('<tr>'+e0+'<td colspan="6" class="mu">'+cp+' pas '+kfmt(Kt)+' – ni likvidnega strika</td></tr>'); return }
-      rows.push('<tr>'+e0+'<td>'+lqDot(o)+'<a href="#" class="srPick" data-n="'+esc(o.n)+'" style="color:'+col+'" title="Prenesi v Pre-trade (panel 4)">'+cp+' '+kfmt(o.K)+'</a>'+(o.ok?'':' <span class="wa" title="znotraj pasu – za pasom ni likvidnega strika">⚠</span>')+' <span class="mu">'+(o.pct>=0?'+':'')+o.pct.toFixed(1)+'%</span></td>'+
+      rows.push('<tr>'+e0+'<td>'+lqDot(o)+'<a href="#" class="srPick" data-n="'+esc(o.n)+'" style="color:'+col+'" title="Odpri options chain pri tem striku (F5)">'+cp+' '+kfmt(o.K)+'</a>'+(o.ok?'':' <span class="wa" title="znotraj pasu – za pasom ni likvidnega strika">⚠</span>')+' <span class="mu">'+(o.pct>=0?'+':'')+o.pct.toFixed(1)+'%</span></td>'+
         '<td class="r">'+o.bid.toFixed(4)+'</td><td class="r mu" title="best_bid_amount: koliko prodaš po bidu">'+lqDepTxt(o)+'</td><td class="r">'+(o.iv!=null?o.iv.toFixed(0):'—')+'</td><td class="r">'+o.delta.toFixed(2)+'</td><td class="r">'+fmt(o.theta,1)+'</td></tr>') }) }
   return h+(rows.length ? '<table><tr><th>EXP</th><th>STRIKE</th><th class="r">BID '+CUNIT[OPT.cur]+'</th><th class="r">×BID</th><th class="r">IV</th><th class="r">Δ</th><th class="r">Θ$</th></tr>'+rows.join('')+'</table>' : '<div class="dmsg">Ni expiryjev do '+cfg.maxD+' dni.</div>')+
-    '<div class="om">Na 1 '+OPT.cur+' · Δ, Θ$/dan = Black-Scholes (mark IV) · klik na strike → Pre-trade.<br>'+lqLegend()+'</div>';
+    '<div class="om">Na 1 '+OPT.cur+' · Δ, Θ$/dan = Black-Scholes (mark IV) · klik na strike → options chain (F5).<br>'+lqLegend()+'</div>';
 }
 function dashPtHtml(){
   return '<div class="dpt">'+ptcFormHtml()+'</div>'+
@@ -2687,7 +2776,7 @@ document.addEventListener('keydown', e => {
   if (e.altKey && k==='f'){ e.preventDefault(); startTool('fibonacciLine'); return }
   if (e.key==='/'){ e.preventDefault(); indDialog(); return }
   if ((e.key==='Delete'||e.key==='Backspace') && selectedId){ snapshot(); chart.removeOverlay({id:selectedId}); selectedId=null; closeDtb(); saveDrawings(); renderLeft(); return }
-  if (e.key==='Escape'){ if (DASH.on && DASH.max && !modal.classList.contains('open') && !pop.classList.contains('open')) dashFocus(null); closePop(); closeModal(); cancelTool(); return }
+  if (e.key==='Escape'){ if (CH.open && chainOn()){ chainClose(); return } if (DASH.on && DASH.max && !modal.classList.contains('open') && !pop.classList.contains('open')) dashFocus(null); closePop(); closeModal(); cancelTool(); return }
   if (DASH.on && /^[a-z0-9?]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !modal.classList.contains('open')){ e.preventDefault(); const c=$('#cmd'); c.focus(); c.value+=e.key; return }
   if (/^[a-z0-9]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !modal.classList.contains('open')){ e.preventDefault(); symbolSearch(e.key.toUpperCase()); $('#ssq').dispatchEvent(new Event('input')) }
 });
