@@ -261,172 +261,199 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.4;stro
 #dashBtn{display:none;font-size:11px;font-weight:700;letter-spacing:.06em;color:#9598a1;border:1px solid #2a2a2a;padding:3px 7px;margin:0 2px}
 @media(min-width:1100px){#dashBtn{display:inline-flex}}
 #dash{display:none}
-body.dash{background:#0a0f1c}
+body.dash{background:var(--d-bg,#0a0f1c)}
 body.dash #app{display:none}
-body.dash #dash{position:fixed;inset:0;display:grid;grid-template-rows:34px minmax(0,1fr) 26px;background:#0a0f1c;color:#dfe5f2;font:12px/1.45 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;z-index:5;-webkit-user-select:text;user-select:text}
+body.dash #dash{position:fixed;inset:0;display:grid;grid-template-rows:34px minmax(0,1fr) 26px;background:var(--d-bg,#0a0f1c);color:var(--d-text,#dfe5f2);font:calc(12px*var(--d-fz,1))/1.45 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;z-index:5;-webkit-user-select:text;user-select:text}
 #dash button,#dash input,#dash select{font-family:inherit;border-radius:2px}
-#dash .up{color:#3ad6a4}#dash .dn{color:#ff5f73}#dash .wa{color:#ffb547}#dash .mu,#dash .om{color:#7f8bab}
-#dcmd{display:flex;align-items:center;gap:10px;padding:0 8px;background:#0f1629;border-bottom:1px solid #1a2440;position:relative;white-space:nowrap}
-#dcmd .pr{color:#6d8eff;font-weight:700}
-#cmd{flex:0 1 340px;min-width:160px;background:#0a0f1c;border:1px solid #1a2440;color:#dfe5f2;padding:3px 8px;font-size:12px;text-transform:uppercase;outline:none}
-#cmd:focus{border-color:#2b4cff}
+#dash .up{color:var(--d-up,#3ad6a4)}#dash .dn{color:var(--d-dn,#ff5f73)}#dash .wa{color:var(--d-warn,#ffb547)}#dash .mu,#dash .om{color:var(--d-mute,#7f8bab)}
+#dcmd{display:flex;align-items:center;gap:10px;padding:0 8px;background:var(--d-panel,#0f1629);border-bottom:1px solid var(--d-line,#1a2440);position:relative;white-space:nowrap}
+#dcmd .pr{color:var(--d-acc2,#6d8eff);font-weight:700}
+#cmd{flex:0 1 340px;min-width:160px;background:var(--d-bg,#0a0f1c);border:1px solid var(--d-line,#1a2440);color:var(--d-text,#dfe5f2);padding:3px 8px;font-size:calc(12px*var(--d-fz,1));text-transform:uppercase;outline:none}
+#cmd:focus{border-color:var(--d-acc,#2b4cff)}
 #cmd::placeholder{text-transform:none;color:#4d5878}
-#dcmsg{position:absolute;left:24px;top:31px;z-index:30;max-width:min(720px,90vw);background:#131c34;border:1px solid #1a2440;padding:4px 9px;font-size:11.5px;white-space:pre;display:none;box-shadow:0 6px 18px #000a}
-#dcmsg.on{display:block}#dcmsg.err{color:#ff5f73;border-color:#ff5f7366}#dcmsg.ok{color:#3ad6a4}
+#dcmsg{position:absolute;left:24px;top:31px;z-index:30;max-width:min(720px,90vw);background:var(--d-panel2,#131c34);border:1px solid var(--d-line,#1a2440);padding:4px 9px;font-size:calc(11.5px*var(--d-fz,1));white-space:pre;display:none;box-shadow:0 6px 18px #000a}
+#dcmsg.on{display:block}#dcmsg.err{color:var(--d-dn,#ff5f73);border-color:#ff5f7366}#dcmsg.ok{color:var(--d-up,#3ad6a4)}
 #dtick{display:flex;gap:14px;flex:1 1 auto;overflow:hidden}
 #dtick span{cursor:pointer}#dtick span b{font-weight:600}
 #dtick span.on.btc b:first-child{color:#f7931a}#dtick span.on.eth b:first-child{color:#9b9bff}
-#dtick span:not(.on) b:first-child{color:#7f8bab}
-.dmode{display:flex;border:1px solid #1a2440}
-.dmode button{padding:2px 9px;font-size:11px;font-weight:600;color:#7f8bab}
-.dmode button.on{background:#2b4cff;color:#fff}
-#dlive{font-weight:600;font-size:11px}#dlive.ok{color:#3ad6a4}#dlive.bad{color:#ff5f73}
-#dclock{color:#7f8bab;font-size:11px}
-#dgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:max(330px,calc(100vh - 520px)) max-content max-content;gap:4px;padding:4px;min-height:0;overflow-y:auto;align-content:start;scrollbar-width:thin;scrollbar-color:#1a2440 transparent}
-#dgrid>section{display:flex;flex-direction:column;background:#0f1629;border:1px solid #1a2440;border-radius:0;min-height:0;min-width:0}
-#dgrid>section.flash{outline:1px solid #6d8eff}
+#dtick span:not(.on) b:first-child{color:var(--d-mute,#7f8bab)}
+.dmode{display:flex;border:1px solid var(--d-line,#1a2440)}
+.dmode button{padding:2px 9px;font-size:calc(11px*var(--d-fz,1));font-weight:600;color:var(--d-mute,#7f8bab)}
+.dmode button.on{background:var(--d-acc,#2b4cff);color:#fff}
+#dlive{font-weight:600;font-size:calc(11px*var(--d-fz,1))}#dlive.ok{color:var(--d-up,#3ad6a4)}#dlive.bad{color:var(--d-dn,#ff5f73)}
+#dclock{color:var(--d-mute,#7f8bab);font-size:calc(11px*var(--d-fz,1))}
+#dgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:max(330px,calc(100vh - 520px)) max-content max-content;gap:4px;padding:4px;min-height:0;overflow-y:auto;align-content:start;scrollbar-width:thin;scrollbar-color:var(--d-line,#1a2440) transparent}
+#dgrid>section{display:flex;flex-direction:column;background:var(--d-panel,#0f1629);border:1px solid var(--d-line,#1a2440);border-radius:0;min-height:0;min-width:0}
+#dgrid>section.flash{outline:1px solid var(--d-acc2,#6d8eff)}
 #dp1{grid-column:1/6;grid-row:1}#dp3{grid-column:6/13;grid-row:1}#dp2{grid-column:1/4;grid-row:2}#dp4{grid-column:4/9;grid-row:2}#dp5{grid-column:9/13;grid-row:2}#dp6{grid-column:1/13;grid-row:3}
 #dgrid.max{grid-template-rows:minmax(0,1fr);overflow:hidden}#dgrid.max>section{display:none}#dgrid.max>section.max{display:flex;grid-column:1/-1;grid-row:1/-1}#dgrid.max>section.max .db{overflow:auto}
-#dgrid header{display:flex;align-items:center;gap:8px;height:22px;flex:none;padding:0 8px;background:#131c34;border-bottom:1px solid #1a2440;color:#dfe5f2;font-size:11px;white-space:nowrap;overflow:hidden}
-#dgrid header i{font-style:normal;color:#6d8eff;font-weight:700}
+#dgrid header{display:flex;align-items:center;gap:8px;height:22px;flex:none;padding:0 8px;background:var(--d-panel2,#131c34);border-bottom:1px solid var(--d-line,#1a2440);color:var(--d-text,#dfe5f2);font-size:calc(11px*var(--d-fz,1));white-space:nowrap;overflow:hidden}
+#dgrid header i{font-style:normal;color:var(--d-acc2,#6d8eff);font-weight:700}
 #dgrid header b{font-weight:600;letter-spacing:.05em}
-#dgrid header .dh{margin-left:auto;color:#7f8bab;overflow:hidden;text-overflow:ellipsis}
+#dgrid header .dh{margin-left:auto;color:var(--d-mute,#7f8bab);overflow:hidden;text-overflow:ellipsis}
 #dgrid header .dh b{letter-spacing:0}
 #dtf{display:flex;gap:1px;margin-left:8px}
-#dtf button{padding:0 6px;font-size:10.5px;color:#7f8bab;height:18px}
-#dtf button.on{background:#2b4cff;color:#fff}
-#dgrid .db{flex:1;overflow:auto;padding:6px 8px;min-height:0;scrollbar-width:thin;scrollbar-color:#1a2440 transparent}
+#dtf button{padding:0 6px;font-size:calc(10.5px*var(--d-fz,1));color:var(--d-mute,#7f8bab);height:18px}
+#dtf button.on{background:var(--d-acc,#2b4cff);color:#fff}
+#dgrid .db{flex:1;overflow:auto;padding:6px 8px;min-height:0;scrollbar-width:thin;scrollbar-color:var(--d-line,#1a2440) transparent}
 #dp1 .db{padding:0;position:relative;overflow:hidden}
-#dp1 .db>#chart{position:absolute;inset:0;border-radius:0;background:#0f1629}
+#dp1 .db>#chart{position:absolute;inset:0;border-radius:0;background:var(--d-panel,#0f1629)}
 body.dash #grk,body.dash #fab{display:none!important}
 #dgrid table{border-collapse:collapse;width:100%;margin:2px 0 4px}
-#dgrid th{color:#7f8bab;font-weight:400;text-align:left;padding:2px 6px 2px 0;font-size:10.5px;border-bottom:1px solid #141d33;white-space:nowrap}
-#dgrid td{padding:2px 6px 2px 0;border-bottom:1px solid #141d33;white-space:nowrap;vertical-align:top}
+#dgrid th{color:var(--d-mute,#7f8bab);font-weight:400;text-align:left;padding:calc(2px*var(--d-dz,1)) 6px 2px 0;font-size:calc(10.5px*var(--d-fz,1));border-bottom:1px solid var(--d-line2,#141d33);white-space:nowrap}
+#dgrid td{padding:calc(2px*var(--d-dz,1)) 6px 2px 0;border-bottom:1px solid var(--d-line2,#141d33);white-space:nowrap;vertical-align:top}
 #dgrid td.r,#dgrid th.r{text-align:right}
-#dgrid .oh2{margin-top:8px;padding-top:4px;border-top:1px solid #1a2440;color:#dfe5f2}
-#dgrid .om{font-size:10.5px}
-#dgrid a{color:#6d8eff}
-#dgrid input,#dgrid select{background:#131c34;color:#dfe5f2;border:1px solid #1a2440;font-size:11px;padding:2px 4px}
+#dgrid .oh2{margin-top:8px;padding-top:4px;border-top:1px solid var(--d-line,#1a2440);color:var(--d-text,#dfe5f2)}
+#dgrid .om{font-size:calc(10.5px*var(--d-fz,1))}
+#dgrid a{color:var(--d-acc2,#6d8eff)}
+#dgrid input,#dgrid select{background:var(--d-panel2,#131c34);color:var(--d-text,#dfe5f2);border:1px solid var(--d-line,#1a2440);font-size:calc(11px*var(--d-fz,1));padding:2px 4px}
 #dgrid .frm{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0}
-#dgrid .fbtn{background:#2b4cff;color:#fff;padding:3px 9px;font-size:11px}
-#dgrid .fbtn.g{background:#131c34;color:#dfe5f2;border:1px solid #1a2440}
-#dgrid tr.pexp td{color:#7f8bab;font-size:10.5px;white-space:normal}
+#dgrid .fbtn{background:var(--d-acc,#2b4cff);color:#fff;padding:3px 9px;font-size:calc(11px*var(--d-fz,1))}
+#dgrid .fbtn.g{background:var(--d-panel2,#131c34);color:var(--d-text,#dfe5f2);border:1px solid var(--d-line,#1a2440)}
+#dgrid tr.pexp td{color:var(--d-mute,#7f8bab);font-size:calc(10.5px*var(--d-fz,1));white-space:normal}
 #dp3 .oh2{margin-top:0;border-top:0;padding-top:0}#dp3 .oh2>b{display:none}
-.dsub{color:#7f8bab;font-size:10.5px;letter-spacing:.06em;margin:6px 0 2px;border-bottom:1px solid #1a2440;padding-bottom:1px}
+.dsub{color:var(--d-mute,#7f8bab);font-size:calc(10.5px*var(--d-fz,1));letter-spacing:.06em;margin:6px 0 2px;border-bottom:1px solid var(--d-line,#1a2440);padding-bottom:1px}
 .dsub:first-child{margin-top:0}
-.dmsg{color:#7f8bab;padding:6px 0}
-.dkv td:first-child{color:#7f8bab}
+.dmsg{color:var(--d-mute,#7f8bab);padding:6px 0}
+.dkv td:first-child{color:var(--d-mute,#7f8bab)}
 .dg{position:relative;margin:10px 0 18px;height:14px;display:flex;gap:2px}
-.dg i{flex:1;background:#131c34}
+.dg i{flex:1;background:var(--d-panel2,#131c34)}
 .dg .mk{position:absolute;top:-3px;bottom:-3px;width:0;border-left:1px dashed}
-.dg .mk span{position:absolute;top:19px;left:-14px;font-size:10px;white-space:nowrap}
-.dg .cur{position:absolute;top:-14px;font-size:10px;transform:translateX(-50%);white-space:nowrap}
+.dg .mk span{position:absolute;top:19px;left:-14px;font-size:calc(10px*var(--d-fz,1));white-space:nowrap}
+.dg .cur{position:absolute;top:-14px;font-size:calc(10px*var(--d-fz,1));transform:translateX(-50%);white-space:nowrap}
 .dsm td,.dsm th{text-align:center!important;padding:2px 3px!important}
-.dsm td.c{font-weight:600;color:#0a0f1c}
-.dsm td.lab{text-align:left!important;color:#7f8bab}
-.dsm td.z0{outline:1px solid #dfe5f2;outline-offset:-1px}
-.dfb{display:flex;align-items:flex-end;gap:2px;height:34px;margin:4px 0 2px;border-bottom:1px solid #1a2440;position:relative}
+.dsm td.c{font-weight:600;color:var(--d-bg,#0a0f1c)}
+.dsm td.lab{text-align:left!important;color:var(--d-mute,#7f8bab)}
+.dsm td.z0{outline:1px solid var(--d-text,#dfe5f2);outline-offset:-1px}
+.dfb{display:flex;align-items:flex-end;gap:2px;height:34px;margin:4px 0 2px;border-bottom:1px solid var(--d-line,#1a2440);position:relative}
 .dfb i{flex:1;min-width:3px}
-.dtg{position:relative;height:8px;background:#131c34;margin:4px 0 2px}
+.dtg{position:relative;height:8px;background:var(--d-panel2,#131c34);margin:4px 0 2px}
 .dtg .z{position:absolute;top:0;bottom:0;background:#3ad6a433}
-.dtg .v{position:absolute;top:-2px;bottom:-2px;width:3px;background:#dfe5f2}
-#dfk{display:flex;gap:2px;padding:2px 3px;background:#0a0f1c;border-top:1px solid #1a2440}
-#dfk button{flex:1;justify-content:center;padding:0 4px;font-size:11px;color:#dfe5f2;background:#0f1629;border:1px solid #1a2440;gap:5px}
-#dfk button kbd{color:#6d8eff;font-family:inherit;font-weight:700}
-#dfk button.on{background:#2b4cff;color:#fff}#dfk button.on kbd{color:#fff}
+.dtg .v{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--d-text,#dfe5f2)}
+#dfk{display:flex;gap:2px;padding:2px 3px;background:var(--d-bg,#0a0f1c);border-top:1px solid var(--d-line,#1a2440)}
+#dfk button{flex:1;justify-content:center;padding:0 4px;font-size:calc(11px*var(--d-fz,1));color:var(--d-text,#dfe5f2);background:var(--d-panel,#0f1629);border:1px solid var(--d-line,#1a2440);gap:5px}
+#dfk button kbd{color:var(--d-acc2,#6d8eff);font-family:inherit;font-weight:700}
+#dfk button.on{background:var(--d-acc,#2b4cff);color:#fff}#dfk button.on kbd{color:#fff}
 #dfk button.prep{color:#4d5878}
-#dfk .fkTag{font-size:9px;line-height:12px;padding:0 4px;border-radius:6px;background:#3a2a00;color:#ffb547;border:1px solid #6b4e00}
+#dfk .fkTag{font-size:calc(9px*var(--d-fz,1));line-height:12px;padding:0 4px;border-radius:6px;background:#3a2a00;color:var(--d-warn,#ffb547);border:1px solid #6b4e00}
 body.dash #bkNote{display:none}
-#dchain{position:fixed;top:37px;bottom:29px;left:3px;right:3px;z-index:45;display:flex;flex-direction:column;background:#0a0f1c;border:1px solid #2b4cff;box-shadow:0 8px 40px #000c}
-#dchain header{display:flex;align-items:center;gap:8px;height:28px;flex:none;padding:0 8px;background:#131c34;border-bottom:1px solid #1a2440;font-size:11px;white-space:nowrap}
-#dchain header i{font-style:normal;color:#6d8eff;font-weight:700}#dchain header b{letter-spacing:.05em}#dchain header select{font:inherit;background:#0a0f1c;color:#dfe5f2;border:1px solid #1a2440}
-#dchain header .chX{margin-left:auto;background:none;border:0;color:#dfe5f2;font-size:14px;cursor:pointer}
+#dchain{position:fixed;top:37px;bottom:29px;left:3px;right:3px;z-index:45;display:flex;flex-direction:column;background:var(--d-bg,#0a0f1c);border:1px solid var(--d-acc,#2b4cff);box-shadow:0 8px 40px #000c}
+#dchain header{display:flex;align-items:center;gap:8px;height:28px;flex:none;padding:0 8px;background:var(--d-panel2,#131c34);border-bottom:1px solid var(--d-line,#1a2440);font-size:calc(11px*var(--d-fz,1));white-space:nowrap}
+#dchain header i{font-style:normal;color:var(--d-acc2,#6d8eff);font-weight:700}#dchain header b{letter-spacing:.05em}#dchain header select{font:inherit;background:var(--d-bg,#0a0f1c);color:var(--d-text,#dfe5f2);border:1px solid var(--d-line,#1a2440)}
+#dchain header .chX{margin-left:auto;background:none;border:0;color:var(--d-text,#dfe5f2);font-size:calc(14px*var(--d-fz,1));cursor:pointer}
 .chb{flex:1;overflow:auto;padding:0 8px 4px;min-height:0}
-.dlg.chn{width:min(1180px,96vw);max-height:86vh}.dlg.chn header{font-size:15px;gap:10px}.dlg.chn .chh{font-size:12px;font-weight:400}.dlg.chn .chb{padding:0 12px 10px}
-table.chT{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:12px}
-table.chT th{position:sticky;top:0;background:var(--pop,#131722);color:#7f8bab;font-weight:500;padding:2px 6px;z-index:1}
+.dlg.chn{width:min(1180px,96vw);max-height:86vh}.dlg.chn header{font-size:calc(15px*var(--d-fz,1));gap:10px}.dlg.chn .chh{font-size:calc(12px*var(--d-fz,1));font-weight:400}.dlg.chn .chb{padding:0 12px 10px}
+table.chT{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:calc(12px*var(--d-fz,1))}
+table.chT th{position:sticky;top:0;background:var(--pop,#131722);color:var(--d-mute,#7f8bab);font-weight:500;padding:2px 6px;z-index:1}
 table.chT tr.chs th{top:0;text-align:center;letter-spacing:.1em}table.chT tr:nth-child(2) th{top:19px}
-body.dash table.chT th{background:#0a0f1c}
-table.chT td{padding:2px 6px;border-top:1px solid #ffffff0d;white-space:nowrap}
+body.dash table.chT th{background:var(--d-bg,#0a0f1c)}
+table.chT td{padding:calc(2px*var(--d-dz,1)) 6px;border-top:1px solid #ffffff0d;white-space:nowrap}
 table.chT td.r,table.chT th.r{text-align:right}
 table.chT td.k,table.chT th.k{text-align:center;font-weight:600;background:#ffffff08;cursor:pointer}
 table.chT tr.atm td{border-top:1px solid #ffb54788}
-table.chT tr.hl td{background:#2b4cff33}table.chT tr.hl td.k{background:#2b4cff;color:#fff}
-table.chT td.cha a{color:#6d8eff;text-decoration:none;padding:0 3px;border:1px solid #6d8eff55;border-radius:3px;font-size:11px}
+table.chT tr.hl td{background:#2b4cff33}table.chT tr.hl td.k{background:var(--d-acc,#2b4cff);color:#fff}
+table.chT td.cha a{color:var(--d-acc2,#6d8eff);text-decoration:none;padding:0 3px;border:1px solid #6d8eff55;border-radius:3px;font-size:calc(11px*var(--d-fz,1))}
 table.chT td.cha a:hover{background:#6d8eff33}
 span.lqd{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 4px 0 0;vertical-align:middle}
 #dgrid .ptcLegs,#optCard .ptcLegs{margin:2px 0 4px;padding:3px 6px;border-left:2px solid #6d8eff55}
 tr.rollPos td{background:#f2364522}
-.rlTag{display:inline-block;background:#f23645;color:#fff;font-size:9px;font-weight:700;padding:0 4px;border-radius:2px;letter-spacing:.5px;vertical-align:1px}
+.rlTag{display:inline-block;background:#f23645;color:#fff;font-size:calc(9px*var(--d-fz,1));font-weight:700;padding:0 4px;border-radius:2px;letter-spacing:.5px;vertical-align:1px}
 tr.rollRow td{background:#f236450d;border-left:2px solid #f23645;padding:3px 6px 5px;white-space:normal;max-width:0}
-.rlWhy{color:#f23645;font-size:11px;margin-bottom:2px}
-.rl{overflow-wrap:anywhere;white-space:normal;margin:4px 0 2px;padding:3px 6px;border:1px solid #2a2e39;border-radius:3px;font-size:11px;line-height:1.45}
+.rlWhy{color:#f23645;font-size:calc(11px*var(--d-fz,1));margin-bottom:2px}
+.rl{overflow-wrap:anywhere;white-space:normal;margin:4px 0 2px;padding:3px 6px;border:1px solid #2a2e39;border-radius:3px;font-size:calc(11px*var(--d-fz,1));line-height:1.45}
 .rl.dbt{border-color:#f2364588}
-.rlC,.rlD{font-size:9px;font-weight:700;padding:0 4px;border-radius:2px}
+.rlC,.rlD{font-size:calc(9px*var(--d-fz,1));font-weight:700;padding:0 4px;border-radius:2px}
 .rlC{background:#08998133;color:#089981}.rlD{background:#f23645;color:#fff}
 .rlM{color:#b2b5be}.rlA a{color:#82a6ff}
-.rlSet{font-size:11px;margin:2px 0 4px}.rlSet input[type=number]{background:#1e222d;color:#d1d4dc;border:1px solid #363a45;padding:1px 3px}
+.rlSet{font-size:calc(11px*var(--d-fz,1));margin:2px 0 4px}.rlSet input[type=number]{background:#1e222d;color:#d1d4dc;border:1px solid #363a45;padding:1px 3px}
 /* del C: payoff graf + zavihki panela 2 */
 .payBox{margin:2px 0 4px}.payHd{display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center;margin:3px 0}
-.payL{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#b2b5be;white-space:nowrap}.payL i{display:inline-block;width:16px;height:0}
+.payL{display:inline-flex;align-items:center;gap:4px;font-size:calc(11px*var(--d-fz,1));color:#b2b5be;white-space:nowrap}.payL i{display:inline-block;width:16px;height:0}
 .payT{display:inline-flex;border:1px solid #2a2e39;border-radius:3px;overflow:hidden;margin-left:auto}.payT+.payT{margin-left:0}
-.payT a{padding:0 6px;font-size:10.5px;color:#9598a1;text-decoration:none;cursor:pointer}.payT a.on{background:#2962ff;color:#fff}
+.payT a{padding:0 6px;font-size:calc(10.5px*var(--d-fz,1));color:#9598a1;text-decoration:none;cursor:pointer}.payT a.on{background:#2962ff;color:#fff}
 .paySvg{display:block;max-width:100%;font-family:inherit}
-body.dash .payT{border-color:#1a2440}body.dash .payT a.on{background:#2b4cff}body.dash .payL{color:#b8c2da}
-.dtabs{display:flex;gap:2px;margin:0 0 4px}.dtabs button{flex:1;font:inherit;font-size:10.5px;letter-spacing:.06em;padding:2px 6px;background:#0f1629;color:#7f8bab;border:1px solid #1a2440;cursor:pointer;justify-content:center;gap:5px}
-.dtabs button.on{background:#16203a;color:#dfe5f2;border-color:#2b4cff}.dtabs kbd{color:#6d8eff;font-family:inherit;font-weight:700}
-.ptcDel{color:#ff5f73;text-decoration:none;margin-left:4px}
+body.dash .payT{border-color:var(--d-line,#1a2440)}body.dash .payT a.on{background:var(--d-acc,#2b4cff)}body.dash .payL{color:#b8c2da}
+.dtabs{display:flex;gap:2px;margin:0 0 4px}.dtabs button{flex:1;font:inherit;font-size:calc(10.5px*var(--d-fz,1));letter-spacing:.06em;padding:2px 6px;background:var(--d-panel,#0f1629);color:var(--d-mute,#7f8bab);border:1px solid var(--d-line,#1a2440);cursor:pointer;justify-content:center;gap:5px}
+.dtabs button.on{background:#16203a;color:var(--d-text,#dfe5f2);border-color:var(--d-acc,#2b4cff)}.dtabs kbd{color:var(--d-acc2,#6d8eff);font-family:inherit;font-weight:700}
+.ptcDel{color:var(--d-dn,#ff5f73);text-decoration:none;margin-left:4px}
 
 /* ---------- del D1: postavitev "F" (paneli kot tabele) ---------- */
 #dgrid:not(.max) #dp2 .db,#dgrid:not(.max) #dp4 .db,#dgrid:not(.max) #dp5 .db,#dgrid:not(.max) #dp6 .db{flex:none;overflow:visible}
-#dp4{border-color:#2b4cff}#dp4 header{background:#16214a}#dp4 header .dh{color:#9fb3ff}
-#dgrid header #dp2c,#dgrid header #dp4c,#dgrid header #dp6c{color:#dfe5f2;font-weight:600}
+#dp4{border-color:var(--d-acc,#2b4cff)}#dp4 header{background:#16214a}#dp4 header .dh{color:#9fb3ff}
+#dgrid header #dp2c,#dgrid header #dp4c,#dgrid header #dp6c{color:var(--d-text,#dfe5f2);font-weight:600}
 .p2 .g4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:5px}
-.p2 .gt{background:#131c34;padding:3px 8px;white-space:nowrap;overflow:hidden}
-.p2 .gt>span{display:block;color:#7f8bab;font-size:10.5px}.p2 .gt>span+span{font-size:12px}.p2 .gt small{color:#7f8bab;font-size:10.5px}
+.p2 .gt{background:var(--d-panel2,#131c34);padding:3px 8px;white-space:nowrap;overflow:hidden}
+.p2 .gt>span{display:block;color:var(--d-mute,#7f8bab);font-size:calc(10.5px*var(--d-fz,1))}.p2 .gt>span+span{font-size:calc(12px*var(--d-fz,1))}.p2 .gt small{color:var(--d-mute,#7f8bab);font-size:calc(10.5px*var(--d-fz,1))}
 .p2 .tpc,.p2 .pf{padding:4px 8px;display:grid;gap:1px 8px;align-items:baseline}
-.p2 .tpc{background:#131c34;grid-template-columns:auto repeat(3,minmax(0,1fr));margin-bottom:5px}
+.p2 .tpc{background:var(--d-panel2,#131c34);grid-template-columns:auto repeat(3,minmax(0,1fr));margin-bottom:5px}
 .p2 .pf{grid-template-columns:auto repeat(4,minmax(0,1fr));gap:1px 6px;margin-top:6px}
-.p2 .tpc i,.p2 .pf i{font-style:normal;text-align:right;color:#7f8bab;font-size:10.5px}.p2 .tpc b,.p2 .pf b{text-align:right;white-space:nowrap}
-.p2 .pf .pfl{font-weight:600}.p2 .pf small{color:#7f8bab;font-size:10.5px;white-space:nowrap}
-.p2 .pfn{grid-column:1/-1;color:#7f8bab;font-size:10px}
-.p2 .lq1{color:#7f8bab;font-size:11px;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.p2 .cy{margin-top:5px;border-top:1px solid #1a2440;padding-top:4px;display:grid;grid-template-columns:1fr auto;gap:0 8px}
-.p2 .cy span{white-space:nowrap}.p2 .cy span.k{color:#7f8bab}.p2 .cy span.kb{color:#dfe5f2;font-weight:600}
-.p2 .mmh{color:#7f8bab;margin-top:5px}.p2 .dg{margin:4px 0 15px}.p2 .mmt{color:#7f8bab;font-size:11px}
-.p2 .ptag{display:inline-block;font-size:10px;color:#9fb3ff;border:1px solid #2b4cff88;padding:0 5px;margin-bottom:4px}
+.p2 .tpc i,.p2 .pf i{font-style:normal;text-align:right;color:var(--d-mute,#7f8bab);font-size:calc(10.5px*var(--d-fz,1))}.p2 .tpc b,.p2 .pf b{text-align:right;white-space:nowrap}
+.p2 .pf .pfl{font-weight:600}.p2 .pf small{color:var(--d-mute,#7f8bab);font-size:calc(10.5px*var(--d-fz,1));white-space:nowrap}
+.p2 .pfn{grid-column:1/-1;color:var(--d-mute,#7f8bab);font-size:calc(10px*var(--d-fz,1))}
+.p2 .lq1{color:var(--d-mute,#7f8bab);font-size:calc(11px*var(--d-fz,1));padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p2 .cy{margin-top:5px;border-top:1px solid var(--d-line,#1a2440);padding-top:4px;display:grid;grid-template-columns:1fr auto;gap:0 8px}
+.p2 .cy span{white-space:nowrap}.p2 .cy span.k{color:var(--d-mute,#7f8bab)}.p2 .cy span.kb{color:var(--d-text,#dfe5f2);font-weight:600}
+.p2 .mmh{color:var(--d-mute,#7f8bab);margin-top:5px}.p2 .dg{margin:4px 0 15px}.p2 .mmt{color:var(--d-mute,#7f8bab);font-size:calc(11px*var(--d-fz,1))}
+.p2 .ptag{display:inline-block;font-size:calc(10px*var(--d-fz,1));color:#9fb3ff;border:1px solid #2b4cff88;padding:0 5px;margin-bottom:4px}
 .rr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.rs{border:1px solid #1a2440;min-width:0;overflow:hidden}
-.rh{font-weight:700;padding:3px 8px}.rh.C{background:#0f3a2e;color:#3ad6a4}.rh.P{background:#3a1622;color:#ff8b9a}
+.rs{border:1px solid var(--d-line,#1a2440);min-width:0;overflow:hidden}
+.rh{font-weight:700;padding:3px 8px}.rh.C{background:#0f3a2e;color:var(--d-call,#3ad6a4)}.rh.P{background:#3a1622;color:var(--d-put,#ff8b9a)}
 #dgrid table.rt{margin:0}
-#dgrid table.rt th,#dgrid table.rt td{padding:3px 4px;border-bottom:0;vertical-align:middle}
-#dgrid table.rt tr.z td{background:#0c1324}#dgrid table.rt tr.sel td{background:#1c1a3a}
-#dgrid table.rt td.k a{font-weight:700;text-decoration:none}#dgrid table.rt td.ri{color:#3ad6a4;font-weight:600}
-.cb{display:inline-block;width:11px;height:11px;border:1px solid #3a4566;vertical-align:middle;font-size:9px;line-height:11px;text-align:center;color:#0a0f1c;font-weight:700}
-.cb.on{background:#b98cff;border-color:#b98cff}
+#dgrid table.rt th,#dgrid table.rt td{padding:calc(3px*var(--d-dz,1)) 4px;border-bottom:0;vertical-align:middle}
+#dgrid table.rt tr.z td{background:var(--d-zebra,#0c1324)}#dgrid table.rt tr.sel td{background:var(--d-selbg,#1c1a3a)}
+#dgrid table.rt td.k a{font-weight:700;text-decoration:none}#dgrid table.rt td.ri{color:var(--d-up,#3ad6a4);font-weight:600}
+.cb{display:inline-block;width:11px;height:11px;border:1px solid #3a4566;vertical-align:middle;font-size:calc(9px*var(--d-fz,1));line-height:11px;text-align:center;color:var(--d-bg,#0a0f1c);font-weight:700}
+.cb.on{background:var(--d-sel,#b98cff);border-color:var(--d-sel,#b98cff)}
 .sm2{display:grid;grid-template-columns:62px repeat(6,minmax(0,1fr));gap:3px;text-align:center;margin:2px 0 6px}
-.sm2 .h{color:#7f8bab}.sm2 .l{color:#7f8bab;text-align:left;align-self:center;white-space:nowrap}
-.sm2 .c{padding:9px 0;font-weight:700;font-size:13px}
+.sm2 .h{color:var(--d-mute,#7f8bab)}.sm2 .l{color:var(--d-mute,#7f8bab);text-align:left;align-self:center;white-space:nowrap}
+.sm2 .c{padding:calc(9px*var(--d-dz,1)) 0;font-weight:700;font-size:calc(13px*var(--d-fz,1))}
 .sm2 .c0{background:#0f3a2e;color:#7fe8c4}.sm2 .c1{background:#3a3012;color:#ffd27a}.sm2 .c2{background:#4a2414;color:#ffb070}.sm2 .c3{background:#5a1222;color:#ff9aa8}
-.sm2 .z0{outline:1px solid #dfe5f2;outline-offset:-1px}
+.sm2 .z0{outline:1px solid var(--d-text,#dfe5f2);outline-offset:-1px}
 .smL b{font-weight:400}.smL .c0{color:#7fe8c4}.smL .c1{color:#ffd27a}.smL .c2{color:#ffb070}.smL .c3{color:#ff9aa8}
 .ptw{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);height:100%}
-.ptl{padding-right:8px;border-right:1px solid #1a2440;display:flex;flex-direction:column;min-width:0}
+.ptl{padding-right:8px;border-right:1px solid var(--d-line,#1a2440);display:flex;flex-direction:column;min-width:0}
 .ptr{padding-left:8px;min-width:0}
-#dgrid .ptl .frm{gap:3px;margin:0 0 4px}#dgrid .ptl .frm select,#dgrid .ptl .frm input{font-size:10.5px;padding:1px 2px;max-width:100%}
+#dgrid .ptl .frm{gap:3px;margin:0 0 4px}#dgrid .ptl .frm select,#dgrid .ptl .frm input{font-size:calc(10.5px*var(--d-fz,1));padding:1px 2px;max-width:100%}
 .bk{display:grid;grid-template-columns:42px minmax(0,1fr) 44px 64px 14px;align-items:baseline}
-.bk>span{padding:4px 0;border-top:1px solid #18213a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bk>span.h{color:#7f8bab;border-top:0;font-size:10.5px;padding:1px 0}.bk>span.r{text-align:right}
-.bk a.ptcDel{color:#7f8bab;margin:0;text-decoration:none}.bk>span.fr{color:#7f8bab}
-.bkn{display:flex;justify-content:space-between;gap:6px;padding-top:4px}.bkn:first-of-type{border-top:1px solid #1a2440;margin-top:6px}
+.bk>span{padding:calc(4px*var(--d-dz,1)) 0;border-top:1px solid var(--d-line2,#18213a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk>span.h{color:var(--d-mute,#7f8bab);border-top:0;font-size:calc(10.5px*var(--d-fz,1));padding:1px 0}.bk>span.r{text-align:right}
+.bk a.ptcDel{color:var(--d-mute,#7f8bab);margin:0;text-decoration:none}.bk>span.fr{color:var(--d-mute,#7f8bab)}
+.bkn{display:flex;justify-content:space-between;gap:6px;padding-top:4px}.bkn:first-of-type{border-top:1px solid var(--d-line,#1a2440);margin-top:6px}
 .bkb{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;padding-top:6px}
-#dgrid .bkb .fbtn{padding:4px 8px}#dgrid .bkb a.fbtn{text-decoration:none;color:#dfe5f2;display:inline-flex;align-items:center}
-#dgrid table.pt6 td,#dgrid table.pt6 th{padding:4px 6px}#dgrid table.pt6 tr.z td{background:#0c1324}
+#dgrid .bkb .fbtn{padding:4px 8px}#dgrid .bkb a.fbtn{text-decoration:none;color:var(--d-text,#dfe5f2);display:inline-flex;align-items:center}
+#dgrid table.pt6 td,#dgrid table.pt6 th{padding:calc(4px*var(--d-dz,1)) 6px}#dgrid table.pt6 tr.z td{background:var(--d-zebra,#0c1324)}
 body.dash tr.rollPos td{background:#3a1622}
-#dpay{position:fixed;top:37px;bottom:29px;left:3px;right:3px;z-index:44;display:flex;flex-direction:column;background:#0a0f1c;border:1px solid #2b4cff;box-shadow:0 8px 40px #000c}
-#dpay header{display:flex;align-items:center;gap:8px;height:28px;flex:none;padding:0 8px;background:#131c34;border-bottom:1px solid #1a2440;font-size:11px;white-space:nowrap}
-#dpay header i{font-style:normal;color:#6d8eff;font-weight:700}#dpay header b{letter-spacing:.05em}
-#dpay header .chX{margin-left:auto;background:none;border:0;color:#dfe5f2;font-size:14px;cursor:pointer}
+#dpay{position:fixed;top:37px;bottom:29px;left:3px;right:3px;z-index:44;display:flex;flex-direction:column;background:var(--d-bg,#0a0f1c);border:1px solid var(--d-acc,#2b4cff);box-shadow:0 8px 40px #000c}
+#dpay header{display:flex;align-items:center;gap:8px;height:28px;flex:none;padding:0 8px;background:var(--d-panel2,#131c34);border-bottom:1px solid var(--d-line,#1a2440);font-size:calc(11px*var(--d-fz,1));white-space:nowrap}
+#dpay header i{font-style:normal;color:var(--d-acc2,#6d8eff);font-weight:700}#dpay header b{letter-spacing:.05em}
+#dpay header .chX{margin-left:auto;background:none;border:0;color:var(--d-text,#dfe5f2);font-size:calc(14px*var(--d-fz,1));cursor:pointer}
+/* ---------- del D2: gumbi CLAUDE / COPY / SET, okno Nastavitve, svetla paleta ---------- */
+.dbtns{display:flex;gap:3px}.dbtns button{padding:2px 8px;font-size:calc(11px*var(--d-fz,1));font-weight:600;color:var(--d-text,#dfe5f2);background:var(--d-panel2,#131c34);border:1px solid var(--d-line,#1a2440)}
+.dbtns button:hover{border-color:var(--d-acc,#2b4cff)}#dclaude{color:#e8a87c!important}
+#dgrid table.rt tr[data-n]{cursor:pointer}#dgrid table.rt tr[data-n]:hover td{background:var(--d-panel2,#131c34)}#dgrid table.rt tr.sel:hover td{background:var(--d-selbg,#1c1a3a)}
+#dgrid table.rt tr.sel td:first-child{box-shadow:inset 2px 0 0 var(--d-sel,#b98cff)}
+.cb.on{background:var(--d-sel,#b98cff);border-color:var(--d-sel,#b98cff)}
+table.chT td.cha a.inb{background:#b98cff;color:#0a0f1c;border-color:#b98cff}
+.rlA a.rlBk{color:#b98cff}
+.dlg.setd{width:min(860px,96vw);max-height:88vh}
+.setw{display:grid;grid-template-columns:170px minmax(0,1fr);min-height:0;flex:1;overflow:hidden}
+.setT{display:flex;flex-direction:column;border-right:1px solid #2a2e39;padding:6px 0;overflow:auto}
+.setT button{justify-content:flex-start;padding:6px 14px;font-size:13px;color:#b2b5be;border-radius:0}
+.setT button.on{background:#2962ff22;color:#fff;box-shadow:inset 3px 0 0 #2962ff}
+.setB{padding:10px 16px;overflow:auto}
+.setB table{border-collapse:collapse;width:100%}.setB td{padding:4px 6px;border-bottom:1px solid #ffffff0d;vertical-align:middle}
+.setB td:first-child{color:#b2b5be;width:55%}.setB td.u{color:#787b86;font-size:12px;width:60px}
+.setB input[type=number],.setB input[type=text],.setB select{background:#1e222d;color:#d1d4dc;border:1px solid #363a45;padding:3px 6px;font:inherit;font-size:13px;width:150px}
+.setB input[type=text].url{width:100%}.setB input.bad{border-color:#f23645}
+.setB input[type=color]{width:42px;height:24px;padding:0;border:1px solid #363a45;background:none;vertical-align:middle}
+.setB .clr{color:#787b86;font-size:12px;margin-left:6px;cursor:pointer;text-decoration:underline}
+.setH{display:flex;align-items:center;gap:10px;margin-bottom:6px}.setH b{font-size:14px}
+.setH button{margin-left:auto;padding:3px 10px;font-size:12px;border:1px solid #363a45}
+.setM{min-height:20px;padding:6px 16px;border-top:1px solid #2a2e39;font-size:12.5px;color:#787b86}.setM.err{color:#f23645}.setM.ok{color:#089981}
+.setN{color:#787b86;font-size:12px;margin:8px 0 0}
+body.dash.dlight .rh.C{background:#dcf3ea}body.dash.dlight .rh.P{background:#fbe2e6}
+body.dash.dlight .sm2 .c0{background:#d6f2e7;color:#0a6a4f}body.dash.dlight .sm2 .c1{background:#fbf0cf;color:#7a5a00}body.dash.dlight .sm2 .c2{background:#fde0cc;color:#8a3d00}body.dash.dlight .sm2 .c3{background:#fbd3da;color:#9a1027}
+body.dash.dlight .pf{background:#e9eef7!important}body.dash.dlight #dp4 header{background:#dfe6ff}body.dash.dlight #dp4 header .dh{color:#2b4cff}body.dash.dlight .cb{border-color:#9aa3b8}body.dash.dlight tr.rollPos td{background:#fbe2e6}body.dash.dlight #dcmsg{box-shadow:0 6px 18px #0003}
 </style>
 </head>
 <body>
@@ -487,7 +514,7 @@ body.dash tr.rollPos td{background:#3a1622}
   </nav>
 </div>
 <div id="dash" aria-label="Dashboard">
-  <div id="dcmd"><span class="pr">&gt;</span><input id="cmd" type="text" autocomplete="off" spellcheck="false" placeholder="ukaz · HELP" aria-label="Ukazna vrstica"><div id="dcmsg" role="status"></div>
+  <div id="dcmd"><span class="pr">&gt;</span><input id="cmd" type="text" autocomplete="off" spellcheck="false" placeholder="ukaz · HELP" aria-label="Ukazna vrstica"><div id="dcmsg" role="status"></div><span class="dbtns"><button id="dclaude" title="Odpri Claude v novem zavihku (povezava: Nastavitve → Podatki)">CLAUDE ↗</button><button id="dcopy" title="Kopiraj stanje izbranega coina v odložišče (brez ključev) – ukaz COPY">COPY</button><button id="dset" title="Nastavitve (F10, ukaz SET)">⚙ SET</button></span>
     <div id="dtick"></div><div class="dmode"><button data-m="tv" title="TradingView look">TV</button><button data-m="dash" class="on" title="Dashboard look">DASH</button></div><span id="dlive"></span><span id="dclock"></span></div>
   <div id="dgrid">
     <section id="dp1" data-p="chart"><header><i>1</i><b>GRAF</b><span id="dsym"></span><span id="dtf"></span><span class="dh" id="dp1h"></span></header><div class="db" id="dp1b"></div></section>
@@ -512,7 +539,8 @@ body.dash tr.rollPos td{background:#3a1622}
 if (!window.PVCalc){ document.addEventListener('DOMContentLoaded',()=>document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:auto 0 0 0;background:#b71c1c;color:#fff;padding:10px;z-index:99">Napaka: calc.js se ni naložil – osveži stran.</div>')); throw new Error('calc.js manjka') }
 const {MON, expTs, SR_DEF, srMove, srDist, bsDelta, srCompute, RISK_GRID, nCdf, bsUsd, riskItem, itemVal, riskEqUsd, volUp, riskWL, riskModel, greeksAgg, fundDaily, fundAnn, concAgg, concWarn, parseCmd, resolveExp,
   mmPctOf, pctTxt, legInst, legSize, simPositions, pmePositions, pmeMargins, spotApply, legGreeks, LQ_DEF, liqClass, oiRadius, chainExps, chainRows, deribitUrl, bsGamma, bsVega,
-  payEntry, payoff, payZeros, ROLL_DEF, rollThreat, rollCands, roi01, roiIm, roiSession, thetaPct, perpFunding, mmCls, mergePos} = window.PVCalc;
+  payEntry, payoff, payZeros, ROLL_DEF, rollThreat, rollCands, roi01, roiIm, roiSession, thetaPct, perpFunding, mmCls, mergePos,
+  basketHas, basketToggle, basketAdd, basketClean, PALETTES, SET_SCHEMA, setField, setGroup, setDefaults, setValidate, lookVars, copySummary} = window.PVCalc;
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = {
@@ -573,7 +601,7 @@ if (!LS.get('fundAdd1',false)){ if (!inds0.some(o=>o.name==='FUNDR')) inds0.push
 if (!LS.get('indsClean1',false)){ inds0 = inds0.filter(o=>!['LMA','LVOL','STDCH'].includes(o.name)); LS.set('inds2',inds0); LS.set('indsClean1',true) }
 let state = {
   sym: LS.get('sym2','BTCUSD'),
-  tf: (tfOf(LS.get('tf','D'))||tfOf('D')).k, // zadnji izbrani interval (gumbi All/5Y ga ne shranijo)
+  tf: (tfOf((LS.get('chartCfg',{})||{}).tf || LS.get('tf','D'))||tfOf('D')).k,   // Nastavitve → Graf: privzeti timeframe (prazno = zadnji izbrani) // zadnji izbrani interval (gumbi All/5Y ga ne shranijo)
   tz: LS.get('tz','Europe/Ljubljana'),
   inds: inds0,
   color: LS.get('color','#2962ff'),
@@ -867,10 +895,14 @@ klinecharts.registerIndicator({
   createTooltipDataSource: () => ({name:'', calcParamsText:'', values:[], features:[], icons:[]})
 });
 // 2) MA-ji iz "mikul's combo indicator": EMA 10/50/200/21, SMA 7/200, Bollinger 20/2
+const MA_DEF = {e1:10, e2:21, e3:50, e4:200, s1:7, s2:200, bb:20};
+const maLen = () => { const o={...MA_DEF, ...LS.get('maLen',{})}; for (const k in MA_DEF) if (!(o[k]>=2 && o[k]<=500)) o[k]=MA_DEF[k]; return o };
 const LMA_LINES = [
   ['ema10','EMA 10','#e91e63',1],['ema50','EMA 50','#ffeb3b',3],['ema200','EMA 200','#ffffff',4],['ema21','EMA 21','#00bcd4',2],
   ['sma7','SMA 7','#ff9800',1],['sma200','SMA 200','#ffeb3b',1],['bbu','BB zg.','#9598a1',1],['bbm','BB sred.','#d1d4dc',2],['bbl','BB sp.','#9598a1',1]
 ];
+function maLabels(){ const L=maLen(), T={ema10:'EMA '+L.e1, ema50:'EMA '+L.e3, ema200:'EMA '+L.e4, ema21:'EMA '+L.e2, sma7:'SMA '+L.s1, sma200:'SMA '+L.s2}; for (const r of LMA_LINES) if (T[r[0]]) r[1]=T[r[0]] }
+maLabels();
 klinecharts.registerIndicator({
   name:'LMA', shortName:'MA (combo)', series:'price', precision:2, calcParams:[], shouldOhlc:false,
   // črte rišemo sami (figures prazen), da lestvica sledi samo svečam (kot TV 'samo cenovni graf'):
@@ -886,8 +918,8 @@ klinecharts.registerIndicator({
       ctx.stroke() }
     ctx.restore(); return true;
   },
-  calc: list => { const c=list.map(k=>k.close);
-    const e10=emaArr(c,10), e50=emaArr(c,50), e200=emaArr(c,200), e21=emaArr(c,21), s7=smaArr(c,7), s200=smaArr(c,200), bm=smaArr(c,20), sd=stdArr(c,20,bm);
+  calc: list => { const c=list.map(k=>k.close), L=maLen();   // dolžine: Nastavitve → Graf (lc_maLen), privzeto 10/21/50/200, SMA 7/200, BB 20
+    const e10=emaArr(c,L.e1), e50=emaArr(c,L.e3), e200=emaArr(c,L.e4), e21=emaArr(c,L.e2), s7=smaArr(c,L.s1), s200=smaArr(c,L.s2), bm=smaArr(c,L.bb), sd=stdArr(c,L.bb,bm);
     return list.map((k,i)=>({ema10:e10[i], ema50:e50[i], ema200:e200[i], ema21:e21[i], sma7:s7[i], sma200:s200[i], bbm:bm[i], bbu:bm[i]==null?null:bm[i]+2*sd[i], bbl:bm[i]==null||bm[i]-2*sd[i]<=0?null:bm[i]-2*sd[i]})) },
   createTooltipDataSource: ({chart, indicator, crosshair}) => { const r=indicator.result||[]; const d=r[tipIdx(chart,crosshair,r.length)]||{}; const p=(chart.getSymbol()||{}).pricePrecision??2;
     return legend('MA', '', indicator.visible===false ? [] : LMA_LINES.map(([k,t,c])=>[t, d[k]==null?'—':fmt(d[k],p), c]), [eyeFeat(indicator.visible!==false)]) }
@@ -1023,8 +1055,10 @@ $('#k').addEventListener('wheel', e => {
   chart.zoomAtCoordinate(f, {x, y:e.clientY-r.top});
 }, {capture:true, passive:false});
 const isMob = () => matchMedia('(max-width:900px)').matches;
+/* del D2: barva palete Dashboarda (CSS spremenljivka --d-k), d = privzeto */
+function dv(k, d){ try { const v=getComputedStyle(document.documentElement).getPropertyValue('--d-'+k).trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : d } catch(e){ return d } }
 function applyStyles(){
-  const D=DASH.on, gc = state.grid ? (D?'#141d33':'#1c1c1c') : 'rgba(0,0,0,0)', u=D?'#3ad6a4':state.upC, d=D?'#ff5f73':state.dnC, ax=D?'#1a2440':'#2a2a2a', tt=D?'#7f8bab':'#b2b5be', ch=D?'#131c34':'#363636';
+  const D=DASH.on, gc = state.grid ? (D?dv('line2','#141d33'):'#1c1c1c') : 'rgba(0,0,0,0)', u=D?dv('up','#3ad6a4'):state.upC, d=D?dv('dn','#ff5f73'):state.dnC, ax=D?dv('line','#1a2440'):'#2a2a2a', tt=D?dv('mute','#7f8bab'):'#b2b5be', ch=D?dv('panel2','#131c34'):'#363636';
   const area = state.ct==='area' || state.ct==='line', lines = state.cursor==='cross';
   // pisava besedil v grafu: v Dashboardu IBM Plex Mono, sicer privzeta pisava KLineCharts
   const fam = D ? '"IBM Plex Mono", ui-monospace, monospace' : 'Helvetica Neue', ft={family:fam};
@@ -1372,7 +1406,7 @@ let undoStack=[], redoStack=[];
 function snapshot(){ undoStack.push(JSON.stringify(serialize())); if (undoStack.length>60) undoStack.shift(); redoStack=[] }
 function saveDrawings(){ LS.set(drawKey(), serialize()) }
 function restoreFrom(list){ chart.removeOverlay({groupId:'d'}); for (const d of list) chart.createOverlay({...d, groupId:'d', ...evts}); saveDrawings(); selectedId=null; closeDtb(); renderLeft() }
-function restoreDrawings(){ chart.removeOverlay({groupId:'d'}); for (const d of LS.get(drawKey(),[]).filter(x=>x.name!=='datePriceRange')) chart.createOverlay({...d, groupId:'d', ...evts}); renderLeft() }
+function restoreDrawings(){ chart.removeOverlay({groupId:'d'}); for (const d of LS.get(drawKey(),[]).filter(x=>x.name!=='datePriceRange')) chart.createOverlay({...d, groupId:'d', ...evts, visible: (LS.get('chartCfg',{})||{}).draw!==false}); renderLeft() }
 function undo(){ cancelTool(true); if (!undoStack.length) return toast('Ni česa razveljaviti'); redoStack.push(JSON.stringify(serialize())); restoreFrom(JSON.parse(undoStack.pop())) }
 function redo(){ if (!redoStack.length) return toast('Ni česa uveljaviti'); undoStack.push(JSON.stringify(serialize())); restoreFrom(JSON.parse(redoStack.pop())) }
 $('#undoBtn').onclick=undo; $('#redoBtn').onclick=redo;
@@ -1627,14 +1661,14 @@ function moreMenu(anchor){
     item('log','Logaritemska lestvica','',state.axis==='log')+item('pct','Odstotna lestvica','',state.axis==='pct')+item('lin','Navadna lestvica','',state.axis==='normal')+
     '<hr>'+
     item('cross','Kazalec: križ',ICON.cross,state.cursor==='cross')+item('dot','Kazalec: pika',ICON.dot,state.cursor==='dot')+'<hr>'+
-    (DASH.wide.matches ? item('dash', DASH.on ? 'Videz: TradingView (TV)' : 'Videz: Dashboard (DASH)', SV('<path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/>'))+'<hr>' : '')+item('bkx','Izvozi nastavitve (JSON)',SV('<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/>'))+item('bki','Uvozi nastavitve (JSON)',SV('<path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 19h14"/>'))+'<hr>'+item('tz','Časovni pas: '+(state.tz==='UTC'?'UTC':'Ljubljana'),'')+item('set','Nastavitve grafa','')+item('snap','Posnetek grafa','')+item('fs','Celozaslonski način','')+'<hr><div class="hd" style="text-transform:none">Verzija '+esc(BUILD.slice(0,7))+' · zaslon '+innerWidth+' px</div>';
+    (DASH.wide.matches ? item('dash', DASH.on ? 'Videz: TradingView (TV)' : 'Videz: Dashboard (DASH)', SV('<path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/>'))+'<hr>' : '')+item('bkx','Izvozi nastavitve (JSON)',SV('<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/>'))+item('bki','Uvozi nastavitve (JSON)',SV('<path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 19h14"/>'))+'<hr>'+item('appset','Nastavitve (F10)',SV('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'))+item('tz','Časovni pas: '+(state.tz==='UTC'?'UTC':'Ljubljana'),'')+item('set','Nastavitve grafa','')+item('snap','Posnetek grafa','')+item('fs','Celozaslonski način','')+'<hr><div class="hd" style="text-transform:none">Verzija '+esc(BUILD.slice(0,7))+' · zaslon '+innerWidth+' px</div>';
   openPop(anchor, h, v=>{
     if (v==='search') symbolSearch(); if (v==='alarms') alertDialog(); if (v==='drb') posDialog(); if (v==='grk'){ const on=!grkOn(); LS.set('grkOn',on); grkDraw(); toast(on ? (drbKey() ? 'Greki prikazani (samo na BTC/ETH perp)' : 'Greki vklopljeni – potreben Deribit ključ') : 'Greki skriti') } if (v==='ind') indDialog(); if (v==='ct') $('#ctBtn').click();
     if (v==='log') setAxis('log'); if (v==='pct') setAxis('pct'); if (v==='lin') setAxis('normal'); if (v==='reset') resetView(true);
     if (v==='cross'||v==='dot') setCursor(v);
     if (v==='tz'){ state.tz = state.tz==='UTC'?'Europe/Ljubljana':'UTC'; chart.setTimezone(state.tz); LS.set('tz',state.tz); tick() }
     if (v==='dash') dashSetMode(DASH.on ? 'tv' : 'dash');
-    if (v==='bkx') bkExport(); if (v==='bki') bkImport(); if (v==='set') $('#setBtn').click(); if (v==='snap') $('#snap').click(); if (v==='fs') $('#fsBtn').click() });
+    if (v==='bkx') bkExport(); if (v==='bki') bkImport(); if (v==='set') $('#setBtn').click(); if (v==='appset') setOpen(); if (v==='snap') $('#snap').click(); if (v==='fs') $('#fsBtn').click() });
 }
 $('#mMore').onclick = e => moreMenu(e.currentTarget);
 $('#fab').onclick = e => {
@@ -1795,12 +1829,16 @@ function optFit(){
 }
 function optOn(){
   const cur=OPT_SYMS[state.sym]||'BTC'; if (cur!==OPT.cur){ OPT.cur=cur; OPT.exp=[]; OPT.book=[]; ptcReset(); OPT.dv=new Map(); OPT.dvStats=null; OPT.dvLast=null; POS.list=[]; POS.fut=[]; OPT_CARD_ARGS=null }
-  if (!OPT.on){ OPT.on=true; OPT.timer=setInterval(optRefresh, 5*60*1000); OPT.ptimer=setInterval(async()=>{ if (!drbKey()) return; await posFetch(); optDraw(); posDraw() }, 60*1000); OPT.srTimer=setInterval(srTick, 60*1000) }
+  if (!OPT.on){ OPT.on=true; OPT.timer=setInterval(optRefresh, 5*60*1000); optTimers() }
   optRefresh().then(optFit);
 }
+/* del D2: interval osveževanja pozicij in radarja (Nastavitve → Podatki: 30 / 60 s) */
+const dataMs = () => ((LS.get('dataCfg',{})||{}).ref==='30' ? 30 : 60)*1000;
+function optTimers(){ clearInterval(OPT.ptimer); clearInterval(OPT.srTimer);
+  OPT.ptimer=setInterval(async()=>{ if (!drbKey()) return; await posFetch(); optDraw(); posDraw() }, dataMs()); OPT.srTimer=setInterval(srTick, dataMs()) }
 function optOff(){
   if (!OPT.on) return; OPT.on=false; clearInterval(OPT.timer); clearInterval(OPT.ptimer); clearInterval(OPT.srTimer);
-  chart.removeOverlay({groupId:'opt'}); chart.removeOverlay({groupId:'pos'}); chart.removeOverlay({groupId:'ptc'}); chart.removeOverlay({groupId:'sr'}); chart.removeIndicator({name:'IVRV', paneId:'pane_IVRV'}); chart.removeIndicator({name:'OPTRNG', paneId:'candle_pane'});
+  chart.removeOverlay({groupId:'opt'}); chart.removeOverlay({groupId:'pos'}); chart.removeOverlay({groupId:'ptc'}); chart.removeOverlay({groupId:'sr'}); chart.removeOverlay({groupId:'bsk'}); chart.removeIndicator({name:'IVRV', paneId:'pane_IVRV'}); chart.removeIndicator({name:'OPTRNG', paneId:'candle_pane'});
   const c=$('#optCard'); if (c) c.remove();
 }
 /* ---------- STRIKE RADAR: pravilo uporabnika za razdaljo strikov (vsi parametri nastavljivi, shranjeni v brskalniku) ----------
@@ -1861,7 +1899,7 @@ function srDraw(){
     oic:x.call?x.call.oi:0, oip:x.put?x.put.oi:0, lcc:lc(x.call), lcp:lc(x.put)}));
   const oiMax=Math.max(0, ...marks.map(m=>Math.max(m.oic||0, cfg.put?(m.oip||0):0)));
   chart.createOverlay({name:'strikeRadar', groupId:'sr', lock:true, points:[{timestamp:t0, value:r.S},{timestamp:t0, value:r.S}], extendData:{curve, marks, oiMax, put:cfg.put, dash:DASH.on, cc:DASH.on?'#6d8eff':null, pc:DASH.on?'#c58bff':null}});
-  clearTimeout(srDraw.lq); srDraw.lq=setTimeout(lqFetch, 400);
+  clearTimeout(srDraw.lq); srDraw.lq=setTimeout(lqFetch, 400); bskDraw();
 }
 // osveževanje na 60 s, ko je radar vklopljen in zavihek viden: book summary + DVOL (zadnjih 10 min)
 async function srTick(){
@@ -1940,7 +1978,7 @@ function chainBody(){
   const f4=v=>v==null?'—':v.toFixed(4), iv=v=>v==null?'—':v.toFixed(1), dl=v=>v==null?'—':v.toFixed(2), oi=v=>v?fmt(v, v<10?1:0):'—';
   const side=(o, cp)=>{ if (!o) return '<td colspan="7" class="mu">—</td>';
     const d=LQ.dep[o.n], dep = d && Date.now()-d.t<180e3 ? (d.amt>=100?fmt(d.amt,0):d.amt.toFixed(d.amt<10?1:0)) : '·';
-    const act='<td class="cha"><a href="#" class="chPt" data-n="'+esc(o.n)+'" title="Pre-trade: predizpolni obrazec (prodaj '+esc(o.n)+')">PT</a> <a href="'+esc(deribitUrl(o.n))+'" target="_blank" rel="noopener" class="chDrb" title="Odpri '+esc(o.n)+' na Deribitu (nov zavihek)">↗</a></td>';
+    const inb=basketHas(PTC.legs, bskLeg(o.n)), act='<td class="cha"><a href="#" class="chPt'+(inb?' inb':'')+'" data-n="'+esc(o.n)+'" title="V košarico: dodaj SELL '+bskAmt(OPT.cur)+' '+esc(o.n)+(inb?' (že v košarici – doda količino)':'')+'">'+(inb?'✓ PT':'PT')+'</a> <a href="'+esc(deribitUrl(o.n))+'" target="_blank" rel="noopener" class="chDrb" title="Odpri '+esc(o.n)+' na Deribitu (nov zavihek)">↗</a></td>';
     const nums='<td class="r">'+f4(o.bid)+'</td><td class="r">'+f4(o.ask)+'</td><td class="r">'+iv(o.iv)+'</td><td class="r">'+dl(o.delta)+'</td><td class="r mu">'+oi(o.oi)+'</td><td class="r mu" title="best_bid_amount (order book, ±4 vrstice okoli poudarjenega strika)">'+dep+'</td>';
     return cp==='C' ? act+nums : nums+act };
   const rows=r.rows.map((x,i)=>{ const hl=x.K===hk;
@@ -1949,7 +1987,7 @@ function chainBody(){
   const hd='<tr><th></th><th class="r">BID</th><th class="r">ASK</th><th class="r">IV</th><th class="r">Δ</th><th class="r">OI</th><th class="r">×BID</th><th class="k">STRIKE</th><th class="r">BID</th><th class="r">ASK</th><th class="r">IV</th><th class="r">Δ</th><th class="r">OI</th><th class="r">×BID</th><th></th></tr>';
   return {r, hk, head:'<select id="chExp" title="Expiry">'+eo+'</select> <span class="mu">'+OPT.cur+' · cena '+kfmt(S)+' · cene v '+U+' na 1 '+OPT.cur+' · '+(OPT.bookT?'osveženo '+new Date(OPT.bookT).toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'}):'')+'</span>',
     table: r.rows.length ? '<table class="chT"><tr class="chs"><th colspan="7">CALL</th><th></th><th colspan="7">PUT</th></tr>'+hd+rows+'</table>' : '<div class="dmsg">Ni strikov za '+esc(CH.code)+'.</div>',
-    foot:'<div class="om">IV = Deribit mark IV, Δ = Black-Scholes (mark IV), OI in ×BID (globina na bidu = koliko prodaš po bidu) v '+U+'. PT = predizpolni Pre-trade (samo simulacija), ↗ = stran instrumenta na deribit.com. Esc zapre.</div>'};
+    foot:'<div class="om">IV = Deribit mark IV, Δ = Black-Scholes (mark IV), OI in ×BID (globina na bidu = koliko prodaš po bidu) v '+U+'. PT = doda SELL nogo v košarico (samo simulacija; ✓ = že v košarici), ↗ = stran instrumenta na deribit.com. Esc zapre.</div>'};
 }
 function chainRender(){
   if (!CH.open) return; const b=chainBody();
@@ -1984,10 +2022,8 @@ async function chainDepth(){
   if (n && chainOn()) chainRender();
 }
 /* vrstica chaina -> Pre-trade (prodaj 1 nogo te opcije; smer in količino uporabnik nastavi v obrazcu) */
-function chainPt(n){ const p=String(n).split('-'); if (p.length!==4) return;
-  Object.assign(PTC.f, {type:'opt', exp:p[1], K:+p[2], cp:p[3], dir:'sell'}); ptcSave(); ptcReset(); PTC.open=true; chainClose();
-  if (DASH.on){ dashRender(); dashFlash('pt'); dashMsg('Pre-trade predizpolnjen: '+n+' → vpiši količino in Simuliraj (panel 4)', 'ok') }
-  else { optCardRefresh(); const c=$('#optCard'); if (c){ c.classList.remove('min'); const h=c.querySelector('#ptcHdr'); if (h) h.scrollIntoView({block:'start'}) } toast('Prenešeno v Pre-trade check: '+n) } }
+function chainPt(n){ const p=String(n).split('-'); if (p.length!==4) return;   // del D2: doda SELL nogo v košarico (ne zamenja), chain ostane odprt
+  PTC.open=true; bskAdd([bskLeg(n)], 'V košarico: SELL '+bskAmt(p[0])+' '+n+' (košarica: '+PTC.legs.filter(l=>l.coin===p[0]).length+' nog)'); chainRender() }
 /* ---------- TVEGANJE: margin-call nivo + stress test (v brskalniku, brez EliteDeska) ----------
    Portfelj se prevrednoti po Black-Scholesu (opcije, Deribit mark IV), futures/perp linearno/inverzno,
    collateral (BTC/ETH) po novi ceni. MM pri novi ceni = k × najslabša izguba v mreži šokov (±15 %, vol gor ob padcu),
@@ -2029,7 +2065,7 @@ function riskBuild(R, scope, mm0, eqUsd, extra){
   for (const s of R.S){ if (!scope.has(s.currency)) continue; eq[s.currency]=R.eqOf(s)||0; pxm[s.currency]=R.px(s.currency); known+=eq[s.currency]*pxm[s.currency] }
   const base=R.items.filter(it=>scope.has(it.settle)), dmm=extra ? extra.dmm||0 : 0;
   const xi = extra ? (extra.its || (extra.it ? [extra.it] : [])) : [], xw = xi.map((_,i)=>extra.w && extra.w[i]>0 ? extra.w[i] : 1), xs = xw.reduce((a,b)=>a+b,0)||1;
-  const M={items: base.concat(xi), eq, px:pxm, other: eqUsd!=null ? eqUsd-known : 0, mm0: mm0+dmm, scope, eb:RISK.cfg.eb, vs:RISK.cfg.vs};
+  const M={items: base.concat(xi), eq, px:pxm, other: eqUsd!=null ? eqUsd-known : 0, mm0: mm0+dmm, scope, eb:RISK.cfg.eb, vs:RISK.cfg.vs, lvW:mmW(), lvL:mmL()};
   let note=R.calNote||'';
   if (R.cal && mm0>0){ const C=R.cal, parts=[]; let sum=0, ref=0;
     for (const c of scope){ const v=C.cur[c]; if (!v) continue; ref+=v.base;
@@ -2045,7 +2081,10 @@ function riskBuild(R, scope, mm0, eqUsd, extra){
   const r=riskModel(M); r.note=note; return r;
 }
 
-const RISK = {d:null, err:null, t:0, busy:false, cfg:LS.get('riskCfg',{eb:1, vs:50})};
+const RISK = {d:null, err:null, t:0, busy:false, cfg:Object.assign({eb:1, vs:50}, LS.get('riskCfg',{}))};
+/* del D2: pragova MM (opozorilo / likvidacija), razdalja alarma – Nastavitve → Tveganje */
+const mmW = () => { const v=+RISK.cfg.lvW; return v>=10 && v<100 ? v : 80 };
+const mmL = () => { const v=+RISK.cfg.lvL; return v>mmW() && v<=200 ? v : Math.max(100, mmW()+1) };
 const RISK_SYMS = {'BTCUSD':'BTC','BTC-PERP':'BTC','ETHUSD':'ETH','ETH-PERP':'ETH'};
 const STABLE = {USDC:1, USDT:1, USDE:1, USD:1};
 async function riskFetch(){
@@ -2137,22 +2176,22 @@ function riskDraw(){
   chart.removeOverlay({groupId:'risk'}); const base=RISK_SYMS[state.sym], r=base && riskRes(base), L=chart.getDataList(); if (!r || !L.length) return;
   const t=L[L.length-1].timestamp, S0=base==='BTC'?RISK.d.idx.BTC:RISK.d.idx.ETH; let k=0;
   const add=(m, lab, c, w, dash)=>{ if (m==null) return; const p=riskPx(base, m), pct=(p/S0-1)*100;
-    if (DASH.on) DLBL.risk.push({p, c, txt:(lab[0]==='L'?'LIKV ':'MM80 ')+kfmt(p)+' '+pctS(p,S0)});
+    if (DASH.on) DLBL.risk.push({p, c, txt:(lab[0]==='L'?'LIKV ':'MM'+mmW()+' ')+kfmt(p)+' '+pctS(p,S0)});
     chart.createOverlay({name:'riskLine', groupId:'risk', lock:true, points:[{timestamp:t, value:p},{timestamp:t, value:p}], extendData:{t, p, c, w, dash, k:k++, nl:DASH.on, txt:lab+' ≈ '+kfmt(p)+' ('+(pct>=0?'+':'')+pct.toFixed(0)+' %)'}}) };
   const cL=DASH.on?'#ff5f73':'#f23645', cW=DASH.on?'#ffb547':'#ff9800';
-  add(r.dn100, 'LIKVIDACIJA (MM 100 %)', cL, 2, false); add(r.dn80, 'MM 80 %', cW, 1, true);
-  add(r.up100, 'LIKVIDACIJA (MM 100 %)', cL, 2, false); add(r.up80, 'MM 80 %', cW, 1, true);
+  add(r.dn100, 'LIKVIDACIJA (MM '+mmL()+' %)', cL, 2, false); add(r.dn80, 'MM '+mmW()+' %', cW, 1, true);
+  add(r.up100, 'LIKVIDACIJA (MM '+mmL()+' %)', cL, 2, false); add(r.up80, 'MM '+mmW()+' %', cW, 1, true);
   ptcDraw();
 }
 /* ---------- IZVOZ / UVOZ NASTAVITEV: vsi ključi lc_* v localStorage (risbe, watchlist, indikatorji, stikala, Tveganje, Strike Radar …) ----------
    Deribit ključ (drbKey) in GitHub ključ (ghToken) se NE izvozita in se ob uvozu ne prepišeta. */
-const BK_SECRET = new Set(['drbKey','ghToken']), BK_META = new Set(['bkLast','bkSnooze']), BK_VER = 1;
+const BK_SECRET = new Set(['drbKey','ghToken']), BK_META = new Set(['bkLast','bkSnooze','ptcLegs','ptcF']), BK_VER = 1;   // košarica (ptcLegs, ptcF) ni nastavitev -> ni v izvozu / uvozu
 function bkKeys(){ const out=[]; try { for (let i=0; i<localStorage.length; i++){ const k=localStorage.key(i); if (k && k.startsWith('lc_') && !BK_SECRET.has(k.slice(3)) && !BK_META.has(k.slice(3))) out.push(k.slice(3)) } } catch(e){} return out.sort() }
 const bkRaw = k => { try { return localStorage.getItem('lc_'+k) } catch(e){ return null } };
 function bkLabel(k){
   if (k.startsWith('draw_')) return 'risbe '+k.slice(5); if (k.startsWith('tvimp_')) return 'uvoz TV risb '+k.slice(6);
   const M={inds2:'indikatorji', indsV3:'indikatorji', indsSTD:'indikatorji', indsClean1:'indikatorji', indHidden:'skriti indikatorji', maHidden:'MA skrite', wlOv:'watchlist', customSyms:'watchlist (dodani simboli)', closedGroups:'watchlist skupine', groupSel:'orodja risanja',
-    srCfg:'Strike Radar nastavitve', lqCfg:'Strike Radar likvidnost', srOn:'Strike Radar stikalo', srSetOpen:'Strike Radar', riskCfg:'Tveganje', riskSl:'Tveganje drsnika', riskAlertOn:'Tveganje opozorilo', riskMuteUntil:'Tveganje utišanje', ptcF:'Pre-trade check', ptcLegs:'Pre-trade noge',
+    srCfg:'Strike Radar nastavitve', lqCfg:'Strike Radar likvidnost', srOn:'Strike Radar stikalo', srSetOpen:'Strike Radar', riskCfg:'Tveganje', riskSl:'Tveganje drsnika', riskAlertOn:'Tveganje opozorilo', riskMuteUntil:'Tveganje utišanje', roiCfg:'ROI nastavitve', dashLook:'videz Dashboarda', dataCfg:'podatki (osveževanje, Claude povezava)', maLen:'MA dolžine', chartCfg:'graf (risbe, timeframe)', rollCfg:'Roll pragovi',
     viewMode:'videz (TV / Dashboard)', dashCoin:'Dashboard coin', grkOn:'greki na grafu', grkThr:'greki prag', concCfg:'koncentracija pragovi', concSetOpen:'koncentracija', ivConeOn:'IV stožec', posOpen:'datumi odprtja pozicij', tf:'interval', sym2:'simbol', tz:'časovni pas', ct:'vrsta grafa'};
   return M[k] || k }
 function bkExport(){
@@ -2279,13 +2318,13 @@ function riskHtml(){
   return '<div class="oh2"><b>Tveganje</b> <span class="om">('+(RISK.d.cross?'cross margin':base+' margin')+', ocena)</span></div>'+
     '<div>MM zdaj <b style="color:'+col(r.mmPct0)+'">'+pctTxt(r.mmPct0,1)+'</b> · equity <b>'+usd(r.eq0)+'</b></div>'+
     '<div>Likvidacija (MM 100 %): <b style="color:#f23645">'+lv(r.dn100)+'</b>'+(r.up100?' · gor: <b style="color:#f23645">'+lv(r.up100)+'</b>':'')+'</div>'+
-    '<div>Opozorilo (MM 80 %): <b style="color:#ff9800">'+lv(r.dn80)+'</b>'+(r.up80?' · gor: <b style="color:#ff9800">'+lv(r.up80)+'</b>':'')+'</div>'+
+    '<div>Opozorilo (MM '+mmW()+' %): <b style="color:#ff9800">'+lv(r.dn80)+'</b>'+(r.up80?' · gor: <b style="color:#ff9800">'+lv(r.up80)+'</b>':'')+'</div>'+
     '<table><tr><th>Stress</th><th>Equity</th><th>Δ</th><th>MM</th></tr>'+rows+'</table>'+
     (()=>{ RISK.view={r, base}; const sl=LS.get('riskSl',{p:0,v:0});
       return '<div class="sl"><label>Cena <input type="range" id="slP" min="-40" max="40" step="1" value="'+(+sl.p||0)+'"> <b id="slPv"></b></label>'+
         '<label>DVOL <input type="range" id="slV" min="-20" max="40" step="1" value="'+(+sl.v||0)+'"> <b id="slVv"></b></label><div id="slOut"></div></div>' })()+
     ((!RISK.d.cross && RISK.d[base==='BTC'?'ETH':'BTC']) ? (()=>{ const oc=base==='BTC'?'ETH':'BTC', e=RISK.d[oc], E0=RISK.d.idx[oc], lp=m=> m==null?'—':fmt(riskPx(oc,m),0)+' <span class="om">('+((riskPx(oc,m)/E0-1)*100).toFixed(0)+' %)</span>';
-      return '<div style="margin-top:4px"><b>'+oc+' margin</b>: MM <b style="color:'+col(e.mmPct0)+'">'+pctTxt(e.mmPct0,1)+'</b> · equity '+usd(e.eq0)+' · likvidacija <b style="color:#f23645">'+lp(e.dn100)+'</b> · 80 % <b style="color:#ff9800">'+lp(e.dn80)+'</b>'+(e.up100?' · gor '+lp(e.up100):'')+'<br><span class="om">stress −25 %: MM '+pctTxt(e.sc[1].mmPct)+' · −25 % in DVOL +20: MM '+pctTxt(e.sc[4].mmPct)+'</span></div>' })() : '')+
+      return '<div style="margin-top:4px"><b>'+oc+' margin</b>: MM <b style="color:'+col(e.mmPct0)+'">'+pctTxt(e.mmPct0,1)+'</b> · equity '+usd(e.eq0)+' · likvidacija <b style="color:#f23645">'+lp(e.dn100)+'</b> · '+mmW()+' % <b style="color:#ff9800">'+lp(e.dn80)+'</b>'+(e.up100?' · gor '+lp(e.up100):'')+'<br><span class="om">stress −25 %: MM '+pctTxt(e.sc[1].mmPct)+' · −25 % in DVOL +20: MM '+pctTxt(e.sc[4].mmPct)+'</span></div>' })() : '')+
     concHtml(base)+payCardHtml(base)+
     '<div class="om"><a href="#" id="raTg" style="color:#82a6ff">Opozorilo (zvok + pasica), ko je cena < 10 % od črte: '+(riskAlertOn()?'vklopljeno':'izklopljeno')+'</a></div>'+
     '<div class="om">PRIBLIŽEK. Prevrednotenje po Black-Scholesu (Deribit mark IV), ob padcu IV +'+(RISK.cfg.vs/10).toFixed(0)+' točk na vsakih −10 %, ETH enako % kot BTC (drsnik DVOL: ročni premik, brez samodejnega). MM je umerjen na trenutni Deribit MM'+(r.calibrated?'':' (ni opcij – MM fiksen)')+(r.note?' · '+esc(r.note):'')+'. To ni Deribitova formula: realni margin call je lahko bližje, zato ukrepaj pri 80 %.</div>';
@@ -2305,7 +2344,7 @@ function slUpdate(){
    - spot: Deribit spot je stanje, ne pozicija (simulate_portfolio ga ne sprejme) -> lokalno kot sprememba collaterala (spotApply)
      in prevrednotenje z modelom Tveganja = PRIBLIŽEK.
    pred = trenutni portfelj, po = portfelj + noge; likvidacija po trejdu = isti model kot črte Tveganja (približek) */
-const PTC = {open:false, res:null, err:null, busy:false, f:Object.assign({type:'perp', exp:'PERP', K:null, cp:'C', dir:'sell', amt:''}, LS.get('ptcF',{})), legs:LS.get('ptcLegs',[])};
+const PTC = {open:false, res:null, err:null, busy:false, f:Object.assign({type:'perp', exp:'PERP', K:null, cp:'C', dir:'sell', amt:''}, LS.get('ptcF',{})), legs:basketClean(LS.get('ptcLegs',[]))};   // košarica preživi osvežitev (localStorage), ni v izvozu nastavitev
 if (!['opt','perp','spot'].includes(PTC.f.type)) PTC.f.type = PTC.f.exp==='PERP' ? 'perp' : 'opt';
 const PTC_TYP = {opt:'Opcija', perp:'Perp', spot:'Spot'};
 function ptcReset(){ PTC.res=null; PTC.err=null; try { chart.removeOverlay({groupId:'ptc'}) } catch(e){} }
@@ -2377,7 +2416,6 @@ function ptcBind(c){
   c.querySelector('#ptcRun').onclick=e=>{ e.preventDefault(); PTC.f.amt=c.querySelector('#ptcAmt').value; ptcRun() };
   c.querySelector('#ptcAdd').onclick=e=>{ e.preventDefault(); e.stopPropagation(); PTC.f.amt=c.querySelector('#ptcAmt').value; const l=ptcEdLeg();
     if (!ptcLegOk(l)) return toast('Vpiši količino'+(l.type==='opt'?' in izberi strike':''));
-    if (PTC.legs.filter(x=>x.coin===OPT.cur).length>=6) return toast('Največ 6 nog');
     PTC.legs.push(l); PTC.f.amt=''; ptcSave(); ptcReset(); optCardRefresh(); toast('Noga dodana: '+ptcLegTxt(l)) };
   c.querySelectorAll('.ptcDel').forEach(a=>{ a.onclick=e=>{ e.preventDefault(); e.stopPropagation(); PTC.legs.splice(+a.dataset.i,1); ptcSave(); ptcReset(); optCardRefresh() } });
   c.querySelector('#ptcX').onclick=e=>{ e.preventDefault(); e.stopPropagation(); PTC.legs=PTC.legs.filter(l=>l.coin!==OPT.cur); PTC.f.amt=''; ptcSave(); if (!DASH.on) PTC.open=false; ptcReset(); optCardRefresh() };
@@ -2477,7 +2515,7 @@ function ptcOutHtml(){
     rowc('IM poraba', r.imPct[0], r.imPct[1], v=>pctTxt(v,1))+
     row('MM / IM', U(r.mm[0])+' / '+U(r.im[0]), U(r.mm[1])+' / '+U(r.im[1]))+
     '<tr><td>Likvidacija*</td><td style="color:#f23645">'+L(r.liq[0])+'</td><td style="color:#f23645"><b>'+L(r.liq[1])+'</b></td></tr>'+
-    '<tr><td>MM 80 %*</td><td style="color:#ff9800">'+L(r.liq80[0])+'</td><td style="color:#ff9800"><b>'+L(r.liq80[1])+'</b></td></tr>'+
+    '<tr><td>MM '+mmW()+' %*</td><td style="color:#ff9800">'+L(r.liq80[0])+'</td><td style="color:#ff9800"><b>'+L(r.liq80[1])+'</b></td></tr>'+
     ((r.liqUp[0]||r.liqUp[1]) ? '<tr><td>Likvid. gor*</td><td>'+L(r.liqUp[0])+'</td><td><b>'+L(r.liqUp[1])+'</b></td></tr>' : '')+
     row('Net Δ ('+u+')', cn(gr.delta[0]), cn(gr.delta[1]))+
     row('Net Δ (USD)', sU(gr.delta[0]*S), sU(gr.delta[1]*S))+
@@ -2492,14 +2530,14 @@ function ptcOutHtml(){
     (r.G.length>1 ? '<div class="om">Po nogah: '+r.G.map(x=>esc(legInst(x.l).replace('-PERPETUAL',' perp'))+' Δ '+cn(x.delta)+(x.prem!=null?' · prem. '+sU(x.prem):'')+(x.l.type!=='opt'?' · nom. '+usd(x.notional):'')).join(' | ')+'</div>' : '')+
     '<div class="om">'+(r.sim ? 'MM/IM: '+esc(r.src)+(r.pErr?' (pme/simulate: '+esc(r.pErr)+' → uporabljen simulate_portfolio)':'')+'. ' : 'MM/IM: brez simulacije (samo spot). ')+
       (r.spot ? '<b>Spot = PRIBLIŽEK</b>: Deribit spot je stanje, ne pozicija – izračunano lokalno kot sprememba collaterala (+coin / −USDC), MM nespremenjen, haircut cross collaterala ni upoštevan. ' : '')+
-      '*Likvidacija in MM 80 % = PRIBLIŽEK (model Tveganja + prirastek MM iz simulacije'+(r.legs.length>1 && r.sim ? ', pri več nogah razdeljen po nominalu' : '')+'), na grafu vijolična in oranžna črtkana "po trejdu". Δ, Γ, ν = Deribit greki (pozicije + ticker nog), Θ in carry = Black-Scholes / funding 7d'+(r.dF?' (funding nove perp pozicije '+g(-r.dF)+'/dan)':'')+'.</div>';
+      '*Likvidacija in MM '+mmW()+' % = PRIBLIŽEK (model Tveganja + prirastek MM iz simulacije'+(r.legs.length>1 && r.sim ? ', pri več nogah razdeljen po nominalu' : '')+'), na grafu vijolična in oranžna črtkana "po trejdu". Δ, Γ, ν = Deribit greki (pozicije + ticker nog), Θ in carry = Black-Scholes / funding 7d'+(r.dF?' (funding nove perp pozicije '+g(-r.dF)+'/dan)':'')+'.</div>';
 }
 function ptcDraw(){
   chart.removeOverlay({groupId:'ptc'}); DLBL.ptc=[]; const r=PTC.res, L=chart.getDataList();
   if (!(PTC.open || DASH.on) || !r || !L.length || RISK_SYMS[state.sym]!==r.base) return dlblDraw();
   const t=L[L.length-1].timestamp;
-  for (const [p,lab,k,c] of [[r.liq[1],'PO TREJDU: likvidacija',4,'#ab47bc'],[r.liq80[1],'PO TREJDU: MM 80 %',6,'#ff9800'],[r.liqUp[1],'PO TREJDU: likvidacija gor',5,'#ab47bc']]){ if (p==null) continue; const pct=(p/r.idx-1)*100;
-    if (DASH.on) DLBL.ptc.push({p, c, txt:'PO TR. '+(k===6?'MM80 ':'LIKV ')+kfmt(p)+' '+pctS(p,r.idx)});
+  for (const [p,lab,k,c] of [[r.liq[1],'PO TREJDU: likvidacija',4,'#ab47bc'],[r.liq80[1],'PO TREJDU: MM '+mmW()+' %',6,'#ff9800'],[r.liqUp[1],'PO TREJDU: likvidacija gor',5,'#ab47bc']]){ if (p==null) continue; const pct=(p/r.idx-1)*100;
+    if (DASH.on) DLBL.ptc.push({p, c, txt:'PO TR. '+(k===6?'MM'+mmW()+' ':'LIKV ')+kfmt(p)+' '+pctS(p,r.idx)});
     chart.createOverlay({name:'riskLine', groupId:'ptc', lock:true, points:[{timestamp:t, value:p},{timestamp:t, value:p}], extendData:{t, p, c, w:k===6?1.5:2, dash:true, k, nl:DASH.on, txt:lab+' ≈ '+kfmt(p)+' ('+(pct>=0?'+':'')+pct.toFixed(0)+' %)'}}) }
   dlblDraw();
 }
@@ -2517,7 +2555,7 @@ function payData(C){
   const S0=d.idx[C], P=payoff(its, S0, C, {base:PAY.base}), r=riskRes(C), lines=[];
   const pr=PTC.res && PTC.res.base===C && PTC.res.its && PTC.res.its.length ? PTC.res : null;
   const A = pr ? payoff(its.concat(pr.its), S0, C, {base:PAY.base, h:[{k:'pt', h:0, lab:'T+0 po trejdu'}]}).curves[0] : null;
-  if (r){ for (const [k,lab,t] of [['dn100','LIKV','liq'],['up100','LIKV','liq'],['dn80','MM80','mm'],['up80','MM80','mm']]) if (r[k]!=null) lines.push({p:riskPx(C, r[k]), lab, t, dash:t==='mm'}) }
+  if (r){ for (const [k,lab,t] of [['dn100','LIKV','liq'],['up100','LIKV','liq'],['dn80','MM'+mmW(),'mm'],['up80','MM'+mmW(),'mm']]) if (r[k]!=null) lines.push({p:riskPx(C, r[k]), lab, t, dash:t==='mm'}) }
   if (pr){ if (pr.liq[1]!=null) lines.push({p:pr.liq[1], lab:'PO TR. LIKV', t:'pt', dash:true}) }
   return {P, A, lines, S0, C, n:its.length, pr};
 }
@@ -2642,7 +2680,7 @@ function rollRowHtml(th, first){
     h+='<div class="rl'+(deb?' dbt':'')+'"><div><b>'+(i+1)+'. '+rlTyp(p.type, th.cp)+'</b> '+(deb?'<span class="rlD" title="Ni nobene kreditne možnosti – ta roll stane">DEBIT</span>':'<span class="rlC">KREDIT</span>')+'</div>'+
       '<div>ODKUPI <b>'+esc(th.n)+'</b> @ ask '+ask.toFixed(4)+' + PRODAJ <b>'+esc(p.n)+'</b> @ bid '+bid.toFixed(4)+' <span class="om">('+p.days.toFixed(1)+' d, '+(S>0?((p.K/S-1)*100>=0?'+':'')+((p.K/S-1)*100).toFixed(1)+' %, pas '+kfmt(p.Kb):'')+(p.liq==='o'?', tanko':'')+')</span></div>'+
       '<div>neto '+(deb?'debit':'kredit')+' <b style="color:'+(deb?'#f23645':'#089981')+'">'+(cr>=0?'+':'−')+Math.abs(cr).toFixed(dp)+' '+U+' ('+sU(crU)+')</b> <span class="om">za '+fmt(th.qty, th.qty<1?2:1)+' '+U+'</span></div>'+m+
-      '<div class="rlA"><a href="#" class="rlPt" data-k="'+esc(key)+'" title="Obe nogi v Pre-trade (simulacija + payoff pred/po)">Pre-trade</a> · <a href="'+esc(deribitUrl(th.n))+'" target="_blank" rel="noopener" title="Odpri na Deribitu (nov zavihek)">↗ odkupi '+esc(th.n.split('-').slice(1).join('-'))+'</a> · <a href="'+esc(deribitUrl(p.n))+'" target="_blank" rel="noopener" title="Odpri na Deribitu (nov zavihek)">↗ prodaj '+esc(p.n.split('-').slice(1).join('-'))+'</a></div></div>' });
+      '<div class="rlA"><a href="#" class="rlBk" data-k="'+esc(key)+'" title="Obe nogi (odkup + prodaja) dodaj v košarico – ne zamenja obstoječih nog">→ v košarico</a> · <a href="#" class="rlPt" data-k="'+esc(key)+'" title="Obe nogi v Pre-trade (simulacija + payoff pred/po)">Pre-trade</a> · <a href="'+esc(deribitUrl(th.n))+'" target="_blank" rel="noopener" title="Odpri na Deribitu (nov zavihek)">↗ odkupi '+esc(th.n.split('-').slice(1).join('-'))+'</a> · <a href="'+esc(deribitUrl(p.n))+'" target="_blank" rel="noopener" title="Odpri na Deribitu (nov zavihek)">↗ prodaj '+esc(p.n.split('-').slice(1).join('-'))+'</a></div></div>' });
   return h+'</td></tr>';
 }
 /* pragovi (nastavljivi, shranjeni v lc_rollCfg) */
@@ -2652,6 +2690,8 @@ function rollSetHtml(){
 }
 function rollBind(c){
   c.querySelectorAll('.rlPt').forEach(a=>{ a.onclick=e=>{ e.preventDefault(); e.stopPropagation(); rollPt(a.dataset.k) } });
+  c.querySelectorAll('.rlBk').forEach(a=>{ a.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const x=ROLL.idx[a.dataset.k]; if (!x) return; PTC.open=true;
+    bskAdd(rollLegs(x.th, x.p), 'V košarico: ODKUPI '+x.th.n+' + PRODAJ '+x.p.n) } });
   const t=c.querySelector('#rlSetTg'); if (t) t.onclick=e=>{ e.preventDefault(); e.stopPropagation(); ROLL.set=!ROLL.set; optCardRefresh() };
   c.querySelectorAll('.rlCfg').forEach(el=>{ el.onchange=()=>{ const k=el.dataset.k;
     if (k==='band') ROLL.cfg.band=el.checked; else { const v=+el.value; if (!(v>=0) || (k==='n' && !(v>=1)) || (k==='maxD' && !(v>=1))) return toast('Neveljavna vrednost'); ROLL.cfg[k] = k==='n' ? Math.min(3, Math.round(v)) : v }
@@ -2685,8 +2725,8 @@ function riskBeep(){ const c=audioCtx(); if (!c) return;
 function riskAlertHits(){ if (!RISK.d) return [];
   const out=[];
   for (const b of (RISK.d.cross ? ['BTC'] : ['BTC','ETH'])){ const r=riskRes(b); if (!r) continue; const S0=RISK.d.idx[b];
-    for (const [key,lab] of [['dn100','likvidacija (MM 100 %)'],['dn80','MM 80 %'],['up100','likvidacija gor (MM 100 %)'],['up80','MM 80 % gor']]){ const m=r[key]; if (m==null) continue;
-      const p=riskPx(b, m), dist=Math.abs(p/S0-1); if (dist<0.10) out.push({b, key, lab, m, p, dist}) } }
+    for (const [key,lab] of [['dn100','likvidacija (MM '+mmL()+' %)'],['dn80','MM '+mmW()+' %'],['up100','likvidacija gor (MM '+mmL()+' %)'],['up80','MM '+mmW()+' % gor']]){ const m=r[key]; if (m==null) continue;
+      const p=riskPx(b, m), dist=Math.abs(p/S0-1); if (dist<(RISK.cfg.alD>0 ? RISK.cfg.alD/100 : 0.10)) out.push({b, key, lab, m, p, dist}) } }
   return out.sort((x,y)=>x.dist-y.dist).filter((h,i,a)=>a.findIndex(x=>x.b===h.b)===i) }
 function riskAlertUi(){
   const hits = riskAlertOn() ? riskAlertHits() : [], tt=()=>{ document.title=document.title.replace(/^⚠ /,'') };
@@ -2695,7 +2735,7 @@ function riskAlertUi(){
   if (!el){ el=document.createElement('div'); el.id='riskAlert'; $('#chart').appendChild(el) }
   const muted=Date.now() < LS.get('riskMuteUntil',0);
   el.innerHTML='<b>⚠ Blizu margin calla</b> '+hits.map(h=>{ const now=h.m===1;
-      return h.b+(RISK.d.cross?' (cross)':'')+': '+(now?'<b>MM je že nad '+(h.key.endsWith('100')?'100':'80')+' %</b>':(h.dist*100).toFixed(1)+' % do '+h.lab+' pri '+kfmt(h.p)+(RISK.d.cross?' / ETH '+kfmt(riskPx('ETH',h.m)):'')) }).join(' · ')+
+      return h.b+(RISK.d.cross?' (cross)':'')+': '+(now?'<b>MM je že nad '+(h.key.endsWith('100')?mmL():mmW())+' %</b>':(h.dist*100).toFixed(1)+' % do '+h.lab+' pri '+kfmt(h.p)+(RISK.d.cross?' / ETH '+kfmt(riskPx('ETH',h.m)):'')) }).join(' · ')+
     ' <span class="ra">· <a href="#" data-a="mute">'+(muted?'utišano do '+new Date(LS.get('riskMuteUntil',0)).toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'}):'utišaj 1 h')+'</a> · <a href="#" data-a="off">izklopi</a></span>';
   el.onclick=e=>{ const a=e.target.closest('[data-a]'); if (!a) return; e.preventDefault();
     if (a.dataset.a==='mute'){ LS.set('riskMuteUntil', muted ? 0 : Date.now()+36e5); riskAlertUi() }
@@ -2830,7 +2870,9 @@ function posDialog(){
    Uporablja OBSTOJEČE podatke in izračune (RISK, SR, PTC, POS, FUND, greeksAgg, riskModel.at, concHtml …) – brez novih Deribit klicev.
    Graf (#chart) se ob vklopu premakne v panel 1 in ob izklopu nazaj; kartica Opcije se v tem načinu ne riše (vsebina je v panelih). */
 const DPAL = {'#089981':'#3ad6a4', '#f23645':'#ff5f73', '#ff9800':'#ffb547', '#ffb74d':'#ffb547', '#82a6ff':'#6d8eff', '#26a69a':'#6d8eff', '#ec407a':'#c58bff', '#2962ff':'#2b4cff', '#ab47bc':'#c58bff'};
-const dashPal = h => String(h).replace(/#(089981|f23645|ff9800|ffb74d|82a6ff|26a69a|ec407a|2962ff|ab47bc)\b/gi, m=>DPAL[m.toLowerCase()]||m);
+const DVAR = {'#3ad6a4':'up', '#ff5f73':'dn', '#ffb547':'warn', '#dfe5f2':'text', '#7f8bab':'mute', '#6d8eff':'acc2', '#2b4cff':'acc', '#c58bff':'sel', '#b98cff':'sel', '#ff8b9a':'put', '#131c34':'panel2', '#0f1629':'panel', '#0a0f1c':'bg', '#9fb3ff':'acc2'};
+const dashPal = h => String(h).replace(/#(089981|f23645|ff9800|ffb74d|82a6ff|26a69a|ec407a|2962ff|ab47bc)\b/gi, m=>DPAL[m.toLowerCase()]||m)
+  .replace(/style="[^"]*"/g, st=>st.replace(/#[0-9a-f]{6}(?![0-9a-f])/gi, m=>{ const v=DVAR[m.toLowerCase()]; return v ? 'var(--d-'+v+','+m+')' : m }));   // del D2: barve iz Nastavitev → Videz
 const DASH_FK = [[1,'GRAF','chart'],[2,'GREKI','risk'],[3,'RADAR','radar'],[4,'KOŠARICA','pt'],[5,'CHAIN','chain'],[6,'POZICIJE','pos'],[7,'IZVOZ','export'],[8,'BTC/ETH','coin'],[9,'PAYOFF','payoff']];
 const DASH_PANEL = {chart:'#dp1', risk:'#dp2', radar:'#dp3', pt:'#dp4', stress:'#dp5', pos:'#dp6'};
 const DASH_HELP = 'UKAZI (velike/male črke vseeno, ↑ ↓ zgodovina, Esc zapre)\n'+
@@ -2840,6 +2882,9 @@ const DASH_HELP = 'UKAZI (velike/male črke vseeno, ↑ ↓ zgodovina, Esc zapre
   '  STRESS POZICIJE               fokus panela 5 / 6 (F6 = pozicije)\n'+
   '  CHAIN                         options chain (F5; klik na strike v radarju = chain pri tem striku)\n'+
   '  PT SELL 0.2 C99000 13DEC      predizpolni Pre-trade (tudi BUY, P84000, 27DEC26, 99KC, PERP, SPOT)\n'+
+  '  PT ADD SELL 0.1 C99000 13DEC  doda nogo v košarico (klik v radarju = isto); PT CLEAR = počisti\n'+
+  '  SET                           nastavitve (F10)\n'+
+  '  COPY                          stanje coina v odložišče (za Claude, brez ključev) · CLAUDE = odpri Claude\n'+
   '  EXPORT                        izvoz nastavitev (F7)\n'+
   '  PAYOFF                        payoff graf (risk profile) čez mrežo (F9; ponovno ali Esc = zapri)'+'\n'+
   '  ROLL                          prva ogrožena short opcija + predlogi za roll (panel 6, samo izračun)';
@@ -2897,10 +2942,31 @@ function dashExec(str){
   if (p.t==='mode'){ dashSetMode(p.mode); return }
   if (p.t==='export'){ bkExport(); return dashMsg('Izvoz nastavitev – datoteka JSON (brez ključev)', 'ok') }
   if (p.t==='focus') return dashFocus(p.panel, true);
-  if (p.t==='pt') return dashPt(p);
+  if (p.t==='pt') return p.add ? dashPtAdd(p) : dashPt(p);
+  if (p.t==='ptclear') return dashPtClear();
+  if (p.t==='settings'){ setOpen(); return dashMsg('Nastavitve (F10)', 'ok') }
+  if (p.t==='copy') return copyState();
+  if (p.t==='claude') return claudeOpen();
   if (p.t==='payoff') return dashPay(!$('#dpay'), true);
   if (p.t==='roll') return dashRoll();
 }
+/* ukaz PT … -> noga (null + sporočilo pri napaki); skupno za PT (predizpolni) in PT ADD (doda v košarico) */
+function ptResolve(p){
+  const C=OPT_SYMS[state.sym]; if (!C) return {err:'PT: najprej izberi BTC ali ETH'};
+  if (p.perp) return {C, leg:{type:'perp', coin:C, dir:p.dir, amt:p.amt}, inst:C+'-PERPETUAL'};
+  if (p.spot) return {C, leg:{type:'spot', coin:C, dir:p.dir, amt:p.amt}, inst:C+'_USDC (spot)'};
+  const ch=ptcChain(); if (!ch.length) return {err:'PT: option chain '+C+' se še nalaga – poskusi čez nekaj sekund'};
+  const code=resolveExp(p, ch.map(e=>e.code), Date.now()), lab=p.day+p.mon+(p.yy||'');
+  if (!code) return {err:'PT: expiry '+lab+' ni v option chainu '+C+' (na voljo: '+ch.slice(0,6).map(e=>e.code).join(', ')+(ch.length>6?' …':'')+')'};
+  const e=ch.find(x=>x.code===code);
+  if (!e.K.includes(p.K)){ const near=e.K.slice().sort((a,b)=>Math.abs(a-p.K)-Math.abs(b-p.K)).slice(0,3).sort((a,b)=>a-b);
+    return {err:'PT: strike '+p.K+' za '+code+' ne obstaja (najbližji: '+near.join(', ')+')'} }
+  return {C, leg:{type:'opt', coin:C, dir:p.dir, amt:p.amt, exp:code, K:p.K, cp:p.cp}, inst:C+'-'+code+'-'+p.K+'-'+p.cp};
+}
+function dashPtAdd(p){ const r=ptResolve(p); if (r.err) return dashMsg(r.err.replace(/^PT:/, 'PT ADD:'), 'err');
+  PTC.open=true; bskAdd([r.leg]); dashMsg('V košarico: '+(p.dir==='sell'?'SELL ':'BUY ')+p.amt+' '+r.inst+' · nog '+PTC.legs.filter(l=>l.coin===r.C).length+(drbKey()?' → Simuliraj sejo (panel 4)':' · potreben Deribit ključ (samo branje)'), drbKey()?'ok':'err') }
+function dashPtClear(){ const C=OPT_SYMS[state.sym]; if (!C) return dashMsg('PT CLEAR: najprej izberi BTC ali ETH', 'err'); const n=PTC.legs.filter(l=>l.coin===C).length;
+  PTC.legs=PTC.legs.filter(l=>l.coin!==C); PTC.f.amt=''; bskChanged(); dashMsg('Košarica '+C+' počiščena ('+n+' nog)', 'ok') }
 function dashPt(p){
   const C=OPT_SYMS[state.sym]; if (!C) return dashMsg('PT: najprej izberi BTC ali ETH', 'err');
   let inst;
@@ -2963,7 +3029,7 @@ function dashTick(){
 /* ---- vsebina panelov ---- */
 const dSg = v => v>=0 ? '+' : '−';
 const dUsd = v => v==null||isNaN(v) ? '—' : dSg(v)+'$'+kU(Math.abs(v));
-const dCol = v => v>=100 ? '#ff5f73' : v>=80 ? '#ffb547' : v>=55 ? '#e9d66b' : '#3ad6a4';
+const dCol = v => v>=mmL() ? '#ff5f73' : v>=mmW() ? '#ffb547' : v>=Math.min(55, mmW()*0.6875) ? '#e9d66b' : '#3ad6a4';
 function dashGreeks(C){ const d=RISK.d; return (C && drbKey() && !RISK.err && d && d.R && d.idx && d.idx[C]>0) ? greeksAgg(d.R.P, C, d.idx[C]) : null }
 function dashTheta(C){ const p=RISK.d && RISK.d.carry && RISK.d.carry.per[C]; return p ? p.theta : null }
 /* ---- perp funding: trenutna stopnja (WS ticker funding_8h × 3), sicer zadnja ura indikatorja Funding, sicer 24h iz Carry; 7d iz Carry ---- */
@@ -3015,7 +3081,7 @@ function p2Html(st, o){
   h+='<div class="tpc"><span>Theta % portfelja</span><i>dan</i><i>teden</i><i>mesec</i><span></span>'+
     (tp ? '<b style="color:'+sc(tp.d)+'">'+pf(tp.d)+'</b><b style="color:'+sc(tp.w)+'">'+pf(tp.w)+'</b><b style="color:'+sc(tp.m)+'">'+pf(tp.m)+'</b>' : '<b>—</b><b>—</b><b>—</b>')+'</div>';
   const lp=v=> v==null ? '—' : kfmt(v)+' ('+((v/S-1)*100>=0?'+':'')+((v/S-1)*100).toFixed(0)+' %)';
-  h+='<div class="lq1">LIQ <b style="color:'+R+'">'+lp(st.liq)+'</b> · MM80 <b style="color:'+Y+'">'+lp(st.mm80)+'</b> · equity <b style="color:'+W+'">'+(st.eq==null?'—':usd(st.eq))+'</b></div>';
+  h+='<div class="lq1">LIQ <b style="color:'+R+'">'+lp(st.liq)+'</b> · MM'+mmW()+' <b style="color:'+Y+'">'+lp(st.mm80)+'</b> · equity <b style="color:'+W+'">'+(st.eq==null?'—':usd(st.eq))+'</b></div>';
   const ceq=st.ceq||st.eq, mp = ceq>0 && st.mo!=null ? st.mo/ceq*100 : null, mt = mp==null ? '' : mp>=3 ? 'nad ciljem' : mp>=1 ? 'v cilju' : 'pod ciljem';
   const cv=(v, suf)=> v==null ? '—' : '<b style="color:'+sc(v)+'">'+dUsd(v)+(suf||'')+'</b>';
   h+='<div class="cy"><span class="k">Θ short</span><span>'+cv(st.thS,'/d')+'</span>'+
@@ -3033,18 +3099,24 @@ function p2Html(st, o){
     h+='<div class="mmh">MM poraba '+(st.cross?'(cross)':C)+(o.hint!=null ? ' <span style="color:#b98cff">→ '+pctTxt(o.hint,1)+' po seji</span>' : '')+'</div><div class="dg" title="poraba vzdrževalnega margina (MM / equity)">'+
       Array.from({length:N}, (_,i)=>{ const v=(i+0.5)/N*MX; return '<i style="background:'+(v<=p?dCol(v):'#131c34')+'"></i>' }).join('')+
       '<span class="cur" style="left:'+x(p)+';color:'+dCol(st.mmPct)+'">▼ '+pctTxt(st.mmPct,1)+'</span>'+
-      '<span class="mk" style="left:'+x(80)+';border-color:#ffb547"><span style="color:#ffb547">80 %</span></span>'+
-      '<span class="mk" style="left:'+x(100)+';border-color:#ff5f73"><span style="color:#ff5f73">100 %</span></span></div>' }
+      '<span class="mk" style="left:'+x(mmW())+';border-color:#ffb547"><span style="color:#ffb547">'+mmW()+' %</span></span>'+
+      '<span class="mk" style="left:'+x(Math.min(mmL(),MX))+';border-color:#ff5f73"><span style="color:#ff5f73">'+mmL()+' %</span></span></div>' }
   else h+='<div class="mmh">Ni margina '+C+' za izračun MM.</div>';
   if (o.main){ const oc=C==='BTC'?'ETH':'BTC', e=RISK.d && !RISK.d.cross && RISK.d[oc];
     h+='<div class="mmt">'+(e ? oc+' MM <b style="color:'+dCol(e.mmPct0)+'">'+pctTxt(e.mmPct0,1)+'</b> · likv. '+(e.dn100==null?'—':kfmt(riskPx(oc,e.dn100)))+' · ' : '')+
-      '<span title="'+esc((st.note?st.note+' · ':'')+'model Tveganja, ne Deribitova formula – ukrepaj pri 80 %')+'" style="text-decoration:underline dotted">približek</span> · <a href="#" id="raTg" title="zvok + pasica < 10 % od črte">opozorilo '+(riskAlertOn()?'vkl.':'izkl.')+'</a></div>' }
+      '<span title="'+esc((st.note?st.note+' · ':'')+'model Tveganja, ne Deribitova formula – ukrepaj pri '+mmW()+' %')+'" style="text-decoration:underline dotted">približek</span> · <a href="#" id="raTg" title="zvok + pasica < '+(RISK.cfg.alD||10)+' % od črte">opozorilo '+(riskAlertOn()?'vkl.':'izkl.')+'</a></div>' }
   return h+'</div>';
 }
 /* ---- PANEL 3 STRIKE RADAR: CALLS | PUTS, vsi expiryji do max DTE; izračun pasu ostane srCompute (DVOL/21, C 2×, P 3×, linearno do 3. dne, nato √t) ---- */
 const expLab = code => String(code).replace(/^(\d+)([A-Z]{3})\d+$/, '$1 $2');
 const bidTxt = v => v==null ? '—' : v.toFixed(4).replace(/^0\./, '.');
-const roiTxt = v => v==null ? '—' : v.toFixed(2)+' %';
+/* del D2: ROI kolateral in prikaz na dan / mesec (Nastavitve → ROI) */
+const ROI = {cfg:Object.assign({coll:0.1, per:'d', amt:{BTC:0.1, ETH:1}}, LS.get('roiCfg',{}))};
+const roiColl = () => ROI.cfg.coll>0 ? +ROI.cfg.coll : 0.1;
+const roiM = () => ROI.cfg.per==='m';
+const roiTxt = v => v==null ? '—' : (roiM() ? v*30 : v).toFixed(2)+' %';
+const roiLab = () => 'ROI '+roiColl()+(roiM()?' /mes':'');
+const roiPer = () => roiM() ? '% na mesec (×30)' : '% na dan';
 function dashRadar(){
   const r=srData(), cfg=SR.cfg; if (!r) return srHeadHtml(r);
   const C=OPT.cur, U=CUNIT[C], sel=new Set(PTC.legs.filter(l=>l.coin===C && l.type==='opt' && l.dir==='sell').map(legInst));
@@ -3052,16 +3124,16 @@ function dashRadar(){
     if (cp==='P' && !cfg.put) return '<div class="rs"><div class="rh P">PUTS</div><div class="dmsg">Puti izklopljeni (nastavitve radarja spodaj).</div></div>';
     const rows=r.rows.filter(x=>x.on && x[key]);
     const tr=rows.map((x,i)=>{ const o=x[key], on=sel.has(o.n), d=x.days;
-      const tip='×BID '+lqDepTxt(o)+' '+U+' · IV '+(o.iv!=null?o.iv.toFixed(0):'—')+' · Δ '+o.delta.toFixed(2)+' · prem. $'+fmt(o.premUsd,0)+' · klik = options chain (F5)';
-      return '<tr class="'+[i%2?'z':'', on?'sel':''].join(' ').trim()+'" data-n="'+esc(o.n)+'"><td><span class="cb'+(on?' on':'')+'">'+(on?'✓':'')+'</span></td>'+
+      const tip='×BID '+lqDepTxt(o)+' '+U+' · IV '+(o.iv!=null?o.iv.toFixed(0):'—')+' · Δ '+o.delta.toFixed(2)+' · prem. $'+fmt(o.premUsd,0)+' · klik na strike = options chain (F5), na vrstico = košarica';
+      return '<tr class="'+[i%2?'z':'', on?'sel':''].join(' ').trim()+'" data-n="'+esc(o.n)+'" title="'+(on?'V košarici – klik = odstrani':'Klik = v košarico (SELL '+bskAmt(C)+' '+U+')')+'"><td><span class="cb'+(on?' on':'')+'">'+(on?'✓':'')+'</span></td>'+
         '<td>'+expLab(x.code)+' <span class="mu">'+(d<1?(d*24).toFixed(0)+'h':d.toFixed(0)+'d')+'</span></td>'+
-        '<td class="k"><a href="#" class="srPick" data-n="'+esc(o.n)+'" style="color:'+(cp==='C'?'#3ad6a4':'#ff8b9a')+'" title="'+esc(tip)+'">'+fmt(o.K,0)+'</a>'+(o.ok?'':' <span class="wa" title="znotraj pasu – za pasom ni likvidnega strika">⚠</span>')+'</td>'+
+        '<td class="k"><a href="#" class="srPick" data-n="'+esc(o.n)+'" style="color:'+(cp==='C'?'var(--d-call,#3ad6a4)':'var(--d-put,#ff8b9a)')+'" title="'+esc(tip)+'">'+fmt(o.K,0)+'</a>'+(o.ok?'':' <span class="wa" title="znotraj pasu – za pasom ni likvidnega strika">⚠</span>')+'</td>'+
         '<td class="r">'+(o.pct>=0?'+':'')+o.pct.toFixed(1)+'%</td><td class="r">'+bidTxt(o.bid)+'</td>'+
-        '<td class="r ri">'+roiTxt(roi01(o.bid, d))+'</td><td class="r ri">'+rimRoi(o.n, o.premUsd, d)+'</td><td>'+lqDot(o)+'</td></tr>' }).join('');
-    return '<div class="rs"><div class="rh '+cp+'">'+(cp==='C'?'CALLS':'PUTS')+'</div>'+(tr ? '<table class="rt"><tr><th></th><th>EXP</th><th>STRIKE</th><th class="r">OD CENE</th><th class="r">BID '+U+'</th><th class="r" title="bid / dni / 0.1 '+U+' kolaterala">ROI 0.1</th><th class="r" title="premija / dni / prirastek IM za 1 kontrakt (simulate_portfolio)">ROI IM</th><th></th></tr>'+tr+'</table>' : '<div class="dmsg">Ni likvidnih strikov do '+cfg.maxD+' dni.</div>')+'</div>' };
+        '<td class="r ri">'+roiTxt(roi01(o.bid, d, roiColl()))+'</td><td class="r ri">'+rimRoi(o.n, o.premUsd, d)+'</td><td>'+lqDot(o)+'</td></tr>' }).join('');
+    return '<div class="rs"><div class="rh '+cp+'">'+(cp==='C'?'CALLS':'PUTS')+'</div>'+(tr ? '<table class="rt"><tr><th></th><th>EXP</th><th>STRIKE</th><th class="r">OD CENE</th><th class="r">BID '+U+'</th><th class="r" title="bid / dni / '+roiColl()+' '+U+' kolaterala ('+roiPer()+')">'+roiLab()+'</th><th class="r" title="premija / dni / prirastek IM za 1 kontrakt (simulate_portfolio, '+roiPer()+')">ROI IM'+(roiM()?' /mes':'')+'</th><th></th></tr>'+tr+'</table>' : '<div class="dmsg">Ni likvidnih strikov do '+cfg.maxD+' dni.</div>')+'</div>' };
   const off=r.rows.filter(x=>!x.on).length;
   return '<div class="rr">'+side('C')+side('P')+'</div>'+
-    '<div class="om">Na 1 kontrakt ('+C+'). ROI 0.1 = bid / dni / 0.1 '+U+' (% na dan) · ROI IM = premija / dni / prirastek IM (simulate_portfolio'+(RISK.d && RISK.d.R && RISK.d.R.pm && RISK.d.R.cross ? ', PM: pme/simulate CROSS' : '')+', osveži 60 s, "…" = nalagam) · vijolično = že v košarici'+(off?' · izklopljenih expiryjev: '+off:'')+'.<br>'+lqLegend()+'</div>'+srHeadHtml(r).replace(/<div class="oh2">[\s\S]*?<\/div>/, '');
+    '<div class="om">Na 1 kontrakt ('+C+'). '+roiLab()+' = bid / dni / '+roiColl()+' '+U+' ('+roiPer()+') · ROI IM = premija / dni / prirastek IM (simulate_portfolio'+(RISK.d && RISK.d.R && RISK.d.R.pm && RISK.d.R.cross ? ', PM: pme/simulate CROSS' : '')+', osveži 60 s, "…" = nalagam) · klik na vrstico = v košarico (SELL '+bskAmt(C)+' '+U+'), ponoven klik = odstrani · vijolično = v košarici'+(off?' · izklopljenih expiryjev: '+off:'')+'.<br>'+lqLegend()+'</div>'+srHeadHtml(r).replace(/<div class="oh2">[\s\S]*?<\/div>/, '');
 }
 /* ---- ROI IM: prirastek IM za prodajo 1 kontrakta (private/simulate_portfolio, add_positions; PM + cross: pme/simulate CROSS, isto kot Pre-trade).
    Samo simulacija (branje). Zaporedno prek simQ (1,1 s), predpomnilnik 60 s; pri omejitvi hitrosti (10028) premor 15 s. ---- */
@@ -3119,7 +3191,7 @@ function dashPtHtml(C, now, aft){
   let h='<div class="ptw"><div class="ptl"><div class="frm">'+ptcSelHtml()+'</div>'+
     '<div class="bk"><span class="h">SMER</span><span class="h">INSTRUMENT</span><span class="h r">KOL.</span><span class="h r">'+U+'</span><span class="h"></span>'+(rows || '<span style="grid-column:1/-1" class="fr">košarica je prazna – izberi nogo zgoraj in klikni + noga</span>')+'</div>'+
     '<div class="bkn"><span class="mu">Neto premija</span><b style="color:'+(nc>=0?'#3ad6a4':'#ff5f73')+'">'+(np ? (nc>=0?'+':'−')+bidTxt(Math.abs(nc))+' '+U+' · '+dUsd(nu) : '—')+'</b></div>'+
-    '<div class="bkn"><span class="mu" title="Σ premija / dni ÷ prirastek IM seje (simulate_portfolio)">ROI seje / dan (IM)</span><b style="color:#3ad6a4">'+(rs!=null ? rs.toFixed(2)+' %' : res ? '—' : '<span class="mu">po simulaciji</span>')+'</b></div>';
+    '<div class="bkn"><span class="mu" title="Σ premija / dni ÷ prirastek IM seje (simulate_portfolio)">ROI seje / '+(roiM()?'mesec':'dan')+' (IM)</span><b style="color:#3ad6a4">'+(rs!=null ? roiTxt(rs) : res ? '—' : '<span class="mu">po simulaciji</span>')+'</b></div>';
   if (PTC.err) h+='<div class="dn" style="margin-top:4px">Simulacija ni uspela: '+esc(PTC.err)+'</div>';
   if (res && res.reject) h+='<div class="dn" style="margin-top:4px"><b>IM po seji > margin balance – Deribit bi naročilo zavrnil.</b></div>';
   if (res) for (const x of res.short) h+='<div class="dn" style="margin-top:4px"><b>Spot: premalo '+esc(x.cur)+' – Deribit bi naročilo zavrnil.</b></div>';
@@ -3135,12 +3207,12 @@ function dashStress(C, aft){
   if (!drbKey()) return '<div class="dmsg">Stress potrebuje Deribit ključ (samo branje).</div>';
   const r = aft && aft.rA ? aft.rA : riskRes(C);
   if (!r) return '<div class="dmsg">'+(RISK.err ? 'Tveganje: '+esc(RISK.err) : RISK.d ? 'Ni margina '+C+' za stress.' : 'Stress: nalagam…')+'</div>';
-  const PS=[-30,-20,-10,0,10,20], VS=[-10,0,20,40], eb=RISK.cfg.eb||1, S0=RISK.d.idx[C], sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v);
-  let h='<div class="sm2"><span></span>'+PS.map(p=>'<span class="h" title="'+C+' '+kfmt(S0*(1+p/100))+'">'+sg(p)+'</span>').join('');
+  const PS=Array.isArray(RISK.cfg.sp)&&RISK.cfg.sp.length>1 ? RISK.cfg.sp : [-30,-20,-10,0,10,20], VS=Array.isArray(RISK.cfg.sv)&&RISK.cfg.sv.length ? RISK.cfg.sv : [-10,0,20,40], eb=RISK.cfg.eb||1, S0=RISK.d.idx[C], sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v);
+  let h='<div class="sm2" style="grid-template-columns:62px repeat('+PS.length+',minmax(0,1fr))"><span></span>'+PS.map(p=>'<span class="h" title="'+C+' '+kfmt(S0*(1+p/100))+'">'+sg(p)+'</span>').join('');
   for (const v of VS){ h+='<span class="l">DVOL'+(v?sg(v):' 0')+'</span>';
     for (const p of PS){ const m = C==='BTC' ? 1+p/100 : 1+(p/100)/eb, a=r.at(m, v), x=a.mmPct;
-      h+='<span class="c c'+mmCls(x)+(p===0&&v===0?' z0':'')+'" title="'+C+' '+kfmt(S0*(1+p/100))+' · DVOL '+sg(v)+' · equity '+usd(a.eq)+' ('+(a.de>=0?'+':'')+usd(a.de)+')">'+(isFinite(x)?x.toFixed(0):'∞')+'</span>' } }
-  return h+'</div><div class="om smL"><b class="c0">■</b> &lt;55 <b class="c1">■</b> 55–80 <b class="c2">■</b> 80–100 <b class="c3">■</b> ∞ likvidacija · '+(aft?'<span style="color:#b98cff">po seji</span> · ':'')+(RISK.d.cross?'cross: ETH z beto '+eb:'samo '+C+' margin')+' · BS z mark IV, umerjeno na Deribit MM · približek</div>';
+      h+='<span class="c c'+mmCls(x, mmW(), mmL())+(p===0&&v===0?' z0':'')+'" title="'+C+' '+kfmt(S0*(1+p/100))+' · DVOL '+sg(v)+' · equity '+usd(a.eq)+' ('+(a.de>=0?'+':'')+usd(a.de)+')">'+(isFinite(x)?x.toFixed(0):'∞')+'</span>' } }
+  return h+'</div><div class="om smL"><b class="c0">■</b> &lt;'+Math.round(Math.min(55, mmW()*0.6875))+' <b class="c1">■</b> '+Math.round(Math.min(55, mmW()*0.6875))+'–'+mmW()+' <b class="c2">■</b> '+mmW()+'–'+mmL()+' <b class="c3">■</b> ∞ likvidacija · '+(aft?'<span style="color:#b98cff">po seji</span> · ':'')+(RISK.d.cross?'cross: ETH z beto '+eb:'samo '+C+' margin')+' · BS z mark IV, umerjeno na Deribit MM · približek</div>';
 }
 /* ---- PANEL 6 MOJE POZICIJE: tabela + rdeče vrstice ROLL s predlogi (del C) ---- */
 function dashPos(C){
@@ -3156,7 +3228,7 @@ function dashPos(C){
       '<td>hedge'+(fu && fu.cost.d ? ' · <span style="color:'+fu.col+'" title="'+fu.txt+', ob nespremenjenem fundingu">funding '+dUsd(-fu.cost.d)+'/d</span>' : '')+'</td></tr>' }).join('');
   const rows=POS.list.map(x=>{ const d=Math.max(0, (x.exp-t0)/864e5), th=RM[x.instrument_name], f1=th&&rf; if (th) rf=false;
     const q=Math.abs(x.size), short=x.size<0, inv=!x.lin, val = inv ? x.mark_price*q : null, vU = inv ? x.mark_price*x.index_price*q : x.mark_price*q;
-    const r1 = short && inv ? roi01(x.mark_price, d) : null, ri = short && inv ? rimRoi(x.instrument_name, x.mark_price*x.index_price, d) : '—';
+    const r1 = short && inv ? roi01(x.mark_price, d, roiColl()) : null, ri = short && inv ? rimRoi(x.instrument_name, x.mark_price*x.index_price, d) : '—';
     const od = S ? (x.K/S-1)*100 : null, itm = S && (x.cp==='C' ? S>x.K : S<x.K);
     const st = th ? '<span class="rlTag">ROLL</span> <span class="dn">ogrožena</span>' : !short ? '<span class="mu">long</span>' : itm ? '<span class="dn">ITM</span>' : '<span class="up">OK</span>';
     return '<tr class="'+(th?'rollPos':(zi++%2?'z':''))+'"'+(th?' title="Ogrožena short opcija: '+esc(th.why.join('; '))+'"':'')+'>'+
@@ -3164,7 +3236,7 @@ function dashPos(C){
       '<td class="r">'+(val==null?'—':bidTxt(val))+'</td><td class="r">'+fmt(q, q<1?2:1)+'</td><td class="r">'+usd(vU)+'</td><td class="r">'+(d<1?(d*24).toFixed(0)+' h':d.toFixed(1))+'</td>'+
       '<td class="r ri">'+roiTxt(r1)+'</td><td class="r ri">'+ri+'</td><td class="r">'+(od==null?'—':(od>=0?'+':'')+od.toFixed(1)+' %')+'</td><td>'+st+'</td></tr>'+
       (th ? rollRowHtml(th, f1).replace('colspan="5"', 'colspan="10"') : '') }).join('');
-  return '<table class="rt pt6"><tr><th>STRIKE</th><th>EXP</th><th class="r" title="mark × količina">VALUE '+U+'</th><th class="r">KOL.</th><th class="r">USD</th><th class="r">DNI</th><th class="r" title="mark / dni / 0.1 '+U+' (preostali zaslužek na dan)">ROI 0.1</th><th class="r" title="mark × indeks / dni / prirastek IM za 1 kontrakt">ROI IM</th><th class="r" title="strike od trenutne cene">OD STRIKA</th><th>STATUS</th></tr>'+frows+rows+'</table>'+
+  return '<table class="rt pt6"><tr><th>STRIKE</th><th>EXP</th><th class="r" title="mark × količina">VALUE '+U+'</th><th class="r">KOL.</th><th class="r">USD</th><th class="r">DNI</th><th class="r" title="mark / dni / '+roiColl()+' '+U+' (preostali zaslužek, '+roiPer()+')">'+roiLab()+'</th><th class="r" title="mark × indeks / dni / prirastek IM za 1 kontrakt ('+roiPer()+')">ROI IM'+(roiM()?' /mes':'')+'</th><th class="r" title="strike od trenutne cene">OD STRIKA</th><th>STATUS</th></tr>'+frows+rows+'</table>'+
     (RL.length ? '<div class="dn" style="margin-top:4px"><b>⚠ ROLL: ogroženih short opcij '+RL.length+'</b> <span class="mu">– predlogi so samo izračun (brez naročil); gumbi odprejo Pre-trade ali Deribit.</span></div>' : '')+rollSetHtml()+
     '<div class="om">VALUE in ROI iz mark cene (preostala premija do expiryja) · ROI IM = prirastek IM za prodajo 1 kontrakta (simulate_portfolio) · PERP: P&L od odprtja, funding ob nespremenjeni stopnji.</div>';
 }
@@ -3184,7 +3256,7 @@ function dashRender(){
   $('#dp5b').innerHTML=dashPal(dashStress(C, aft));
   $('#dp6b').innerHTML=dashPal(dashPos(C));
   for (const id in keep) $(id).scrollTop=keep[id]; g.scrollTop=gs;
-  optBind(g); dashPayRender();
+  optBind(g); dashPayRender(); bskBind(g);
   clearTimeout(rimTick.k); rimTick.k=setTimeout(rimTick, 800);
 }
 $('#dash').addEventListener('click', e=>{
@@ -3202,9 +3274,174 @@ $('#cmd').addEventListener('keydown', e=>{
   if (e.key==='Escape'){ e.preventDefault(); c.value=''; dashMsg(''); c.blur() }
 });
 $('#dashBtn').onclick=()=>dashSetMode('dash');
+$('#dclaude').onclick=e=>{ e.preventDefault(); claudeOpen() };
+$('#dcopy').onclick=e=>{ e.preventDefault(); copyState() };
+$('#dset').onclick=e=>{ e.preventDefault(); setOpen() };
+
+/* ---------- del D2: KOŠARICA s klikom (Strike Radar, chain PT, roll, PT ADD) – samo simulacija, NIKOLI naročilo ----------
+   noge so v PTC.legs (lc_ptcLegs: preživi osvežitev strani, ni v izvozu nastavitev); privzeta količina noge: Nastavitve → ROI */
+function bskAmt(C){ const a=ROI.cfg.amt && +ROI.cfg.amt[C]; return a>0 ? a : (C==='ETH' ? 1 : 0.1) }
+function bskLeg(n){ const p=String(n).split('-'); return {type:'opt', coin:p[0], dir:'sell', amt:bskAmt(p[0]), exp:p[1], K:+p[2], cp:p[3]} }
+function bskChanged(msg){ ptcSave(); ptcReset(); bskDraw();
+  if (DASH.on){ dashRender(); dashFlash('pt') } else optCardRefresh();
+  if (msg){ if (DASH.on) dashMsg(msg, 'ok'); else toast(msg) } }
+function bskAdd(legs, msg){ PTC.legs=basketAdd(PTC.legs, legs); bskChanged(msg) }
+function bskToggle(n){ const l=bskLeg(n), r=basketToggle(PTC.legs, l); PTC.legs=r.legs; PTC.open=true; const k=PTC.legs.filter(x=>x.coin===l.coin).length;
+  bskChanged(r.added ? 'V košarico: SELL '+l.amt+' '+n+' · nog '+k+' (ponoven klik = odstrani)' : 'Iz košarice: '+n+' · nog '+k) }
+function bskBind(g){
+  g.querySelectorAll('#dp3b tr[data-n]').forEach(tr=>{ tr.onclick=e=>{ if (e.target.closest('a.srPick')) return; e.preventDefault(); bskToggle(tr.dataset.n) } });
+  g.querySelectorAll('#dp3b a.srPick').forEach(el=>{ el.onclick=e=>{ e.preventDefault(); e.stopPropagation(); chainOpen(el.dataset.n) } }) }
+/* graf: vijolična črtkana črta čez graf za vsak izbran strike (opcije te valute v košarici), oznaka "košarica" desno */
+reg({ name:'bskLine', totalStep:2, needDefaultPointFigure:false,
+  createPointFigures: ({chart, overlay, bounding}) => {
+    const d=overlay.extendData; if (!d || !d.L) return []; const figs=[], W=bounding ? bounding.width : 800;
+    d.L.forEach((m, i)=>{ const r=chart.convertToPixel([{timestamp:d.t0, value:m.K}], {paneId:'candle_pane'}), a=Array.isArray(r) ? r[0] : r; if (!a || !isFinite(a.y)) return;
+      figs.push({type:'line', attrs:{coordinates:[{x:0, y:a.y}, {x:W, y:a.y}]}, styles:{color:d.col, size:1.2, style:'dashed', dashedValue:[6,4]}, ignoreEvent:true});
+      figs.push({type:'text', attrs:{x:W-6, y:a.y-1, text:'košarica '+m.txt, align:'right', baseline:'bottom'}, styles:{color:d.col, size:10, backgroundColor:'rgba(10,15,28,0.65)'}, ignoreEvent:true}) });
+    return figs } });
+function bskDraw(){
+  try { chart.removeOverlay({groupId:'bsk'}) } catch(e){}
+  if (!OPT.on) return; const C=OPT.cur, L=chart.getDataList(); if (!L.length) return;
+  const by={}; for (const l of PTC.legs) if (l.coin===C && l.type==='opt'){ const k=l.cp+l.K+'|'+l.exp; (by[k]=by[k]||{K:l.K, n:0, txt:(l.dir==='sell'?'S ':'B ')+l.cp+' '+fmt(l.K,0)+' '+String(l.exp).slice(0,-2)}).n++ }
+  const M=Object.values(by); if (!M.length) return;
+  chart.createOverlay({name:'bskLine', groupId:'bsk', lock:true, points:[{timestamp:L[L.length-1].timestamp, value:M[0].K},{timestamp:L[L.length-1].timestamp, value:M[0].K}],
+    extendData:{t0:L[L.length-1].timestamp, L:M, col: DASH.on ? dv('sel','#b98cff') : '#ab47bc'}});
+}
+
+/* ---------- del D2: NASTAVITVE – eno okno z zavihki (ukaz SET, F10, Meni). Vse vrednosti ostanejo v obstoječih lc_* ključih (gredo v izvoz):
+   srCfg (Strike Radar), lqCfg (likvidnost), roiCfg, riskCfg + riskAlertOn, rollCfg, concCfg + grkThr, maLen + chartCfg + ivConeOn, dashLook, dataCfg + dashCoin.
+   Shema in validacija sta v calc.js (SET_SCHEMA, setValidate); neveljaven vnos: ostane staro + sporočilo. ---------- */
+const LOOK = () => Object.assign({pal:'d'}, LS.get('dashLook',{})||{});
+const DATA = () => Object.assign({ref:'60', claude:'https://claude.ai'}, LS.get('dataCfg',{})||{});
+const CHC  = () => Object.assign({draw:true, tf:''}, LS.get('chartCfg',{})||{});
+const pathGet = (o, p) => p.reduce((a, k)=> a==null ? undefined : a[k], o);
+function pathSet(o, p, v){ let a=o; for (let i=0;i<p.length-1;i++){ if (a[p[i]]==null || typeof a[p[i]]!=='object') a[p[i]]={}; else a[p[i]]={...a[p[i]]}; a=a[p[i]] } a[p[p.length-1]]=v; return o }
+/* koren -> [beri objekt, shrani objekt] */
+const SET_ROOT = {
+  sr:   [()=>SR.cfg,   o=>{ SR.cfg=o; srSave(); srDraw() }],
+  lq:   [()=>LQ.cfg,   o=>{ LQ.cfg=o; lqSave(); srDraw() }],
+  roi:  [()=>ROI.cfg,  o=>{ ROI.cfg=o; LS.set('roiCfg', o) }],
+  risk: [()=>RISK.cfg, o=>{ RISK.cfg=o; LS.set('riskCfg', o); setRiskDirty() }],
+  roll: [()=>ROLL.cfg, o=>{ ROLL.cfg=o; rollSave() }],
+  conc: [()=>concCfg(), o=>LS.set('concCfg', o)],
+  ma:   [()=>maLen(),  o=>{ LS.set('maLen', o); maApply() }],
+  chart:[()=>CHC(),    o=>{ LS.set('chartCfg', o); chartCfgApply() }],
+  look: [()=>LOOK(),   o=>{ LS.set('dashLook', o); lookApply() }],
+  data: [()=>DATA(),   o=>{ LS.set('dataCfg', o); if (OPT.on) optTimers() }] };
+/* posebni ključi (obstoječe nastavitve z lastnim ključem ali enoto) */
+const SET_SPECIAL = {
+  'risk.snd':  [()=>riskAlertOn(), v=>{ LS.set('riskAlertOn', v); riskAlertUi() }],
+  'risk.ivm':  [()=>+(RISK.cfg.vs/10).toFixed(2), v=>{ RISK.cfg={...RISK.cfg, vs:v*10}; LS.set('riskCfg', RISK.cfg); setRiskDirty() }],
+  'grk.thr':   [()=>grkThr(), v=>{ LS.set('grkThr', v); grkDraw() }],
+  'chart.cone':[()=>LS.get('ivConeOn', true)!==false, v=>{ LS.set('ivConeOn', v); if (OPT.on) optDraw() }],
+  'data.coin': [()=>LS.get('dashCoin','BTC')==='ETH' ? 'ETH' : 'BTC', v=>{ LS.set('dashCoin', v) }] };
+function setGet(k){ const f=setField(k); if (SET_SPECIAL[k]) return SET_SPECIAL[k][0]();
+  const [r, ...p]=k.split('.'), R=SET_ROOT[r]; let v = R ? pathGet(R[0](), p) : undefined;
+  if (v==null || (f.t==='n' && !isFinite(+v))) v=f.def; return Array.isArray(v) ? v.slice() : v }
+function setPut(k, v){ if (SET_SPECIAL[k]) return SET_SPECIAL[k][1](v);
+  const [r, ...p]=k.split('.'), R=SET_ROOT[r]; R[1](pathSet(JSON.parse(JSON.stringify(R[0]())), p, v)) }
+function setCur(){ const o={}; for (const g of SET_SCHEMA) for (const f of g.f) o[f.k]=setGet(f.k); return o }
+let setRiskT=0;
+function setRiskDirty(){ clearTimeout(setRiskT); setRiskT=setTimeout(()=>{ if (drbKey()) riskTick(true); else { riskDraw(); optCardRefresh() } }, 600) }
+function maApply(){ maLabels(); try { chart.overrideIndicator({name:'LMA', paneId:'candle_pane', calcParams:Object.values(maLen())}) } catch(e){} }
+function chartCfgApply(){ try { chart.overrideOverlay({groupId:'d', visible: CHC().draw!==false}) } catch(e){ try { restoreDrawings() } catch(e2){} } }
+function lookApply(){ const L=LOOK(), V=lookVars(L), r=document.documentElement;
+  for (const k in V) r.style.setProperty(k, V[k]);
+  document.body.classList.toggle('dlight', L.pal==='light');
+  try { applyStyles(); if (DASH.on){ srDraw(); dashRender() } } catch(e){} }
+const SET = {tab: 'radar'};
+function setFieldHtml(f, v){
+  const id='sf_'+f.k.replace(/\./g,'_');
+  let inp;
+  if (f.t==='b') inp='<input type="checkbox" id="'+id+'" data-k="'+f.k+'"'+(v?' checked':'')+'>';
+  else if (f.t==='s') inp='<select id="'+id+'" data-k="'+f.k+'">'+f.o.map(o=>'<option value="'+esc(o[0])+'"'+(String(v)===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>';
+  else if (f.t==='c'){ const P=PALETTES[LOOK().pal]||PALETTES.d, cur=v || P[f.k.split('.')[1]] || '#000000';
+    inp='<input type="color" id="'+id+'" data-k="'+f.k+'" value="'+esc(cur)+'">'+(v ? '<span class="clr" data-k="'+f.k+'" title="Nazaj na barvo palete">paleta</span>' : '<span class="clr" style="text-decoration:none;cursor:default">iz palete</span>') }
+  else if (f.t==='u') inp='<input type="text" class="url" id="'+id+'" data-k="'+f.k+'" value="'+esc(v)+'" spellcheck="false">';
+  else if (f.t==='l') inp='<input type="text" id="'+id+'" data-k="'+f.k+'" value="'+esc((v||[]).join(', '))+'" spellcheck="false">';
+  else inp='<input type="number" id="'+id+'" data-k="'+f.k+'" value="'+esc(v)+'" min="'+f.min+'" max="'+f.max+'" step="'+(f.st||'any')+'">';
+  return '<tr><td><label for="'+id+'">'+esc(f.lab)+'</label></td><td'+(f.t==='u'?' colspan="2"':'')+'>'+inp+'</td>'+(f.t==='u'?'':'<td class="u">'+esc(f.u==='coin' ? CUNIT[OPT.cur||'BTC'] : f.u||'')+'</td>')+'</tr>' }
+const SET_NOTE = {
+  radar:'Pas: dnevni premik = DVOL / delitelj; razdalja do t dni = t × premik do "linearno do dne", nato √t (ali vse linearno). Isti izračun uporablja Roll.',
+  roi:'ROI = bid / dni / kolateral. Količina noge velja za klik v Strike Radarju, PT v chainu in roll → v košarico.',
+  liq:'Min OI in max spread filtrirata predlagane strike; pragovi barv določajo piko likvidnosti (zelena / oranžna / siva).',
+  risk:'Model Tveganja (približek): pragova MM za črte, opozorilo in barve; stress mreža v panelu 5; IV ob padcu cene.',
+  roll:'Ogrožena short opcija: |Δ| ≥ prag, strike v pasu radarja ali DTE ≤ prag blizu cene. Predlogi so samo izračun.',
+  conc:'Koncentracija |Δ| po expiryju / striku (opozorilo) in barva Net delta v panelu 2.',
+  chart:'MA dolžine veljajo za kombiniran MA na grafu. Indikatorje dodajaš v Meni → Indikatorji.',
+  look:'Barve Dashboarda so CSS spremenljivke; prazna barva = iz palete.',
+  data:'Povezava gumba CLAUDE ↗ (npr. na svoj Claude projekt). Interval velja za pozicije in Strike Radar.'};
+function setRender(msg, cls){
+  const G=setGroup(SET.tab)||SET_SCHEMA[0], cur=setCur();
+  const tabs=SET_SCHEMA.map(g=>'<button data-t="'+g.g+'"'+(g.g===G.g?' class="on"':'')+'>'+esc(g.lab)+'</button>').join('');
+  const body='<div class="setH"><b>'+esc(G.lab)+'</b><button id="setDef" title="Vse nastavitve te skupine na privzete vrednosti">privzeto</button></div>'+
+    '<table>'+G.f.map(f=>setFieldHtml(f, cur[f.k])).join('')+'</table><div class="setN">'+esc(SET_NOTE[G.g]||'')+'</div>';
+  const h='<header>Nastavitve<button data-x>✕</button></header><div class="setw"><div class="setT">'+tabs+'</div><div class="setB">'+body+'</div></div>'+
+    '<div class="setM'+(cls?' '+cls:'')+'" id="setMsg">'+esc(msg||'Spremembe se shranijo takoj (lc_* – gredo v izvoz nastavitev). F10 ali Esc zapre.')+'</div>';
+  if (modal.classList.contains('open') && dlg.classList.contains('setd')){ const sb=dlg.querySelector('.setB'), st=sb?sb.scrollTop:0; dlg.innerHTML=h; const x=dlg.querySelector('[data-x]'); if (x) x.onclick=closeModal; const nb=dlg.querySelector('.setB'); if (nb) nb.scrollTop=st }
+  else { openModal(h); dlg.classList.add('setd') }
+  setBind() }
+function setOpen(tab){ if (tab) SET.tab=tab; closePop(); setRender() }
+function setMsg(t, cls){ const m=$('#setMsg'); if (m){ m.textContent=t; m.className='setM '+(cls||'') } }
+function setApplyChange(k, raw, el){
+  const r=setValidate(k, raw, setCur());
+  if (!r.ok){ if (el){ const f=setField(k), old=setGet(k); if (f.t==='b') el.checked=!!old; else if (f.t==='l') el.value=old.join(', '); else el.value=old; el.classList.add('bad'); setTimeout(()=>el.classList.remove('bad'), 1500) }
+    return setMsg('✕ '+r.msg+' – ostane prejšnja vrednost', 'err') }
+  setPut(k, r.v); const f=setField(k);
+  afterSet(k); setRender('✓ '+f.lab+': '+(f.t==='b' ? (r.v?'da':'ne') : f.t==='l' ? r.v.join(', ') : f.t==='s' ? (f.o.find(o=>o[0]===r.v)||[,r.v])[1] : r.v===''?'iz palete':r.v)+' – shranjeno', 'ok') }
+function afterSet(k){ try { if (OPT.on){ if (/^(sr|lq)\./.test(k)) srTick(); } if (DASH.on) dashRender(); else optCardRefresh() } catch(e){} }
+function setBind(){
+  const d=dlg;
+  d.querySelectorAll('.setT button').forEach(b=>b.onclick=()=>{ SET.tab=b.dataset.t; setRender() });
+  d.querySelectorAll('.setB [data-k]').forEach(el=>{ if (el.classList.contains('clr')){ el.onclick=()=>setApplyChange(el.dataset.k, ''); return }
+    el.onchange=()=>setApplyChange(el.dataset.k, el.type==='checkbox' ? el.checked : el.value, el);
+    if (el.tagName==='INPUT' && el.type!=='checkbox' && el.type!=='color') el.onkeydown=e=>{ if (e.key==='Enter'){ e.preventDefault(); el.blur() } } });
+  const df=d.querySelector('#setDef'); if (df) df.onclick=()=>{ const G=setGroup(SET.tab), D=setDefaults(SET.tab);
+    if (G.g==='look'){ LS.set('dashLook', {pal:'d'}); lookApply() }
+    else for (const k in D) setPut(k, D[k]);
+    afterSet(G.g+'.'); setRender('✓ '+G.lab+': privzete vrednosti', 'ok') };
+}
+
+/* ---------- del D2: gumb CLAUDE ↗ in "Kopiraj stanje" (COPY) – povzetek brez ključev in brez ID-jev računa ---------- */
+function claudeOpen(){ const u=DATA().claude, ok=setValidate('data.claude', u).ok, url=ok ? u : 'https://claude.ai';
+  const w=window.open(url, '_blank', 'noopener'); if (w) try { w.opener=null } catch(e){}
+  if (DASH.on) dashMsg('Claude ↗ '+url+' (nov zavihek) · COPY = stanje v odložišče', 'ok') }
+function copyData(){
+  const C=OPT_SYMS[state.sym]; if (!C) return null; const now=p2Now(C), aft=p2After(C), S=(now && now.S) || OPT.S || null, pr=perpRate(C);
+  const pc=v=> v!=null && S ? (v/S-1)*100 : null, d={t:Date.now(), coin:C, S, dvol:srDvol(), lv:{w:mmW(), l:mmL()}};
+  if (now){ const tp=thetaPct(now.theta, now.eq);
+    Object.assign(d, {margin: now.cross ? 'cross' : C, g:{delta:now.delta, deltaUsd:now.delta*now.S, gamma1:now.gamma*now.S*0.01*now.S, vega:now.vega, theta:now.theta, thetaPct: tp ? tp.d : null},
+      mmPct:now.mmPct, liq:now.liq, liqPct:pc(now.liq), mm80:now.mm80, mm80Pct:pc(now.mm80), eq:now.eq,
+      carry:{thS:now.thS, f7:now.f7, net:now.net, moPct: (now.ceq||now.eq)>0 && now.mo!=null ? now.mo/(now.ceq||now.eq)*100 : null}});
+    const fu = pr && now.perpN ? perpFunding(pr.r, now.perpN) : null; d.fund = pr ? {ann:pr.r*365, perp:now.perpN||null, day: fu ? fu.cost.d : null} : null }
+  const RM={}; for (const t of rollList()) RM[t.n]=t; const t0=Date.now();
+  d.pos = POS.fut.map(f=>({perp:true, lin:f.lin, qty:f.size, usd: f.lin ? f.size*(f.mark_price||S||0) : f.size, entry:f.average_price}))
+    .concat(POS.list.map(x=>{ const q=x.size, inv=!x.lin, itm = S && (x.cp==='C' ? S>x.K : S<x.K);
+      return {K:x.K, cp:x.cp, exp:x.code, qty:q, val: inv ? x.mark_price*Math.abs(q) : null, usd: inv ? x.mark_price*x.index_price*Math.abs(q) : x.mark_price*Math.abs(q),
+        days:Math.max(0, (x.exp-t0)/864e5), od: S ? (x.K/S-1)*100 : null, st: RM[x.instrument_name] ? 'ROLL – ogrožena ('+RM[x.instrument_name].why.join('; ')+')' : q>0 ? 'long' : itm ? 'ITM' : 'OK'} }));
+  const by={}; for (const o of OPT.book||[]) by[o.instrument_name]=o;
+  d.basket = PTC.legs.filter(l=>l.coin===C).map(l=>{ const n=legInst(l), o=by[n], p = o && l.type==='opt' ? (l.dir==='sell' ? o.bid_price : o.ask_price) : null;
+    return {dir:l.dir, amt:l.amt, inst:n, prem: p>0 ? (l.dir==='sell'?1:-1)*l.amt*p : null} });
+  if (aft){ const res=PTC.res, rl=[]; d.after={delta:aft.delta, theta:aft.theta, mmPct:aft.mmPct, liq:aft.liq, mm80:aft.mm80, net:aft.net};
+    for (const b of d.basket){ const l=PTC.legs.find(x=>legInst(x)===b.inst); if (b.prem!=null && l && l.type==='opt'){ const o=by[b.inst]; rl.push({prem:b.prem*((o && o.underlying_price)||S||0), days:Math.max(0,(expTs(l.exp)-t0)/864e5)}) } }
+    const rs = res ? roiSession(rl, res.im[1]-res.im[0]) : null; if (rs!=null) d.after.roi=rs }
+  return d }
+async function copyState(){
+  const d=copyData(); if (!d){ const m='COPY: najprej izberi BTC ali ETH'; return DASH.on ? dashMsg(m, 'err') : toast(m) }
+  const txt=copySummary(d); let ok=false;
+  try { if (navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(txt); ok=true } } catch(e){}
+  if (!ok) try { const ta=document.createElement('textarea'); ta.value=txt; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;left:-9999px;top:0';
+    document.body.appendChild(ta); ta.select(); ok=document.execCommand('copy'); ta.remove() } catch(e){}
+  window.__COPY=txt;   // za preverjanje (headless test)
+  if (!ok){ openModal('<header>Stanje '+esc(d.coin)+' – kopiraj ročno (Ctrl+C)<button data-x>✕</button></header><textarea id="cpyTa" readonly spellcheck="false" style="width:100%;min-height:340px;font:12px monospace;background:var(--d-panel2,#161b26);color:var(--d-text,#d6dbe6);border:1px solid var(--d-line,#2a3142)">'+esc(txt)+'</textarea>');
+    const ta=document.getElementById('cpyTa'); if (ta){ ta.focus(); ta.select() } }
+  const m = ok ? 'Stanje '+d.coin+' skopirano ('+txt.split('\n').length+' vrstic, brez ključev) – prilepi v Claude' : 'Odložišče ni dovoljeno – besedilo je označeno v oknu, kopiraj s Ctrl+C (brez ključev)';
+  if (DASH.on) dashMsg(m, ok?'ok':'err'); else toast(m) }
+lookApply();
 
 /* ---------- tipkovnica ---------- */
 document.addEventListener('keydown', e => {
+  if (e.key==='F10' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey){ e.preventDefault(); if (modal.classList.contains('open') && dlg.classList.contains('setd')) closeModal(); else setOpen(); return }
   if (DASH.on && /^F[1-9]$/.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && !modal.classList.contains('open')){ e.preventDefault(); dashFkey(+e.key.slice(1)); return }
   if (e.target.matches('input,select,textarea')) { if (e.key==='Escape') closeModal(); return }
   const k=e.key.toLowerCase();

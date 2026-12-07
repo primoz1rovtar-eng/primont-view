@@ -13,9 +13,9 @@
   const expTs = code => { const m=/^(\d{1,2})([A-Z]{3})(\d{2})$/.exec(code); return m ? Date.UTC(2000+ +m[3], MON[m[2]], +m[1], 8) : null };
 
   /* ---------- STRIKE RADAR ---------- */
-  const SR_DEF = {div:21, cm:2, pm:3, lin:3, maxD:30, oi:{BTC:10, ETH:100}, spr:40, put:true, ex:[]};
+  const SR_DEF = {div:21, cm:2, pm:3, lin:3, sq:true, maxD:30, oi:{BTC:10, ETH:100}, spr:40, put:true, ex:[]};
   const srMove = (dvol, cfg) => dvol/cfg.div;
-  const srDist = (t, dvol, cfg, mult) => { const m=srMove(dvol,cfg), L=Math.max(1e-9,cfg.lin); return mult*(t<=L ? t*m : m*L*Math.sqrt(t/L)) };
+  const srDist = (t, dvol, cfg, mult) => { const m=srMove(dvol,cfg), L=Math.max(1e-9,cfg.lin); return mult*(t<=L || cfg.sq===false ? t*m : m*L*Math.sqrt(t/L)) };   // sq:false = vse linearno
   const bsDelta = (F,K,T,iv,cp) => { if (!(T>0) || !(iv>0)) return cp==='C' ? (F>K?1:0) : (F<K?-1:0); const s=iv*Math.sqrt(T), d1=(Math.log(F/K)+s*s/2)/s; return cp==='C' ? nCdf(d1) : nCdf(d1)-1 };
   /* book = public/get_book_summary_by_currency (opcije), S = cena (perp), dvol = DVOL; vrne pasove in predlagane strike po expiryjih */
   function srCompute(book, S, dvol, now, cfg, cur){
@@ -90,7 +90,7 @@
     const sc = [['−10 %',0.9,null],['−25 %',0.75,null],['+15 %',1.15,null],['DVOL +20',1,20],['−25 % in DVOL +20',0.75,20]].map(([lab,m,dv])=>{
       const d = dv==null ? volUp(M,m) : dv + volUp(M,m), e=riskEqUsd(M,m,d); return {lab, m, eq:e, de:e-eq0, mmPct:mmPctOf(mm(m,d), e)} });
     return {eq0, mmPct0: mmPctOf(M.mm0, eq0), calibrated: !!M.k || P.some(p=>p.k), split: P.length>0, at, M,
-      dn100: find(1,-1), dn80: find(0.8,-1), up100: find(1,1), up80: find(0.8,1), sc};
+      dn100: find((M.lvL||100)/100,-1), dn80: find((M.lvW||80)/100,-1), up100: find((M.lvL||100)/100,1), up80: find((M.lvW||80)/100,1), sc};
   }
   /* Black-Scholes (Black-76, r = 0) greki na 1 enoto: gamma na 1 USD premika, vega na 1 IV točko (0,01) */
   const nPdf = x => Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
@@ -239,7 +239,7 @@
 
   /* ---------- ROLL: ogrožene short opcije + predlogi (del C) ----------
      ogrožena = |Δ| ≥ dAbs  ALI  strike znotraj pasu Strike Radarja za preostali čas (srDist: DVOL/div, call cm×, put pm×)  ALI  DTE ≤ dte in |K−S| < mv dnevnih premikov */
-  const ROLL_DEF = {dAbs:0.35, band:true, dte:2, mv:1, maxD:30, n:3};
+  const ROLL_DEF = {dAbs:0.35, band:true, dte:2, mv:1, maxD:30, n:3, minCr:0, debit:true};
   const srBand = (S, days, dvol, sr, cp) => { const d=srDist(Math.max(0,days), dvol, sr, cp==='C' ? sr.cm : sr.pm); return cp==='C' ? S*(1+d/100) : (d<100 ? S*(1-d/100) : 0) };
   /* x = Deribit pozicija {instrument_name, size, delta (pozicije)} ali {…, ud} (Δ na enoto); vrne null, če ni short opcija */
   function rollThreat(x, S, dvol, now, sr, cfg){ cfg=Object.assign({}, ROLL_DEF, cfg||{}); sr=Object.assign({}, SR_DEF, sr||{});
@@ -267,6 +267,8 @@
       const d=dep[o.instrument_name], L=liqClass({oi:o.open_interest, bid:o.bid_price, ask:o.ask_price, dep:d}, cur, lq); if (L.c==='x') continue;
       const pending = d==null; if (!pending && d<q) continue;                                          // globina na bidu < količina -> ne
       const F=o.underlying_price||S, cr=q*(o.bid_price-c0.ask_price), crUsd=q*(o.bid_price*F-c0.ask_price*F0);
+      if (cr>=0 && cfg.minCr>0 && crUsd<cfg.minCr) continue;                                                   // kredit pod min. kreditom -> ne
+      if (cr<0 && cfg.debit===false) continue;                                                         // debit ni dovoljen -> ne
       all.push({type, n:o.instrument_name, exp:p[1], ts, days, K, Kb, bid:o.bid_price, ask:o.ask_price, buyN:th.n, buyAsk:c0.ask_price, q, cr, crUsd, debit:cr<0, liq:L.c, pending}) }
     const order={up:0, out:1, upout:2}, best={};
     for (const t of Object.keys(order)){ const L=all.filter(x=>x.type===t).sort((a,b)=> (b.cr>=0)-(a.cr>=0) || a.ts-b.ts || dir*(a.K-b.K) || (a.liq==='g'?0:1)-(b.liq==='g'?0:1));
@@ -298,7 +300,7 @@
     const d=notional*rDay, pays=d>0, gets=d<0;
     return {cost:{d, w:d*7, m:d*30, y:d*365}, pays, gets, ann:rDay*365, col: pays ? FUND_PAY : gets ? FUND_GET : FUND_NIL, txt: pays ? 'plačuješ' : gets ? 'prejemaš' : 'brez'} }
   /* razred celice stress matrike po MM %: 0 = < 55, 1 = 55–80, 2 = 80–100, 3 = ≥ 100 ali ∞ (likvidacija) */
-  function mmCls(v){ return !isFinite(v) || v>=100 ? 3 : v>=80 ? 2 : v>=55 ? 1 : 0 }
+  function mmCls(v, w, l){ w=w||80; l=l||100; const y=Math.min(55, w*0.6875); return !isFinite(v) || v>=l ? 3 : v>=w ? 2 : v>=y ? 1 : 0 }
   /* Deribit pozicije + dodatne (noge seje kot {instrument_name, size, delta, vega}) -> združeno po instrumentu (za koncentracijo po seji); size 0 -> izpade */
   function mergePos(P, extra){ const by=new Map();
     for (const x of [...(P||[]), ...(extra||[])]){ if (!x || !x.instrument_name) continue; const o=by.get(x.instrument_name);
@@ -321,12 +323,18 @@
       if (c==='EXPORT' || c==='IZVOZ') return {t:'export'};
       if (c==='PAYOFF') return {t:'payoff'};
       if (c==='ROLL') return {t:'roll'};
+      if (c==='SET' || c==='NASTAVITVE') return {t:'settings'};
+      if (c==='COPY' || c==='KOPIRAJ') return {t:'copy'};
+      if (c==='CLAUDE') return {t:'claude'};
       if (CMD_FOCUS[c]) return {t:'focus', panel:CMD_FOCUS[c]};
     }
     if (c!=='PT') return {t:'err', msg:'Neznan ukaz: '+s.slice(0,40)+' – vpiši HELP'};
+    if (w[1]==='CLEAR' || w[1]==='POCISTI' || w[1]==='POČISTI') return w.length===2 ? {t:'ptclear'} : {t:'err', msg:'PT CLEAR: brez dodatnih besed'};
+    const add = w[1]==='ADD' || w[1]==='DODAJ'; if (add) w.splice(1,1);
+    if (add && !w[1]) return {t:'err', msg:'PT ADD: manjka smer, npr. PT ADD SELL 0.1 C99000 13DEC'};
     const dir=CMD_DIR[w[1]]; if (!dir) return {t:'err', msg:'PT: manjka smer (SELL ali BUY), npr. PT SELL 0.2 C99000 13DEC'};
     const amt=+String(w[2]||'').replace(',', '.'); if (!(amt>0) || !isFinite(amt)) return {t:'err', msg:'PT: neveljavna količina "'+(w[2]||'')+'"'};
-    const o={t:'pt', dir, amt, perp:false, cp:null, K:null, day:null, mon:null, yy:null};
+    const o={t:'pt', dir, amt, perp:false, cp:null, K:null, day:null, mon:null, yy:null}; if (add) o.add=true;
     for (const x of w.slice(3)){
       let m;
       if (x==='PERP' || x==='PERPETUAL'){ o.perp=true; continue }
@@ -352,9 +360,154 @@
     return L.length ? L[0].c : null;
   }
 
+
+  /* ---------- KOŠARICA (del D2): noge seje; klik v radarju / chainu / roll doda nogo, ponoven klik v radarju jo odstrani ----------
+     noga = {type:'opt'|'perp'|'spot', coin, dir:'sell'|'buy', amt, exp, K, cp}; enakost = isti coin, tip, smer in instrument */
+  const legSame = (a, b) => !!a && !!b && a.coin===b.coin && a.type===b.type && a.dir===b.dir && legInst(a)===legInst(b);
+  const basketHas = (legs, leg) => (legs||[]).some(l=>legSame(l, leg));
+  /* vrne {legs (nov seznam), added}: če noga že obstaja -> odstrani vse enake, sicer doda */
+  function basketToggle(legs, leg){ legs=legs||[]; if (basketHas(legs, leg)) return {legs: legs.filter(l=>!legSame(l, leg)), added:false};
+    return {legs: legs.concat([{...leg}]), added:true} }
+  /* doda (ne zamenja): enaka noga dobi prišteto količino, sicer nova vrstica */
+  function basketAdd(legs, add){ const out=(legs||[]).map(l=>({...l}));
+    for (const a of [].concat(add||[])){ if (!a || !(a.amt>0)) continue; const o=out.find(l=>legSame(l, a)); if (o) o.amt=+(o.amt+a.amt).toFixed(8); else out.push({...a}) }
+    return out }
+  /* iz shranjene vrednosti (localStorage) -> samo veljavne noge */
+  function basketClean(v){ return (Array.isArray(v) ? v : []).filter(l=>l && ['opt','perp','spot'].includes(l.type) && (l.coin==='BTC' || l.coin==='ETH') && (l.dir==='sell' || l.dir==='buy') && l.amt>0 &&
+    (l.type!=='opt' || (typeof l.exp==='string' && /^\d{1,2}[A-Z]{3}\d{2}$/.test(l.exp) && l.K>0 && (l.cp==='C' || l.cp==='P')))) }
+
+  /* ---------- NASTAVITVE (del D2): ena shema za okno Nastavitve, validacijo in "privzeto" ----------
+     polje: k (ključ), lab, t ('n' število | 'b' da/ne | 's' izbira | 'c' barva | 'l' seznam števil | 'u' https URL), def, min, max, st, o (možnosti), u (enota) */
+  const PALETTES = {
+    d:    {lab:'D (privzeta)', bg:'#0a0f1c', panel:'#0f1629', panel2:'#131c34', zebra:'#0c1324', line:'#1a2440', line2:'#141d33', text:'#dfe5f2', mute:'#7f8bab', up:'#3ad6a4', dn:'#ff5f73', warn:'#ffb547', acc:'#2b4cff', acc2:'#6d8eff', call:'#3ad6a4', put:'#ff8b9a', sel:'#b98cff', selbg:'#1c1a3a'},
+    tv:   {lab:'TradingView', bg:'#131722', panel:'#1e222d', panel2:'#2a2e39', zebra:'#1a1e29', line:'#2a2e39', line2:'#252935', text:'#d1d4dc', mute:'#787b86', up:'#089981', dn:'#f23645', warn:'#ff9800', acc:'#2962ff', acc2:'#82a6ff', call:'#089981', put:'#f23645', sel:'#ab47bc', selbg:'#2b2140'},
+    light:{lab:'Svetla', bg:'#eef0f4', panel:'#ffffff', panel2:'#e6e9f0', zebra:'#f6f7fa', line:'#d3d8e2', line2:'#e3e6ed', text:'#1b2130', mute:'#5d6680', up:'#0a8f6a', dn:'#d6334a', warn:'#b86e00', acc:'#2b4cff', acc2:'#2b4cff', call:'#0a8f6a', put:'#d6334a', sel:'#7b4dd6', selbg:'#ece4fb'}};
+  const TFS = ['', '15m', '1h', '4h', 'D', 'W'];
+  const SET_SCHEMA = [
+    {g:'radar', lab:'Strike Radar', f:[
+      {k:'sr.div', lab:'Delitelj DVOL (dnevni premik = DVOL / x)', t:'n', def:SR_DEF.div, min:1, max:100, st:1},
+      {k:'sr.cm', lab:'Množitelj call', t:'n', def:SR_DEF.cm, min:0.1, max:20, st:0.1},
+      {k:'sr.pm', lab:'Množitelj put', t:'n', def:SR_DEF.pm, min:0.1, max:20, st:0.1},
+      {k:'sr.lin', lab:'Linearno do dne', t:'n', def:SR_DEF.lin, min:0.25, max:60, st:0.25, u:'d'},
+      {k:'sr.sq', lab:'Po tem √t (izklop = vse linearno)', t:'b', def:true},
+      {k:'sr.maxD', lab:'Max DTE', t:'n', def:SR_DEF.maxD, min:1, max:365, st:1, u:'d'},
+      {k:'sr.put', lab:'Puti', t:'b', def:true}]},
+    {g:'roi', lab:'ROI', f:[
+      {k:'roi.coll', lab:'Teoretični kolateral na kontrakt', t:'n', def:ROI_COLL, min:0.001, max:10, st:0.01, u:'coin'},
+      {k:'roi.per', lab:'Prikaz ROI', t:'s', def:'d', o:[['d','na dan'],['m','na mesec (×30)']]},
+      {k:'roi.amt.BTC', lab:'Privzeta količina noge v košarici BTC', t:'n', def:0.1, min:0.1, max:1000, st:0.1, u:'BTC'},
+      {k:'roi.amt.ETH', lab:'Privzeta količina noge v košarici ETH', t:'n', def:1, min:1, max:10000, st:1, u:'ETH'}]},
+    {g:'liq', lab:'Likvidnost', f:[
+      {k:'sr.oi.BTC', lab:'Min OI BTC', t:'n', def:SR_DEF.oi.BTC, min:0, max:1e6, st:1, u:'BTC'},
+      {k:'sr.oi.ETH', lab:'Min OI ETH', t:'n', def:SR_DEF.oi.ETH, min:0, max:1e7, st:10, u:'ETH'},
+      {k:'sr.spr', lab:'Max spread', t:'n', def:SR_DEF.spr, min:1, max:500, st:1, u:'%'},
+      {k:'lq.depG.BTC', lab:'Min ×BID (globina na bidu) BTC', t:'n', def:LQ_DEF.depG.BTC, min:0, max:1e5, st:0.1, u:'BTC'},
+      {k:'lq.depG.ETH', lab:'Min ×BID (globina na bidu) ETH', t:'n', def:LQ_DEF.depG.ETH, min:0, max:1e6, st:1, u:'ETH'},
+      {k:'lq.oiG.BTC', lab:'Zelena: OI ≥ BTC', t:'n', def:LQ_DEF.oiG.BTC, min:0, max:1e6, st:1, u:'BTC'},
+      {k:'lq.oiG.ETH', lab:'Zelena: OI ≥ ETH', t:'n', def:LQ_DEF.oiG.ETH, min:0, max:1e7, st:10, u:'ETH'},
+      {k:'lq.sprG', lab:'Zelena: spread ≤', t:'n', def:LQ_DEF.sprG, min:0, max:500, st:1, u:'%'},
+      {k:'lq.oiO.BTC', lab:'Siva: OI < BTC', t:'n', def:LQ_DEF.oiO.BTC, min:0, max:1e6, st:1, u:'BTC'},
+      {k:'lq.oiO.ETH', lab:'Siva: OI < ETH', t:'n', def:LQ_DEF.oiO.ETH, min:0, max:1e7, st:1, u:'ETH'},
+      {k:'lq.sprO', lab:'Siva: spread >', t:'n', def:LQ_DEF.sprO, min:0, max:500, st:1, u:'%'}]},
+    {g:'risk', lab:'Tveganje', f:[
+      {k:'risk.lvW', lab:'Prag MM – opozorilo', t:'n', def:80, min:10, max:99, st:1, u:'%'},
+      {k:'risk.lvL', lab:'Prag MM – likvidacija', t:'n', def:100, min:50, max:200, st:1, u:'%'},
+      {k:'risk.alD', lab:'Razdalja alarma do črte', t:'n', def:10, min:1, max:50, st:1, u:'%'},
+      {k:'risk.snd', lab:'Zvok in pasica opozorila', t:'b', def:true},
+      {k:'risk.sp', lab:'Stress mreža – koraki cene', t:'l', def:[-30,-20,-10,0,10,20], min:-90, max:200, n:[2,9], u:'%'},
+      {k:'risk.sv', lab:'Stress mreža – koraki DVOL', t:'l', def:[-10,0,20,40], min:-80, max:200, n:[1,8], u:'točk'},
+      {k:'risk.ivm', lab:'Premik IV na vsakih −10 % cene', t:'n', def:5, min:0, max:50, st:0.5, u:'točk'}]},
+    {g:'roll', lab:'Roll', f:[
+      {k:'roll.dAbs', lab:'Ogrožena, če |Δ| ≥', t:'n', def:ROLL_DEF.dAbs, min:0.05, max:0.95, st:0.05},
+      {k:'roll.dte', lab:'DTE prag', t:'n', def:ROLL_DEF.dte, min:0, max:30, st:1, u:'d'},
+      {k:'roll.minCr', lab:'Min kredit', t:'n', def:ROLL_DEF.minCr, min:0, max:1e6, st:10, u:'$'},
+      {k:'roll.debit', lab:'Debit dovoljen', t:'b', def:true},
+      {k:'roll.n', lab:'Število predlogov', t:'n', def:ROLL_DEF.n, min:1, max:3, st:1, int:true}]},
+    {g:'conc', lab:'Koncentracija / greki', f:[
+      {k:'conc.exp', lab:'Prag koncentracije po expiryju (|Δ|)', t:'n', def:50, min:1, max:100, st:1, u:'%'},
+      {k:'conc.k', lab:'Prag koncentracije po striku (|Δ|)', t:'n', def:35, min:1, max:100, st:1, u:'%'},
+      {k:'grk.thr', lab:'Barvni prag Net delta', t:'n', def:25000, min:100, max:1e8, st:1000, u:'$'}]},
+    {g:'chart', lab:'Graf', f:[
+      {k:'ma.e1', lab:'EMA 1', t:'n', def:10, min:2, max:500, st:1, int:true}, {k:'ma.e2', lab:'EMA 2', t:'n', def:21, min:2, max:500, st:1, int:true},
+      {k:'ma.e3', lab:'EMA 3', t:'n', def:50, min:2, max:500, st:1, int:true}, {k:'ma.e4', lab:'EMA 4', t:'n', def:200, min:2, max:500, st:1, int:true},
+      {k:'ma.s1', lab:'SMA 1', t:'n', def:7, min:2, max:500, st:1, int:true}, {k:'ma.s2', lab:'SMA 2', t:'n', def:200, min:2, max:500, st:1, int:true},
+      {k:'ma.bb', lab:'Bollinger (dolžina)', t:'n', def:20, min:2, max:500, st:1, int:true},
+      {k:'chart.draw', lab:'Risbe na grafu (fraktali, črte)', t:'b', def:true},
+      {k:'chart.cone', lab:'IV stožec', t:'b', def:true},
+      {k:'chart.tf', lab:'Privzeti timeframe ob zagonu', t:'s', def:'', o:TFS.map(x=>[x, x||'zadnji izbrani'])}]},
+    {g:'look', lab:'Videz', f:[
+      {k:'look.pal', lab:'Paleta', t:'s', def:'d', o:Object.keys(PALETTES).map(k=>[k, PALETTES[k].lab])},
+      {k:'look.up', lab:'Barva gor', t:'c', def:''}, {k:'look.dn', lab:'Barva dol', t:'c', def:''},
+      {k:'look.call', lab:'Barva call', t:'c', def:''}, {k:'look.put', lab:'Barva put', t:'c', def:''},
+      {k:'look.warn', lab:'Barva opozorila', t:'c', def:''}, {k:'look.bg', lab:'Barva ozadja', t:'c', def:''},
+      {k:'look.fs', lab:'Velikost pisave', t:'n', def:12, min:9, max:18, st:0.5, u:'px'},
+      {k:'look.dens', lab:'Gostota tabel', t:'s', def:'n', o:[['c','zgoščeno'],['n','običajno'],['r','zračno']]}]},
+    {g:'data', lab:'Podatki', f:[
+      {k:'data.ref', lab:'Interval osveževanja', t:'s', def:'60', o:[['30','30 s'],['60','60 s']]},
+      {k:'data.coin', lab:'Privzeti coin', t:'s', def:'BTC', o:[['BTC','BTC'],['ETH','ETH']]},
+      {k:'data.claude', lab:'Povezava gumba CLAUDE ↗', t:'u', def:'https://claude.ai'}]}];
+  const setField = k => { for (const g of SET_SCHEMA) for (const f of g.f) if (f.k===k) return f; return null };
+  const setGroup = g => SET_SCHEMA.find(x=>x.g===g) || null;
+  /* privzete vrednosti skupine (ali vseh) -> {ključ: vrednost} */
+  function setDefaults(g){ const o={}; for (const x of SET_SCHEMA) if (!g || x.g===g) for (const f of x.f) o[f.k]=Array.isArray(f.def) ? f.def.slice() : f.def; return o }
+  /* validacija vnosa: vrne {ok:true, v} ali {ok:false, msg}; cur = trenutne vrednosti (za medsebojne pogoje) */
+  function setValidate(k, raw, cur){
+    const f=setField(k); if (!f) return {ok:false, msg:'Neznana nastavitev'}; cur=cur||{};
+    const bad = m => ({ok:false, msg:f.lab+': '+m});
+    if (f.t==='b'){ if (raw===true || raw===false) return {ok:true, v:raw}; if (raw==='true' || raw==='1') return {ok:true, v:true}; if (raw==='false' || raw==='0') return {ok:true, v:false}; return bad('da ali ne') }
+    if (f.t==='s'){ const v=String(raw==null?'':raw); return f.o.some(o=>o[0]===v) ? {ok:true, v} : bad('neveljavna izbira') }
+    if (f.t==='c'){ const v=String(raw==null?'':raw).trim().toLowerCase(); if (v==='') return {ok:true, v:''}; return /^#[0-9a-f]{6}$/.test(v) ? {ok:true, v} : bad('barva v obliki #rrggbb') }
+    if (f.t==='u'){ const v=String(raw==null?'':raw).trim(); if (v.length>500) return bad('predolga povezava');
+      return /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?::\d{2,5})?(?:[/?#][^\s"'<>\\`]*)?$/i.test(v) ? {ok:true, v} : bad('povezava mora biti https://…') }
+    if (f.t==='l'){ const parts=(Array.isArray(raw) ? raw : String(raw==null?'':raw).split(/[;\s]+|,(?=\s*[-+−]?\d)/)).map(x=>String(x).trim()).filter(x=>x!=='');
+      const L=parts.map(x=>+x.replace('−','-').replace('+','')); if (!L.length || L.some(x=>!isFinite(x))) return bad('seznam števil, npr. '+f.def.join(', '));
+      if (L.length<f.n[0] || L.length>f.n[1]) return bad(f.n[0]+'–'+f.n[1]+' vrednosti');
+      if (L.some(x=>x<f.min || x>f.max)) return bad('vrednosti med '+f.min+' in '+f.max);
+      const v=[...new Set(L)].sort((a,b)=>a-b); if (v.length!==L.length) return bad('brez ponovitev'); return {ok:true, v} }
+    const x = typeof raw==='number' ? raw : +String(raw==null?'':raw).trim().replace(',', '.');
+    if (String(raw).trim()==='' || !isFinite(x)) return bad('vpiši število');
+    if (x<f.min || x>f.max) return bad('dovoljeno '+f.min+' – '+f.max+(f.u?' '+f.u:''));
+    if (f.int && x!==Math.round(x)) return bad('celo število');
+    if (k==='risk.lvW' && cur['risk.lvL']!=null && x>=cur['risk.lvL']) return bad('mora biti manj kot prag likvidacije ('+cur['risk.lvL']+' %)');
+    if (k==='risk.lvL' && cur['risk.lvW']!=null && x<=cur['risk.lvW']) return bad('mora biti več kot prag opozorila ('+cur['risk.lvW']+' %)');
+    return {ok:true, v:x} }
+  /* paleta + uporabnikove barve -> CSS spremenljivke (--d-…) */
+  function lookVars(look){ look=look||{}; const P=PALETTES[look.pal] || PALETTES.d, o={};
+    for (const k of Object.keys(P)) if (k!=='lab') o['--d-'+k]=P[k];
+    for (const k of ['up','dn','call','put','warn','bg']){ const c=look[k]; if (typeof c==='string' && /^#[0-9a-f]{6}$/i.test(c)) o['--d-'+k]=c.toLowerCase() }
+    const fs=+look.fs; o['--d-fz']=String(fs>=9 && fs<=18 ? +(fs/12).toFixed(4) : 1); o['--d-dz']=({c:'0.45', r:'1.7'})[look.dens] || '1';
+    return o }
+
+  /* ---------- KOPIRAJ STANJE (del D2): kratek tekstovni povzetek za Claude – samo izbrana polja (brez ključev, brez ID-jev računa) ---------- */
+  function copySummary(d){ d=d||{};
+    const N=(v, dp)=> v==null || !isFinite(+v) ? '—' : (+v).toLocaleString('en-US', {minimumFractionDigits:dp||0, maximumFractionDigits:dp||0});
+    const sU=v=> v==null || !isFinite(+v) ? '—' : (v<0?'−':'+')+'$'+N(Math.abs(v), 0);
+    const pc=(v, dp)=> v==null || !isFinite(+v) ? '—' : (v>=0?'+':'−')+Math.abs(v).toFixed(dp==null?1:dp)+' %';
+    const C=d.coin==='ETH' ? 'ETH' : 'BTC', dp=C==='BTC'?3:2, cn=v=> v==null || !isFinite(+v) ? '—' : (v<0?'−':'+')+Math.abs(v).toFixed(dp)+' '+C;
+    const g=d.g||{}, L=[];
+    L.push('PriMont View · '+C+' · '+(d.t ? new Date(d.t).toISOString().replace('T',' ').slice(0,16)+' UTC' : '—'));
+    L.push('Cena '+N(d.S, C==='BTC'?0:1)+' · DVOL '+(d.dvol==null?'—':(+d.dvol).toFixed(1))+(d.margin?' · margin '+String(d.margin).slice(0,20):''));
+    L.push('Greki: Net delta '+cn(g.delta)+' ('+sU(g.deltaUsd)+') · Gama 1 % '+sU(g.gamma1)+' · Vega '+sU(g.vega)+' · Theta '+sU(g.theta)+'/d ('+pc(g.thetaPct, 3)+' equity/d)');
+    const lv=d.lv||{w:80, l:100};
+    L.push('MM poraba '+(d.mmPct==null?'—':isFinite(d.mmPct)?(+d.mmPct).toFixed(1)+' %':'∞')+' · LIQ '+N(d.liq)+' ('+pc(d.liqPct,0)+') · MM'+lv.w+' '+N(d.mm80)+' ('+pc(d.mm80Pct,0)+') · equity '+(d.eq==null?'—':'$'+N(d.eq))+'');
+    const c=d.carry||{}; L.push('Carry: Θ short '+sU(c.thS)+'/d · funding 7d '+sU(c.f7==null?null:-c.f7)+'/d · neto '+sU(c.net)+'/d · mesečno '+(c.moPct==null?'—':(+c.moPct).toFixed(2)+' %'));
+    const f=d.fund; L.push('Perp funding: '+(f ? (f.ann==null?'—':pc(f.ann*100, 1)+' letno')+(f.perp!=null?' · perp '+(f.perp>=0?'long':'short')+' $'+N(Math.abs(f.perp)):'')+(f.day!=null?' · '+(f.day>0?'plačuješ ':'prejemaš ')+'$'+N(Math.abs(f.day))+'/d':'') : '—'));
+    const P=(d.pos||[]).slice(0, 40);
+    L.push('Pozicije ('+P.length+'):');
+    if (!P.length) L.push('  (ni)');
+    for (const p of P){ if (p.perp){ L.push('  '+(p.qty<0?'SHORT':'LONG')+' PERP '+(p.lin?'USDC ':'')+'$'+N(Math.abs(p.usd))+' @ '+N(p.entry)); continue }
+      L.push('  '+(p.qty<0?'S':'L')+' '+(p.cp==='P'?'P':'C')+' '+N(p.K)+' '+String(p.exp||'').slice(0,8)+' · kol. '+N(Math.abs(p.qty), Math.abs(p.qty)<1?2:1)+' · value '+(p.val==null?'—':(+p.val).toFixed(4)+' '+C)+' ($'+N(p.usd)+')'+
+        ' · '+(p.days==null?'—':(+p.days).toFixed(1)+' d')+' · od strika '+pc(p.od,1)+' · '+String(p.st||'').slice(0,140)) }
+    const B=(d.basket||[]).slice(0, 30);
+    if (B.length){ L.push('Košarica ('+B.length+'):'); for (const b of B) L.push('  '+String(b.dir==='buy'?'BUY':'SELL')+' '+N(b.amt, b.amt<1?2:1)+' '+String(b.inst||'').slice(0,40)+(b.prem!=null?' · premija '+(b.prem>=0?'+':'−')+Math.abs(b.prem).toFixed(4)+' '+C:'')) }
+    else L.push('Košarica: prazna');
+    const a=d.after; if (a) L.push('Po seji: Net delta '+cn(a.delta)+' · Theta '+sU(a.theta)+'/d · MM '+(a.mmPct==null?'—':isFinite(a.mmPct)?(+a.mmPct).toFixed(1)+' %':'∞')+' · LIQ '+N(a.liq)+' · MM'+lv.w+' '+N(a.mm80)+' · neto carry '+sU(a.net)+'/d'+(a.roi!=null?' · ROI seje '+(+a.roi).toFixed(2)+' %/d':''));
+    return L.join('\n') }
+
   return {MON, expTs, SR_DEF, srMove, srDist, bsDelta, srCompute, RISK_GRID, nCdf, nPdf, bsUsd, bsGamma, bsVega, riskItem, itemVal, riskEqUsd, volUp, riskWL, riskModel,
     greeksAgg, fundDaily, fundAnn, concAgg, concWarn, parseCmd, resolveExp,
     mmPctOf, pctTxt, legInst, legSize, simPositions, pmePositions, pmeMargins, spotApply, legGreeks, LQ_DEF, liqClass, oiRadius, chainExps, chainRows, deribitUrl,
     PAY_DEF, payEntry, payHorizons, payAt, payoff, payZeros, ROLL_DEF, srBand, rollThreat, rollCands,
-    ROI_COLL, roi01, roiIm, roiSession, thetaPct, FUND_PAY, FUND_GET, perpFunding, mmCls, mergePos};
+    ROI_COLL, roi01, roiIm, roiSession, thetaPct, FUND_PAY, FUND_GET, perpFunding, mmCls, mergePos,
+    legSame, basketHas, basketToggle, basketAdd, basketClean, PALETTES, SET_SCHEMA, setField, setGroup, setDefaults, setValidate, lookVars, copySummary};
 });
