@@ -383,6 +383,7 @@ body.dash .payT{border-color:var(--d-line,#1a2440)}body.dash .payT a.on{backgrou
 #dgrid header #dp2c,#dgrid header #dp4c,#dgrid header #dp6c{color:var(--d-text,#dfe5f2);font-weight:600}
 .p2 .g4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:5px}
 .p2 .gt{background:var(--d-panel2,#131c34);padding:3px 8px;white-space:nowrap;overflow:hidden}
+.p2 .ap{font-style:normal;color:var(--d-mute,#7f8bab);opacity:.75;margin-right:2px;font-weight:400}.p2 .bsd{color:var(--d-mute,#7f8bab);font-size:calc(10px*var(--d-fz,1))}.sm2 .ap{font-style:normal;opacity:.75}
 .p2 .gt>span{display:block;color:var(--d-mute,#7f8bab);font-size:calc(10.5px*var(--d-fz,1))}.p2 .gt>span+span{font-size:calc(12px*var(--d-fz,1))}.p2 .gt small{color:var(--d-mute,#7f8bab);font-size:calc(10.5px*var(--d-fz,1))}
 .p2 .tpc,.p2 .pf{padding:4px 8px;display:grid;gap:1px 8px;align-items:baseline}
 .p2 .tpc{background:var(--d-panel2,#131c34);grid-template-columns:auto repeat(3,minmax(0,1fr));margin-bottom:5px}
@@ -390,7 +391,7 @@ body.dash .payT{border-color:var(--d-line,#1a2440)}body.dash .payT a.on{backgrou
 .p2 .tpc i,.p2 .pf i{font-style:normal;text-align:right;color:var(--d-mute,#7f8bab);font-size:calc(10.5px*var(--d-fz,1))}.p2 .tpc b,.p2 .pf b{text-align:right;white-space:nowrap}
 .p2 .pf .pfl{font-weight:600}.p2 .pf small{color:var(--d-mute,#7f8bab);font-size:calc(10.5px*var(--d-fz,1));white-space:nowrap}
 .p2 .pfn{grid-column:1/-1;color:var(--d-mute,#7f8bab);font-size:calc(10px*var(--d-fz,1))}
-.p2 .lq1{color:var(--d-mute,#7f8bab);font-size:calc(11px*var(--d-fz,1));padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p2 .lq1{color:var(--d-mute,#7f8bab);font-size:calc(11px*var(--d-fz,1));padding:0 2px}.p2 .lq1>span{white-space:nowrap}
 .p2 .cy{margin-top:5px;border-top:1px solid var(--d-line,#1a2440);padding-top:4px;display:grid;grid-template-columns:1fr auto;gap:0 8px}
 .p2 .cy span{white-space:nowrap}.p2 .cy span.k{color:var(--d-mute,#7f8bab)}.p2 .cy span.kb{color:var(--d-text,#dfe5f2);font-weight:600}
 .p2 .mmh{color:var(--d-mute,#7f8bab);margin-top:5px}.p2 .dg{margin:4px 0 15px}.p2 .mmt{color:var(--d-mute,#7f8bab);font-size:calc(11px*var(--d-fz,1))}
@@ -539,7 +540,7 @@ body.dash.dlight .pf{background:#e9eef7!important}body.dash.dlight #dp4 header{b
 if (!window.PVCalc){ document.addEventListener('DOMContentLoaded',()=>document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:auto 0 0 0;background:#b71c1c;color:#fff;padding:10px;z-index:99">Napaka: calc.js se ni naložil – osveži stran.</div>')); throw new Error('calc.js manjka') }
 const {MON, expTs, SR_DEF, srMove, srDist, bsDelta, srCompute, RISK_GRID, nCdf, bsUsd, riskItem, itemVal, riskEqUsd, volUp, riskWL, riskModel, greeksAgg, fundDaily, fundAnn, concAgg, concWarn, parseCmd, resolveExp,
   mmPctOf, pctTxt, legInst, legSize, simPositions, pmePositions, pmeMargins, spotApply, legGreeks, LQ_DEF, liqClass, oiRadius, chainExps, chainRows, deribitUrl, bsGamma, bsVega,
-  payEntry, payoff, payZeros, ROLL_DEF, rollThreat, rollCands, roi01, roiIm, roiSession, thetaPct, perpFunding, mmCls, mergePos,
+  payEntry, payoff, payZeros, ROLL_DEF, rollThreat, rollCands, roi01, roiIm, roiSession, thetaPct, perpFunding, mmCls, mergePos, drbGreeks, gamma1, sigFmt, thetaRound, carryPct,
   basketHas, basketToggle, basketAdd, basketClean, PALETTES, SET_SCHEMA, setField, setGroup, setDefaults, setValidate, lookVars, copySummary} = window.PVCalc;
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2060,12 +2061,12 @@ async function calFetch(tok, R){
 }
 /* model za izbrane valute; extra = {its:[…], w:[…], dmm} (ali {it, dmm}): simulirane dodatne pozicije (noge pre-tradea) in prirastek MM v USD;
    pri več nogah se prirastek MM razdeli po utežeh w (nominal v USD) */
-function riskBuild(R, scope, mm0, eqUsd, extra){
+function riskBuild(R, scope, mm0, eqUsd, extra, target){
   const eq={}, pxm={}; let known=0;
   for (const s of R.S){ if (!scope.has(s.currency)) continue; eq[s.currency]=R.eqOf(s)||0; pxm[s.currency]=R.px(s.currency); known+=eq[s.currency]*pxm[s.currency] }
   const base=R.items.filter(it=>scope.has(it.settle)), dmm=extra ? extra.dmm||0 : 0;
   const xi = extra ? (extra.its || (extra.it ? [extra.it] : [])) : [], xw = xi.map((_,i)=>extra.w && extra.w[i]>0 ? extra.w[i] : 1), xs = xw.reduce((a,b)=>a+b,0)||1;
-  const M={items: base.concat(xi), eq, px:pxm, other: eqUsd!=null ? eqUsd-known : 0, mm0: mm0+dmm, scope, eb:RISK.cfg.eb, vs:RISK.cfg.vs, lvW:mmW(), lvL:mmL()};
+  const M={items: base.concat(xi), eq, px:pxm, other: eqUsd!=null ? eqUsd-known : 0, mm0: mm0+dmm, scope, eb:RISK.cfg.eb, vs:RISK.cfg.vs, lvW:mmW(), lvL:mmL(), mmTarget: extra ? null : target};
   let note=R.calNote||'';
   if (R.cal && mm0>0){ const C=R.cal, parts=[]; let sum=0, ref=0;
     for (const c of scope){ const v=C.cur[c]; if (!v) continue; ref+=v.base;
@@ -2110,8 +2111,11 @@ async function riskFetch(){
     else if (P.length){ const v=CAL.v && CAL.v.sig===sig ? CAL.v : null;
       if (v && v.cal) R.cal=v.cal; else R.calNote = v ? 'simulate_portfolio: '+(CAL.err||'ni podatkov')+' – enoten faktor' : 'umerjam MM s simulate_portfolio… (do tedaj enoten faktor)';
       if (!v || now-v.t>10*60e3) calFetch(tok, R) }
-    const mk=(scope, mm0, eqUsd)=>riskBuild(R, scope, mm0, eqUsd);
+    const mk=(scope, mm0, eqUsd, tg)=>riskBuild(R, scope, mm0, eqUsd, null, tg);
     const d={cross, idx, t:now, n:P.length, R};
+    // E1: portfeljski greki in equity 1:1 z Deribitom (get_account_summaries: delta_total, options_delta/gamma/vega/theta, equity)
+    d.drb={}; for (const c of ['BTC','ETH']){ const g=drbGreeks(S, P, c, idx[c]); if (g) d.drb[c]=g }
+    d.eqTot = tot && tot.total_equity_usd!=null ? tot.total_equity_usd : null;
     // CARRY po valutah (BTC, ETH): theta (sam izračun, USD/dan), 30-dnevni razpad, funding na perpih (7d povprečje)
     const perps=P.filter(x=>/-PERPETUAL$/.test(x.instrument_name)), fInst=[...new Set(['BTC-PERPETUAL','ETH-PERPETUAL', ...perps.map(x=>x.instrument_name)])];
     const fh=await Promise.all(fInst.map(n=>rpc('public/get_funding_rate_history',{instrument_name:n, start_timestamp:now-7*864e5, end_timestamp:now}).catch(()=>[])));
@@ -2125,12 +2129,20 @@ async function riskFetch(){
     for (const x of perps){ const it=items.find(i=>i.n===x.instrument_name), f=fund[x.instrument_name]||{}, r=f.d7!=null?f.d7:f.d1; if (r==null) continue;
       const notional = it.lin ? x.size*it.F0 : x.size, c=notional*r, o=B(it.base); o.n++; o.fcost+=c; o.fl.push({n:x.instrument_name, notional, r, c}) }
     const eqU = tot ? (tot.total_margin_balance_usd!=null ? tot.total_margin_balance_usd : tot.total_equity_usd) : S.reduce((a,s)=>a+(eqOf(s)||0)*px(s.currency),0);
-    for (const k of Object.keys(per)){ const o=per[k], s1=S.find(x=>x.currency===k); o.net=o.theta-o.fcost; o.mo=o.dec30-30*o.fcost;
-      o.eq = cross ? eqU : (s1 ? (eqOf(s1)||0)*px(k) : 0) }
+    // E1: Θ = Deribit options_theta (ne lastni BS); carry na isti osnovi kot Theta %: equity (cross: total_equity_usd), mesečno = 30 × (Θ − funding)
+    for (const k of ['BTC','ETH']){ const g=d.drb[k]; if (g && (g.nOpt || g.nLin || Math.abs(g.theta)>0)) B(k) }
+    for (const k of Object.keys(per)){ const o=per[k], g=d.drb[k]; o.thetaBs=o.theta; if (g) o.theta=g.theta;
+      o.mo30=o.dec30-30*o.fcost;   // stari izračun (30-dnevni BS razpad, omejen s preostalo premijo) – samo za tooltip
+      o.eq = cross ? (d.eqTot!=null ? d.eqTot : eqU) : (g && g.eqUsd!=null ? g.eqUsd : 0);
+      const cp=carryPct(o.theta, o.fcost, o.eq); o.net=o.theta-o.fcost; o.mo=30*o.net; o.moPct=cp?cp.m:null; o.thPct=cp&&cp.th?cp.th.m:null }
     d.carry={per, eqU, fund, btc:idx.BTC, cross};
     d.scopes={}; d.mm0={};
-    if (cross){ d.scopes.all=new Set(S.map(s=>s.currency)); d.mm0.all=tot.total_maintenance_margin_usd; d.eqU0=tot.total_margin_balance_usd!=null ? tot.total_margin_balance_usd : tot.total_equity_usd; d.all=mk(d.scopes.all, d.mm0.all, d.eqU0) }
-    else { for (const c of ['BTC','ETH']){ const s=S.find(x=>x.currency===c); if (s && (eqOf(s)||0)>0){ d.scopes[c]=new Set([c]); d.mm0[c]=(s.maintenance_margin||0)*px(c); d[c]=mk(d.scopes[c], d.mm0[c], null) } } }
+    // E1: cilj kalibracije = dejanski MM % iz Deribita (maintenance_margin / margin_balance; cross: total_*_usd)
+    d.mmT={};
+    if (cross){ d.scopes.all=new Set(S.map(s=>s.currency)); d.mm0.all=tot.total_maintenance_margin_usd; d.eqU0=tot.total_margin_balance_usd!=null ? tot.total_margin_balance_usd : tot.total_equity_usd;
+      d.mmT.all = d.eqU0>0 ? d.mm0.all/d.eqU0*100 : null; d.all=mk(d.scopes.all, d.mm0.all, d.eqU0, d.mmT.all) }
+    else { for (const c of ['BTC','ETH']){ const s=S.find(x=>x.currency===c); if (s && (eqOf(s)||0)>0){ d.scopes[c]=new Set([c]); d.mm0[c]=(s.maintenance_margin||0)*px(c);
+      d.mmT[c] = s.margin_balance>0 ? (s.maintenance_margin||0)/s.margin_balance*100 : null; d[c]=mk(d.scopes[c], d.mm0[c], null, d.mmT[c]) } } }
     RISK.d=d; RISK.err=null; RISK.t=now;
   } catch(e){ const m=(e && (e.message||e.code))||'napaka'; RISK.err = /scope|forbidden|13009|13021/i.test(String(m)) ? 'ključ nima pravice Account: read' : m }
   finally { RISK.busy=false }
@@ -2251,17 +2263,19 @@ function grkDraw(){
   const el0=$('#grk'), base=GRK_SYMS[state.sym], d=RISK.d;
   const g = (base && grkOn() && drbKey() && !RISK.err && d && d.R && d.idx && d.idx[base]>0) ? greeksAgg(d.R.P, base, d.idx[base]) : null;
   if (!g || !g.n){ if (el0) el0.remove(); return }
+  // E1: portfeljski greki iz Deribitovega povzetka računa (delta_total, options_delta, options_gamma, options_vega), ne vsota pozicij
+  const dg=d.drb && d.drb[base]; if (dg){ if (dg.deltaTotal!=null){ g.net=dg.deltaTotal; g.netUsd=g.net*g.S } g.dOpt=dg.bsDelta; g.dOptUsd=g.dOpt*g.S; g.gamma=dg.gamma; g.g1=g.gamma*g.S*0.01; g.g1Usd=g.g1*g.S; g.vega=dg.vega }
   let el=el0; if (!el){ el=document.createElement('div'); el.id='grk'; $('#chart').appendChild(el) }
   // pod legendo sveče (1 vrstica) in indikatorjev glavnega panela; na telefonu je legenda skrita (follow_cross)
   let n=0; try { const I=chart.getIndicators({paneId:'candle_pane'}); n = I ? (I.length!=null ? I.length : I.size!=null ? I.size : 0) : 0 } catch(e){}
   el.style.top = isMob() ? '' : (26+Math.min(n,6)*18)+'px';
   const thr=grkThr(), a=Math.abs(g.netUsd), col = a<thr ? '#089981' : a<2*thr ? '#ff9800' : '#f23645';
   const U=CUNIT[base], dp=base==='BTC'?3:2, sg=v=>v>=0?'+':'−', cn=v=>sg(v)+Math.abs(v).toFixed(dp)+' '+U, us=v=>sg(v)+'$'+kU(Math.abs(v));
-  el.title='Deribit get_positions · osveženo '+new Date(RISK.t).toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'})+' · net Δ = opcije + perp + futures (brez collaterala) · barva: zelena < $'+kU(thr)+', oranžna < $'+kU(2*thr)+', sicer rdeča';
+  el.title=(dg ? 'Deribit API get_account_summaries: Net Δ = delta_total, BS Δ = options_delta + futures, Γ = options_gamma (× S × 1 %), ν = options_vega' : 'Deribit get_positions')+' · osveženo '+new Date(RISK.t).toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'})+' · barva: zelena < $'+kU(thr)+', oranžna < $'+kU(2*thr)+', sicer rdeča';
   el.innerHTML='<div class="gh">'+base+' greki<a data-a="thr" title="Prag barve net delte (USD)">⚙</a><a data-a="x" title="Skrij (vklop: Meni → Greki na grafu)">✕</a></div>'+
     '<div>Net Δ <b style="color:'+col+'">'+cn(g.net)+'</b> <span style="color:'+col+'">'+us(g.netUsd)+'</span></div>'+
-    (g.nOpt ? '<div>Δ opcij <b>'+cn(g.dOpt)+'</b> '+us(g.dOptUsd)+'</div>'+
-      '<div>Γ 1 % <b>'+cn(g.g1)+'</b> '+us(g.g1Usd)+'</div>'+
+    (g.nOpt ? '<div>'+(dg?'BS Δ':'Δ opcij')+' <b>'+cn(g.dOpt)+'</b> '+us(g.dOptUsd)+'</div>'+
+      '<div>Γ 1 % <b>'+sigFmt(g.g1, 2, dp)+' '+U+'</b> '+us(g.g1Usd)+'</div>'+
       '<div>ν <b>'+us(g.vega)+'</b> / IV t.</div>' : '');
   el.onclick=e=>{ const t=e.target.closest('[data-a]'); if (!t) return; e.preventDefault(); e.stopPropagation();
     if (t.dataset.a==='x'){ LS.set('grkOn', false); grkDraw(); toast('Greki skriti – vklop: Meni → Greki na grafu') }
@@ -2272,14 +2286,14 @@ function carryHtml(){
   if (!drbKey() || !RISK.d || !RISK.d.carry) return '';
   const c=RISK.d.carry, g=v=>'<b style="color:'+(v>=0?'#089981':'#f23645')+'">'+(v>=0?'+':'−')+'$'+fmt(Math.abs(v),0)+'</b>', ann=r=> r==null?'—':(fundAnn(r)*100).toFixed(1)+' %';
   const tgt = p => p==null ? '' : p>=3 ? ' <span style="color:#089981">nad ciljem</span>' : p>=1 ? ' <span style="color:#089981">v cilju</span>' : ' <span style="color:#ff9800">pod ciljem</span>';
-  const row = (k, o) => { const p=o.eq>0 ? o.mo/o.eq*100 : null;
+  const row = (k, o) => { const p=o.moPct!=null ? o.moPct : o.eq>0 ? o.mo/o.eq*100 : null;
     return '<tr><td><b>'+k+'</b></td><td>'+g(o.theta)+'</td><td>'+g(-o.fcost)+'</td><td>'+g(o.net)+'</td><td>'+g(o.mo)+'</td><td>'+(p==null?'—':'<b>'+p.toFixed(2)+' %</b>'+tgt(p))+'</td></tr>' };
   const ks=['BTC','ETH'].filter(k=>c.per[k]);
   const fl=ks.flatMap(k=>c.per[k].fl).map(f=>'<div class="om">'+f.n.replace('-PERPETUAL',' perp')+' $'+fmt(Math.abs(f.notional),0)+(f.notional>=0?' long':' short')+' · funding '+ann(f.r)+' letno → '+(f.c>=0?'plačaš':'dobiš')+' $'+fmt(Math.abs(f.c),2)+'/dan</div>').join('');
   const bf=c.fund['BTC-PERPETUAL']||{}, ef=c.fund['ETH-PERPETUAL']||{};
   return '<div class="oh2"><b>Carry</b> <span class="om">(USD; % od '+(c.cross?'skupnega':'equityja te valute')+')</span></div>'+
     (ks.length ? '<table><tr><th></th><th>Θ/dan</th><th>Fund./dan</th><th>Net/dan</th><th>30 dni</th><th>% eq.</th></tr>'+ks.map(k=>row(k,c.per[k])).join('')+'</table>' : '<div class="om">Ni opcij ali perpov.</div>')+fl+
-    '<div class="om">Funding letno · BTC: 24h '+ann(bf.d1)+', 7d '+ann(bf.d7)+' · ETH: 24h '+ann(ef.d1)+', 7d '+ann(ef.d7)+'. Θ = dnevni razpad (Black-Scholes, Deribit mark IV). 30 dni = dejanski razpad do čez 30 dni + funding 30 × 7d povprečje, ob nespremenjeni ceni in IV. Cilj 1–3 % na mesec.</div>';
+    '<div class="om">Funding letno · BTC: 24h '+ann(bf.d1)+', 7d '+ann(bf.d7)+' · ETH: 24h '+ann(ef.d1)+', 7d '+ann(ef.d7)+'. Θ = Deribit options_theta (USD/dan). 30 dni = 30 × (Θ − funding 7d povprečje); % od equityja (Deribit equity), ista osnova kot Theta %. Cilj 1–3 % na mesec.</div>';
 }
 /* KONCENTRACIJA v kartici Tveganje: delež |Δ| in vege opcij po expiryju in striku, opozorilo nad pragom (privzeto 50 % / 35 %) */
 const CONC_DEF = {exp:50, k:35};
@@ -2316,7 +2330,7 @@ function riskHtml(){
   const col=v=> v>=80?'#f23645': v>=60?'#ff9800':'#089981';
   const rows=r.sc.map(s=>'<tr><td>'+s.lab+'</td><td>'+usd(s.eq)+'</td><td style="color:'+(s.de>=0?'#089981':'#f23645')+'">'+(s.de>=0?'+':'')+usd(s.de).replace('$','$')+'</td><td style="color:'+col(s.mmPct)+'"><b>'+pctTxt(s.mmPct)+'</b></td></tr>').join('');
   return '<div class="oh2"><b>Tveganje</b> <span class="om">('+(RISK.d.cross?'cross margin':base+' margin')+', ocena)</span></div>'+
-    '<div>MM zdaj <b style="color:'+col(r.mmPct0)+'">'+pctTxt(r.mmPct0,1)+'</b> · equity <b>'+usd(r.eq0)+'</b></div>'+
+    '<div>MM zdaj <b style="color:'+col(r.mmPct0)+'">'+pctTxt(r.mmPct0,1)+'</b> · <span title="Deribit margin_balance (= equity − options_value pod SM) × index – osnova za MM %">margin balance</span> <b>'+usd(r.eq0)+'</b></div>'+
     '<div>Likvidacija (MM 100 %): <b style="color:#f23645">'+lv(r.dn100)+'</b>'+(r.up100?' · gor: <b style="color:#f23645">'+lv(r.up100)+'</b>':'')+'</div>'+
     '<div>Opozorilo (MM '+mmW()+' %): <b style="color:#ff9800">'+lv(r.dn80)+'</b>'+(r.up80?' · gor: <b style="color:#ff9800">'+lv(r.up80)+'</b>':'')+'</div>'+
     '<table><tr><th>Stress</th><th>Equity</th><th>Δ</th><th>MM</th></tr>'+rows+'</table>'+
@@ -2453,16 +2467,21 @@ function ptcCompute(d, legs, X){
       for (const c of Object.keys(sa.d)) if (!S2.some(s=>s.currency===c)) S2.push({currency:c, margin_balance:sa.d[c], equity:sa.d[c]});
       R2={...R, S:S2} }
     const sc2 = spl.length && cross ? new Set([...scope, ...Object.keys(sa.d)]) : scope;
-    rB=riskBuild(R, scope, d.mm0[sk], cross ? d.eqU0 : null);
+    rB=riskBuild(R, scope, d.mm0[sk], cross ? d.eqU0 : null, null, d.mmT && d.mmT[sk]);
     rA=riskBuild(R2, sc2, d.mm0[sk], cross ? d.eqU0+dUsd : null, its.length ? {its, dmm, w:der.map(l=>(G.find(g=>g.l===l)||{}).notional||0)} : (dmm ? {dmm} : null)) }
   const liq = (r, k)=> r && r[k]!=null ? riskPx(base, r[k]) : null;
   // greki: pred = Deribit greki pozicij (kot panel Tveganje) + Θ iz Carry; po = + noge
-  const g0=greeksAgg(R.P, base, S), th0=(d.carry&&d.carry.per[base]) ? d.carry.per[base].theta : 0;
-  const sum=k=>G.reduce((a,g)=>a+(g[k]||0),0);
-  const gr={delta:[g0.net, g0.net+sum('delta')], gamma:[g0.gamma, g0.gamma+sum('gamma')], vega:[g0.vega, g0.vega+sum('vega')], theta:[th0, th0+sum('theta')]};
+  // E1: pred = Deribit (get_account_summaries: delta_total, options_gamma/vega/theta); po = simulate_portfolio istih polj (če jih vrne), sicer pred + greki nog (Deribit ticker)
+  const g0=greeksAgg(R.P, base, S), dg=d.drb && d.drb[base], sum=k=>G.reduce((a,g)=>a+(g[k]||0),0), nz=v=> v==null || !isFinite(+v) ? null : +v;
+  const b0={delta: dg && dg.deltaTotal!=null ? dg.deltaTotal : g0.net, gamma: dg ? dg.gamma : g0.gamma, vega: dg ? dg.vega : g0.vega, theta: dg ? dg.theta : ((d.carry&&d.carry.per[base]) ? d.carry.per[base].theta : 0), bs: dg ? dg.bsDelta : g0.net};
+  const ofA=(f, add)=> sA && sB && nz(sA[f])!=null && nz(sB[f])!=null && der.length ? b0[add]+(nz(sA[f])-nz(sB[f])) : null;   // sprememba po Deribitu (simulacija)
+  const spotD=spl.reduce((a,l)=>a+legSize(l),0);
+  const aD=ofA('delta_total','delta'), aG=ofA('options_gamma','gamma'), aV=ofA('options_vega','vega'), aT=ofA('options_theta','theta');
+  const gr={delta:[b0.delta, (aD!=null ? aD+spotD : b0.delta+sum('ntd'))], gamma:[b0.gamma, aG!=null ? aG : b0.gamma+sum('gamma')], vega:[b0.vega, aV!=null ? aV : b0.vega+sum('vega')],
+    theta:[b0.theta, aT!=null ? aT : b0.theta+sum('theta')], bs:[b0.bs, b0.bs+sum('delta')], src:{delta:aD!=null, gamma:aG!=null, vega:aV!=null, theta:aT!=null}};
   // carry: Θ novih opcij (BS) − funding novih perp pozicij (7d povprečje), enako kot v Carry metru
   let dF=0; for (const l of der) if (l.type==='perp'){ const n=legInst(l), f=(d.carry&&d.carry.fund[n])||{}, r=f.d7!=null?f.d7:f.d1; if (r!=null) dF+=legSize(l)*r }
-  const pc=d.carry&&d.carry.per[base], net0=pc ? pc.net : 0, dTh=sum('theta');
+  const pc=d.carry&&d.carry.per[base], net0=pc ? pc.net : 0, dTh=gr.theta[1]-gr.theta[0];
   const prem=G.filter(g=>g.l.type==='opt' && g.prem!=null).reduce((a,g)=>a+g.prem,0), hasPrem=G.some(g=>g.l.type==='opt' && g.prem!=null);
   const notional=G.filter(g=>g.l.type!=='opt').reduce((a,g)=>a+g.notional,0);
   const af=s=> s && s.available_funds!=null ? +s.available_funds : null, avU=v=> v==null ? null : (cross && sA && sA.total_margin_balance_usd!=null ? v*px(cur) : v*px(cur));
@@ -3056,16 +3075,20 @@ function dashTf(){
 function p2Now(C){
   const d=RISK.d; if (!C || !drbKey() || RISK.err || !d || !d.R || !d.idx || !(d.idx[C]>0)) return null;
   const S=d.idx[C], g=greeksAgg(d.R.P, C, S), r=riskRes(C), pc=d.carry && d.carry.per[C], c=concAgg(d.R.P, C), L=k=> r && r[k]!=null ? riskPx(C, r[k]) : null;
-  return {C, S, n:g.n, delta:g.net, gamma:g.gamma, vega:g.vega, theta:pc?pc.theta:null, eq:r?r.eq0:(pc?pc.eq:null), mmPct:r?r.mmPct0:null, liq:L('dn100'), mm80:L('dn80'),
-    thS:pc?pc.theta:null, f7:pc?pc.fcost:null, net:pc?pc.net:null, mo:pc?pc.mo:null, ceq:pc?pc.eq:null, conc:c.exp[0]||null, concN:c.n, perpN:perpNotional(C), cross:d.cross, note:r&&r.note};
+  // E1: greki in equity iz Deribitovega povzetka računa; vsota pozicij (get_positions) samo, če povzetka ni
+  const dg=d.drb && d.drb[C], eqD = d.cross ? (d.eqTot!=null ? d.eqTot : (r?r.eq0:null)) : (dg && dg.eqUsd!=null ? dg.eqUsd : (r?r.eq0:(pc?pc.eq:null)));
+  return {C, S, n:g.n, drb:!!dg, delta: dg && dg.deltaTotal!=null ? dg.deltaTotal : g.net, bsDelta: dg ? dg.bsDelta : g.net, gamma: dg ? dg.gamma : g.gamma, vega: dg ? dg.vega : g.vega,
+    theta: dg ? dg.theta : (pc?pc.theta:null), eq:eqD, eqCoin: dg && !d.cross ? dg.eqCoin : null, mmPct:r?r.mmPct0:null, liq:L('dn100'), mm80:L('dn80'),
+    thS: dg ? dg.theta : (pc?pc.theta:null), f7:pc?pc.fcost:null, net:pc?pc.net:null, mo:pc?pc.mo:null, mo30:pc?pc.mo30:null, ceq:eqD, conc:c.exp[0]||null, concN:c.n, perpN:perpNotional(C), cross:d.cross, note:r&&r.note,
+    calScale: r ? r.calScale : 1, center0: r ? r.center0 : null, mmTarget: r ? r.mmTarget : null};
 }
 function p2After(C){
   const res=PTC.res, now=p2Now(C); if (!res || res.base!==C || !now || !res.sim) return null;
   const rA=res.rA, gr=res.gr, S=res.idx||now.S;
   const opt=res.G.filter(g=>g.l.type==='opt').map(g=>({instrument_name:g.inst, size:g.size, delta:g.delta, vega:g.vega}));
   const c=concAgg(mergePos(RISK.d.R.P, opt), C), dP=res.legs.filter(l=>l.type==='perp').reduce((a,l)=>a+legSize(l),0);
-  return {...now, S, delta:gr.delta[1], gamma:gr.gamma[1], vega:gr.vega[1], theta:gr.theta[1], eq:rA?rA.eq0:now.eq, mmPct:rA?rA.mmPct0:res.mmPct[1], liq:res.liq[1], mm80:res.liq80[1],
-    thS:(now.thS||0)+res.dTheta, f7:(now.f7||0)+res.dF, net:res.net[1], mo:(now.mo||0)+(res.dDec30||0)-30*res.dF, conc:c.exp[0]||null, concN:c.n, perpN:now.perpN+dP,
+  return {...now, S, delta:gr.delta[1], bsDelta:gr.bs?gr.bs[1]:now.bsDelta, gamma:gr.gamma[1], vega:gr.vega[1], theta:gr.theta[1], grSrc:gr.src, eq:now.eq+(rA&&res.rB?rA.eq0-res.rB.eq0:0), mmPct:rA?rA.mmPct0:res.mmPct[1], liq:res.liq[1], mm80:res.liq80[1],
+    thS:(now.thS||0)+res.dTheta, f7:(now.f7||0)+res.dF, net:res.net[1], mo:30*res.net[1], conc:c.exp[0]||null, concN:c.n, perpN:now.perpN+dP,
     after:true, t:res.t, note:res.noteA, rA};
 }
 function p2Html(st, o){
@@ -3073,30 +3096,43 @@ function p2Html(st, o){
   if (!st) return '<div class="dmsg">'+(!drbKey() ? 'Greki + carry potrebujejo Deribit ključ (samo branje).' : RISK.err ? 'Tveganje: '+esc(RISK.err) : 'Greki + carry: nalagam…')+'</div>';
   const C=st.C, U=CUNIT[C], dp=C==='BTC'?3:2, S=st.S, W='#dfe5f2', G='#3ad6a4', R='#ff5f73', Y='#ffb547';
   const cn=v=>v==null?'—':dSg(v)+Math.abs(v).toFixed(dp)+' '+U, sc=v=>v==null?W:v>=0?G:R;
-  const thr=grkThr(), dU=st.delta*S, a=Math.abs(dU), dc=a<thr?G:a<2*thr?Y:R, g1=st.gamma*S*0.01;
-  const gt=(l, v, s, col)=>'<div class="gt"><span>'+l+'</span><span><b style="color:'+(col||W)+'">'+v+'</b>'+(s?' <small>'+s+'</small>':'')+'</span></div>';
+  const thr=grkThr(), dU=st.delta*S, a=Math.abs(dU), dc=a<thr?G:a<2*thr?Y:R, g1o=gamma1(st.gamma, S), g1=g1o?g1o.coin:null;
+  // E1: vir vsake številke v tooltipu; lastni izračuni app imajo diskreten znak ≈
+  const AP='<i class="ap">≈</i>', ttl=t=>' title="'+esc(t)+'"', aft=!!st.after, gs=st.grSrc||{};
+  const vD = (f, fb) => aft ? (gs[f] ? 'Deribit API (simulate_portfolio: '+fb+' po seji)' : 'izračun app: Deribit '+fb+' zdaj + greki nog iz Deribit tickerja') : 'Deribit API (get_account_summaries: '+fb+')';
+  const gt=(l, v, s, col, t, ap)=>'<div class="gt"'+(t?ttl(t):'')+'><span>'+l+'</span><span>'+(ap?AP:'')+'<b style="color:'+(col||W)+'">'+v+'</b>'+(s?' <small>'+s+'</small>':'')+'</span></div>';
   let h=(o.tag ? '<div class="ptag">'+o.tag+'</div>' : '')+'<div class="p2">';
-  h+='<div class="g4">'+gt('Net delta', cn(st.delta), dUsd(dU), dc)+gt('Gama (1 %)', cn(g1), dUsd(g1*S))+gt('Vega (IV t.)', dUsd(st.vega), '', sc(st.vega))+gt('Theta', st.theta==null?'—':dUsd(st.theta)+'/d', '', sc(st.theta))+'</div>';
+  const drbOk=st.drb!==false;
+  h+='<div class="g4">'+
+    gt('Net delta', cn(st.delta), dUsd(dU)+(st.bsDelta!=null ? '<br><span class="bsd"'+ttl((aft?'izračun app: BS delta zdaj (Deribit options_delta + futures) + delta nog (Deribit ticker)':'Deribit API: options_delta + futures (get_positions delta)')+' – Black-Scholes delta brez odštete mark cene opcij')+'>BS delta '+cn(st.bsDelta)+'</span>' : ''), dc,
+      (drbOk ? vD('delta','delta_total')+' = Net Transaction Delta opcij (BS delta − mark cena opcije) + futures, kot stolpec "Net Delta" na Deribitu' : 'izračun app: vsota delt pozicij (get_positions)')+' · USD = × index '+kfmt(S)+' (izračun app)', !drbOk)+
+    gt('Gama (1 %)', g1==null?'—':sigFmt(g1, 2, dp)+' '+U, g1o?dUsd(g1o.usd):'', null,
+      'izračun app: '+(drbOk ? vD('gamma','options_gamma').replace('Deribit API (','Deribit (') : 'vsota gam pozicij')+' = '+(st.gamma==null?'—':st.gamma.toPrecision(3))+' × S '+kfmt(S)+' × 1 % (brez zaokroževanja po pozicijah); USD = × S', true)+
+    gt('Vega (IV t.)', dUsd(st.vega), '', sc(st.vega), drbOk ? vD('vega','options_vega')+' · USD na 1 IV točko' : 'izračun app: vsota veg pozicij', !drbOk)+
+    gt('Theta', st.theta==null?'—':dUsd(thetaRound(st.theta))+'/d', '', sc(st.theta), drbOk ? vD('theta','options_theta')+' = '+(st.theta==null?'—':st.theta.toFixed(2))+' USD/dan, zaokroženo na celo' : 'izračun app (BS)', !drbOk)+'</div>';
   const tp=thetaPct(st.theta, st.eq), pf=v=>v==null?'—':(v>=0?'+':'−')+Math.abs(v).toFixed(Math.abs(v)<0.1?3:2)+' %';
-  h+='<div class="tpc"><span>Theta % portfelja</span><i>dan</i><i>teden</i><i>mesec</i><span></span>'+
+  h+='<div class="tpc"'+ttl('izračun app: Theta (Deribit options_theta) / equity (Deribit equity × index) × 1 / 7 / 30 dni')+'><span>'+AP+'Theta % portfelja</span><i>dan</i><i>teden</i><i>mesec</i><span></span>'+
     (tp ? '<b style="color:'+sc(tp.d)+'">'+pf(tp.d)+'</b><b style="color:'+sc(tp.w)+'">'+pf(tp.w)+'</b><b style="color:'+sc(tp.m)+'">'+pf(tp.m)+'</b>' : '<b>—</b><b>—</b><b>—</b>')+'</div>';
   const lp=v=> v==null ? '—' : kfmt(v)+' ('+((v/S-1)*100>=0?'+':'')+((v/S-1)*100).toFixed(0)+' %)';
-  h+='<div class="lq1">LIQ <b style="color:'+R+'">'+lp(st.liq)+'</b> · MM'+mmW()+' <b style="color:'+Y+'">'+lp(st.mm80)+'</b> · equity <b style="color:'+W+'">'+(st.eq==null?'—':usd(st.eq))+'</b></div>';
+  const apx='izračun app (približek): model Tveganja – BS prevrednotenje z mark IV, MM umerjen na Deribitov maintenance_margin'+(st.calScale&&st.calScale!==1?' in skaliran ×'+st.calScale.toFixed(3)+' na dejanski MM %':'')+'. Deribitov private/pme/simulate vrne risk matrix samo pri trenutni ceni (MM po cenovnem šoku ni na voljo), zato to ni Deribitova številka.';
+  const eqT = st.cross ? 'Deribit API (get_account_summaries: total_equity_usd, cross)' : 'Deribit API (get_account_summaries: equity'+(st.eqCoin!=null?' = '+st.eqCoin.toFixed(C==='BTC'?4:3)+' '+U:'')+') × index '+kfmt(S)+' (izračun app)';
+  h+='<div class="lq1"><span'+ttl(apx)+'>'+AP+'LIQ <b style="color:'+R+'">'+lp(st.liq)+'</b> · MM'+mmW()+' <b style="color:'+Y+'">'+lp(st.mm80)+'</b></span> · <span'+ttl(aft?'izračun app: equity zdaj + sprememba po seji (model)':eqT)+'>equity <b style="color:'+W+'">'+(st.eq==null?'—':usd(st.eq))+'</b></span></div>';
   const ceq=st.ceq||st.eq, mp = ceq>0 && st.mo!=null ? st.mo/ceq*100 : null, mt = mp==null ? '' : mp>=3 ? 'nad ciljem' : mp>=1 ? 'v cilju' : 'pod ciljem';
-  const cv=(v, suf)=> v==null ? '—' : '<b style="color:'+sc(v)+'">'+dUsd(v)+(suf||'')+'</b>';
-  h+='<div class="cy"><span class="k">Θ short</span><span>'+cv(st.thS,'/d')+'</span>'+
-    '<span class="k">Funding (7d)</span><span>'+cv(st.f7==null?null:-st.f7,'/d')+'</span>'+
-    '<span class="kb">Neto carry</span><span>'+cv(st.net,'/d')+'</span>'+
-    '<span class="k">Mesečno / cilj 1–3 %</span><span><b style="color:'+(mp==null?W:mp>=1?G:Y)+'">'+(mp==null?'—':mp.toFixed(2)+' %')+'</b> <small class="mu">'+mt+'</small></span>'+
-    '<span class="k">Koncentracija</span><span>'+(st.conc && st.concN>1 ? '<b style="color:'+(st.conc.pd>concCfg().exp?Y:W)+'">'+esc(st.conc.k)+' '+st.conc.pd.toFixed(0)+' % |Δ|</b>' : '<span class="mu">'+(st.concN===1?'1 opcija':'ni opcij')+'</span>')+'</span></div>';
+  const cv=(v, suf, r)=> v==null ? '—' : '<b style="color:'+sc(v)+'">'+dUsd(r?thetaRound(v):v)+(suf||'')+'</b>';
+  const ck=(cls, l, t, ap)=>'<span class="'+cls+'"'+ttl(t)+'>'+(ap?AP:'')+l+'</span>';
+  h+='<div class="cy">'+ck('k','Θ short', drbOk ? vD('theta','options_theta')+', zaokroženo' : 'izračun app (BS)', !drbOk)+'<span>'+cv(st.thS,'/d',1)+'</span>'+
+    ck('k','Funding (7d)', 'izračun app: perp pozicija × povprečje fundinga 7 dni (Deribit get_funding_rate_history, interest_1h × 24); + = prejemaš', true)+'<span>'+cv(st.f7==null?null:-st.f7,'/d')+'</span>'+
+    ck('kb','Neto carry', 'izračun app: Θ short (Deribit) + funding (7d)', true)+'<span>'+cv(st.net,'/d')+'</span>'+
+    ck('k','Mesečno / cilj 1–3 %', 'izračun app: 30 × neto carry / equity (ista osnova kot Theta % – mesec); ≥ Theta % kadar funding ni strošek'+(st.mo30!=null&&ceq>0?' · za primerjavo dejanski 30-dnevni BS razpad (omejen s preostalo premijo, opcije potečejo prej): '+(st.mo30/ceq*100).toFixed(2)+' %':''), true)+'<span><b style="color:'+(mp==null?W:mp>=1?G:Y)+'">'+(mp==null?'—':mp.toFixed(2)+' %')+'</b> <small class="mu">'+mt+'</small></span>'+
+    ck('k','Koncentracija', 'izračun app: delež |delta| opcij po expiryju (delta po instrumentu iz Deribit get_positions)', true)+'<span>'+(st.conc && st.concN>1 ? '<b style="color:'+(st.conc.pd>concCfg().exp?Y:W)+'">'+esc(st.conc.k)+' '+st.conc.pd.toFixed(0)+' % |Δ|</b>' : '<span class="mu">'+(st.concN===1?'1 opcija':'ni opcij')+'</span>')+'</span></div>';
   const pr=perpRate(C), fu=pr && st.perpN ? perpFunding(pr.r, st.perpN) : null;
   if (fu){ const bg=fu.pays?'#2a1220':fu.gets?'#0f2a22':'#131c34', v=x=>'<b style="color:'+fu.col+'">'+(Math.abs(x)>=1000 ? dSg(-x)+'$'+(Math.abs(x)/1000).toFixed(Math.abs(x)>=1e4?0:1)+'k' : dUsd(-x))+'</b>';
-    h+='<div class="pf" style="background:'+bg+'"><span class="pfl" style="color:'+fu.col+'">Perp funding</span><i>dan</i><i>teden</i><i>mesec</i><i>leto</i>'+
+    h+='<div class="pf" style="background:'+bg+'" title="izračun app: perp pozicija (Deribit get_positions) × trenutna stopnja fundinga ('+esc(pr.src)+'), ob nespremenjenem fundingu"><span class="pfl" style="color:'+fu.col+'"><i class="ap">≈</i>Perp funding</span><i>dan</i><i>teden</i><i>mesec</i><i>leto</i>'+
       '<small title="'+esc(pr.src)+' funding">'+fu.txt+' · '+(st.perpN>0?'long ':'short ')+'$'+kU(Math.abs(st.perpN))+'</small>'+v(fu.cost.d)+v(fu.cost.w)+v(fu.cost.m)+v(fu.cost.y)+
       '<span class="pfn">funding '+annTxt(pr.r)+' letno · ob nespremenjenem fundingu</span></div>' }
   else h+='<div class="pf" style="background:#131c34"><span class="pfl">Perp funding</span><span class="pfn" style="grid-column:2/-1">'+(st.perpN ? 'stopnja fundinga se nalaga…' : 'ni perp pozicije '+C)+(pr?' · funding '+annTxt(pr.r)+' letno':'')+'</span></div>';
   if (st.mmPct!=null){ const N=30, MX=120, p=Math.min(st.mmPct, MX), x=v=>(v/MX*100).toFixed(2)+'%';
-    h+='<div class="mmh">MM poraba '+(st.cross?'(cross)':C)+(o.hint!=null ? ' <span style="color:#b98cff">→ '+pctTxt(o.hint,1)+' po seji</span>' : '')+'</div><div class="dg" title="poraba vzdrževalnega margina (MM / equity)">'+
+    h+='<div class="mmh" title="'+(st.after?'po seji: simulate_portfolio maintenance_margin / margin_balance':'Deribit API (get_account_summar'+(st.cross?'ies: total_maintenance_margin_usd / total_margin_balance_usd)':'ies: maintenance_margin / margin_balance)'))+'">MM poraba '+(st.cross?'(cross)':C)+(o.hint!=null ? ' <span style="color:#b98cff">→ '+pctTxt(o.hint,1)+' po seji</span>' : '')+'</div><div class="dg" title="poraba vzdrževalnega margina (MM / margin balance)">'+
       Array.from({length:N}, (_,i)=>{ const v=(i+0.5)/N*MX; return '<i style="background:'+(v<=p?dCol(v):'#131c34')+'"></i>' }).join('')+
       '<span class="cur" style="left:'+x(p)+';color:'+dCol(st.mmPct)+'">▼ '+pctTxt(st.mmPct,1)+'</span>'+
       '<span class="mk" style="left:'+x(mmW())+';border-color:#ffb547"><span style="color:#ffb547">'+mmW()+' %</span></span>'+
@@ -3211,8 +3247,10 @@ function dashStress(C, aft){
   let h='<div class="sm2" style="grid-template-columns:62px repeat('+PS.length+',minmax(0,1fr))"><span></span>'+PS.map(p=>'<span class="h" title="'+C+' '+kfmt(S0*(1+p/100))+'">'+sg(p)+'</span>').join('');
   for (const v of VS){ h+='<span class="l">DVOL'+(v?sg(v):' 0')+'</span>';
     for (const p of PS){ const m = C==='BTC' ? 1+p/100 : 1+(p/100)/eb, a=r.at(m, v), x=a.mmPct;
-      h+='<span class="c c'+mmCls(x, mmW(), mmL())+(p===0&&v===0?' z0':'')+'" title="'+C+' '+kfmt(S0*(1+p/100))+' · DVOL '+sg(v)+' · equity '+usd(a.eq)+' ('+(a.de>=0?'+':'')+usd(a.de)+')">'+(isFinite(x)?x.toFixed(0):'∞')+'</span>' } }
-  return h+'</div><div class="om smL"><b class="c0">■</b> &lt;'+Math.round(Math.min(55, mmW()*0.6875))+' <b class="c1">■</b> '+Math.round(Math.min(55, mmW()*0.6875))+'–'+mmW()+' <b class="c2">■</b> '+mmW()+'–'+mmL()+' <b class="c3">■</b> ∞ likvidacija · '+(aft?'<span style="color:#b98cff">po seji</span> · ':'')+(RISK.d.cross?'cross: ETH z beto '+eb:'samo '+C+' margin')+' · BS z mark IV, umerjeno na Deribit MM · približek</div>';
+      const z0=p===0&&v===0, src = z0 ? (aft ? 'po seji: simulate_portfolio MM / margin balance' : 'Deribit API (get_account_summar'+(RISK.d.cross?'ies: total_maintenance_margin_usd / total_margin_balance_usd':'ies: maintenance_margin / margin_balance')+') = '+pctTxt(r.mmTarget!=null?r.mmTarget:r.mmPct0, 2)+'; sredina mreže je umerjena na to vrednost'+(r.calScale&&r.calScale!==1?' (skalirano ×'+r.calScale.toFixed(3)+')':''))
+        : 'izračun app (≈ približek): BS prevrednotenje z mark IV, MM iz modela Tveganja umerjenega na Deribit MM'+(r.calScale&&r.calScale!==1?' ×'+r.calScale.toFixed(3):'')+' – ni Deribitov PM scenarij (pme/simulate da risk matrix samo pri trenutni ceni)';
+      h+='<span class="c c'+mmCls(x, mmW(), mmL())+(z0?' z0':'')+'" title="'+C+' '+kfmt(S0*(1+p/100))+' · DVOL '+sg(v)+' · MM '+(isFinite(x)?x.toFixed(2)+' %':'∞')+' · margin balance '+usd(a.eq)+' ('+(a.de>=0?'+':'')+usd(a.de)+')\n'+esc(src)+'">'+(isFinite(x)?x.toFixed(0):'∞')+'</span>' } }
+  return h+'</div><div class="om smL"><b class="c0">■</b> &lt;'+Math.round(Math.min(55, mmW()*0.6875))+' <b class="c1">■</b> '+Math.round(Math.min(55, mmW()*0.6875))+'–'+mmW()+' <b class="c2">■</b> '+mmW()+'–'+mmL()+' <b class="c3">■</b> ∞ likvidacija · '+(aft?'<span style="color:#b98cff">po seji</span> · ':'')+(RISK.d.cross?'cross: ETH z beto '+eb:'samo '+C+' margin')+' · BS z mark IV · <span title="izračun app: Deribit nima endpointa za MM po cenovnem/vol šoku (pme/simulate vrne risk matrix samo pri trenutni ceni). Sredina (0 %, DVOL 0) = Deribitov MM % (maintenance_margin / margin_balance)'+(r.calScale&&r.calScale!==1?'; model je bil skaliran ×'+r.calScale.toFixed(3)+', da se sredina ujema':'; model se v sredini ujema brez skaliranja')+'." style="text-decoration:underline dotted"><i class="ap">≈</i>približek</span>, sredina = Deribit MM'+(r.calScale&&r.calScale!==1?' <b style="color:#ffb547">(skalirano ×'+r.calScale.toFixed(2)+')</b>':'')+'</div>';
 }
 /* ---- PANEL 6 MOJE POZICIJE: tabela + rdeče vrstice ROLL s predlogi (del C) ---- */
 function dashPos(C){
@@ -3410,9 +3448,10 @@ function copyData(){
   const C=OPT_SYMS[state.sym]; if (!C) return null; const now=p2Now(C), aft=p2After(C), S=(now && now.S) || OPT.S || null, pr=perpRate(C);
   const pc=v=> v!=null && S ? (v/S-1)*100 : null, d={t:Date.now(), coin:C, S, dvol:srDvol(), lv:{w:mmW(), l:mmL()}};
   if (now){ const tp=thetaPct(now.theta, now.eq);
-    Object.assign(d, {margin: now.cross ? 'cross' : C, g:{delta:now.delta, deltaUsd:now.delta*now.S, gamma1:now.gamma*now.S*0.01*now.S, vega:now.vega, theta:now.theta, thetaPct: tp ? tp.d : null},
+    const g1o=gamma1(now.gamma, now.S);
+    Object.assign(d, {margin: now.cross ? 'cross' : C, g:{delta:now.delta, bsDelta:now.bsDelta, deltaUsd:now.delta*now.S, gamma1:g1o?g1o.usd:null, gamma1c:g1o?g1o.coin:null, vega:now.vega, theta:thetaRound(now.theta), thetaPct: tp ? tp.d : null},
       mmPct:now.mmPct, liq:now.liq, liqPct:pc(now.liq), mm80:now.mm80, mm80Pct:pc(now.mm80), eq:now.eq,
-      carry:{thS:now.thS, f7:now.f7, net:now.net, moPct: (now.ceq||now.eq)>0 && now.mo!=null ? now.mo/(now.ceq||now.eq)*100 : null}});
+      carry:{thS:now.thS, f7:now.f7, net:now.net, moPct: (now.ceq||now.eq)>0 && now.mo!=null ? now.mo/(now.ceq||now.eq)*100 : null, thPct: tp ? tp.m : null}});
     const fu = pr && now.perpN ? perpFunding(pr.r, now.perpN) : null; d.fund = pr ? {ann:pr.r*365, perp:now.perpN||null, day: fu ? fu.cost.d : null} : null }
   const RM={}; for (const t of rollList()) RM[t.n]=t; const t0=Date.now();
   d.pos = POS.fut.map(f=>({perp:true, lin:f.lin, qty:f.size, usd: f.lin ? f.size*(f.mark_price||S||0) : f.size, entry:f.average_price}))
