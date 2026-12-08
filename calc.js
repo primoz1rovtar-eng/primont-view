@@ -83,13 +83,17 @@
     // vsak del umerjen na svoj MM iz private/simulate_portfolio; WL dela = samo pozicije (brez collaterala)
     const P=(M.parts||[]).map(p=>{ const Sx={...M, items:p.items, eq:Object.fromEntries(Object.keys(M.eq).map(c=>[c,0])), other:0}, w=riskWL(Sx,1,0);
       return {Sx, mm0:p.mm0, k: w>1e-6*Math.max(1,p.mm0) ? p.mm0/w : null} });
-    const mm = P.length ? (m, dv) => P.reduce((a,p)=>a+(p.k ? p.k*riskWL(p.Sx, m, dv) : p.mm0), 0) : (m, dv) => M.k ? M.k*riskWL(M, m, dv) : M.mm0;
+    const mmRaw = P.length ? (m, dv) => P.reduce((a,p)=>a+(p.k ? p.k*riskWL(p.Sx, m, dv) : p.mm0), 0) : (m, dv) => M.k ? M.k*riskWL(M, m, dv) : M.mm0;
+    // E1 kalibracija: sredina mreže (0 %, DVOL 0) mora biti dejanski MM % iz Deribita (maintenance_margin / margin_balance); sicer skaliraj in označi
+    const c0 = mmPctOf(mmRaw(1, 0), eq0), tg = M.mmTarget;
+    const calScale = (tg!=null && isFinite(tg) && tg>0 && isFinite(c0) && c0>0 && Math.abs(c0-tg)>0.05) ? tg/c0 : 1;
+    const mm = calScale===1 ? mmRaw : (m, dv) => calScale*mmRaw(m, dv);
     const at = (m, dv) => { const e=riskEqUsd(M, m, dv), x=mm(m, dv); return {eq:e, de:e-eq0, mm:x, mmPct: mmPctOf(x, e)} };
     const ratio = (m, dv) => { const e=riskEqUsd(M, m, dv); return e>0 ? mm(m,dv)/e : 9 };
     const find = (lvl, dir) => { for (let m=1; dir<0 ? m>=0.2 : m<=3; m+=dir*0.0025){ if (ratio(m, volUp(M,m))>=lvl) return m } return null };
     const sc = [['−10 %',0.9,null],['−25 %',0.75,null],['+15 %',1.15,null],['DVOL +20',1,20],['−25 % in DVOL +20',0.75,20]].map(([lab,m,dv])=>{
       const d = dv==null ? volUp(M,m) : dv + volUp(M,m), e=riskEqUsd(M,m,d); return {lab, m, eq:e, de:e-eq0, mmPct:mmPctOf(mm(m,d), e)} });
-    return {eq0, mmPct0: mmPctOf(M.mm0, eq0), calibrated: !!M.k || P.some(p=>p.k), split: P.length>0, at, M,
+    return {eq0, mmPct0: calScale!==1 ? tg : mmPctOf(M.mm0, eq0), calibrated: !!M.k || P.some(p=>p.k), split: P.length>0, at, M, calScale, center0: c0, mmTarget: tg==null ? null : tg,
       dn100: find((M.lvL||100)/100,-1), dn80: find((M.lvW||80)/100,-1), up100: find((M.lvL||100)/100,1), up80: find((M.lvW||80)/100,1), sc};
   }
   /* Black-Scholes (Black-76, r = 0) greki na 1 enoto: gamma na 1 USD premika, vega na 1 IV točko (0,01) */
@@ -112,6 +116,40 @@
     o.net=o.dOpt+o.dFut; o.g1=o.gamma*S*0.01; o.netUsd=o.net*S; o.dOptUsd=o.dOpt*S; o.g1Usd=o.g1*S;
     return o;
   }
+
+  /* ---------- E1: PORTFELJSKI GREKI 1:1 Z DERIBITOM (private/get_account_summaries, extended) ----------
+     Net delta = delta_total (Net Transaction Delta opcij = BS delta − mark cena opcije, + pozicija futuresov) = Deribitov stolpec "Net Delta";
+     BS delta = options_delta + delta futuresov (iz get_positions); gamma/vega/theta = options_gamma / options_vega / options_theta (theta USD/dan, vega USD/IV t.);
+     equity = polje equity (margin_balance = equity − options_value pod SM, zato ga za equity ne uporabljamo).
+     Linearne (USDC) pozicije te valute niso v povzetku te valute -> prištejemo polja iz get_positions (delta, gamma, vega, theta po instrumentu). */
+  const drbNum = v => v==null || v==='' || !isFinite(+v) ? null : +v;
+  function drbGreeks(S, P, base, px){
+    const s=(S||[]).find(x=>x && x.currency===base); if (!s) return null;
+    let futInv=0, linD=0, linG=0, linV=0, linT=0, nLin=0, nOpt=0, n=0;
+    for (const x of P||[]){ if (!x || !x.size || Math.abs(x.size)<1e-12) continue;
+      const parts=String(x.instrument_name||'').split('-'), h=parts[0], lin=h.indexOf('_')>0; if (h.split('_')[0]!==base) continue; n++;
+      if (parts.length===4){ if (lin){ nLin++; linD+=+x.delta||0; linG+=+x.gamma||0; linV+=+x.vega||0; linT+=+x.theta||0 } else nOpt++ }
+      else { const d = x.delta!=null ? +x.delta : x.size_currency!=null ? +x.size_currency : (lin ? x.size : x.size/(x.mark_price||px||1));
+        if (lin){ nLin++; linD+=d } else futInv+=d } }
+    const od=drbNum(s.options_delta), dt=drbNum(s.delta_total), eq=drbNum(s.equity), mb=drbNum(s.margin_balance), mm=drbNum(s.maintenance_margin);
+    const g = {base, n, nOpt, nLin, cur:s.currency,
+      deltaTotal: dt==null ? null : dt+linD,                       // Deribit "Net Delta"
+      bsDelta: (od==null ? 0 : od)+futInv+linD, optDelta: od, futDelta: futInv,
+      gamma: (drbNum(s.options_gamma)||0)+linG, vega: (drbNum(s.options_vega)||0)+linV, theta: (drbNum(s.options_theta)||0)+linT,
+      eqCoin: eq, eqUsd: eq!=null && px>0 ? eq*px : null, mbCoin: mb, mmCoin: mm, mmPct: mm!=null && mb>0 ? mm/mb*100 : null};
+    g.g1 = gamma1(g.gamma, px); return g;
+  }
+  /* gama na 1 % premika: coin = options_gamma × S × 1 %, USD = coin × S; brez zaokroževanja posameznih pozicij */
+  function gamma1(gamma, S){ if (gamma==null || !isFinite(gamma) || !(S>0)) return null; const c=gamma*S*0.01; return {coin:c, usd:c*S} }
+  /* število z vsaj minSig značilnimi mesti (in vsaj minDp decimalkami), s predznakom (+ / −) */
+  function sigFmt(v, minSig, minDp){ if (v==null || !isFinite(v)) return '—'; const a=Math.abs(v); minSig=minSig||2; minDp=minDp||0;
+    if (a===0) return (0).toFixed(minDp); const dp=Math.min(10, Math.max(minDp, minSig-1-Math.floor(Math.log10(a)))); return (v<0?'−':'+')+a.toFixed(dp) }
+  /* theta: Deribitova vrednost (USD/dan), zaokrožena na celo (18.98 -> 19) */
+  const thetaRound = t => t==null || !isFinite(t) ? null : Math.round(t);
+  /* carry na isti osnovi kot Theta %: equity (USD). fcost = funding na dan (+ = plačujem, − = prejemam);
+     neto = theta − fcost; mesečno = 30 × neto / equity -> carry % ≥ theta %, kadar funding ni strošek */
+  function carryPct(theta, fcost, eq){ if (theta==null || !isFinite(theta) || !(eq>0)) return null; const f=fcost||0, net=theta-f;
+    return {net, mo:30*net, d:net/eq*100, m:30*net/eq*100, th:thetaPct(theta, eq)} }
 
   /* ---------- KONCENTRACIJA: delež |delta| in |vega| opcij ene valute po expiryju in po striku (Deribit greki pozicij) ---------- */
   function concAgg(P, base){
@@ -162,10 +200,11 @@
       o.delta = size*(g && g.delta!=null ? g.delta : bsDelta(F,l.K,T,iv,l.cp));
       o.gamma = size*(g && g.gamma!=null ? g.gamma : bsGamma(F,l.K,T,iv));
       o.vega = size*(g && g.vega!=null ? g.vega : bsVega(F,l.K,T,iv));
-      o.theta = T>0 ? size*(bsUsd(F,l.K,Math.max(0,T-1/365),iv,l.cp)-bsUsd(F,l.K,T,iv,l.cp)) : 0;
+      o.theta = g && g.theta!=null ? size*g.theta : T>0 ? size*(bsUsd(F,l.K,Math.max(0,T-1/365),iv,l.cp)-bsUsd(F,l.K,T,iv,l.cp)) : 0;   // E1: Deribit ticker theta (USD/dan), BS samo brez tickerja
       const p = size<0 ? tk.best_bid_price : tk.best_ask_price; o.prem = p>0 ? -size*p*F : null; o.notional=Math.abs(size)*F }
     else if (l.type==='perp'){ const m=tk.mark_price||S; o.delta = m>0 ? size/m : 0; o.notional=Math.abs(size) }
     else { const p = size>0 ? (tk.best_ask_price||tk.mark_price||S) : (tk.best_bid_price||tk.mark_price||S); o.delta=size; o.px=p; o.notional=Math.abs(size)*p }
+    o.ntd = l.type==='opt' && legInst(l).split('-')[0].indexOf('_')<0 && tk.mark_price!=null ? o.delta - size*tk.mark_price : o.delta;   // E1: Net Transaction Delta noge (kot delta_total)
     o.deltaUsd=o.delta*S; return o }
 
   /* ---------- STRIKE RADAR: likvidnost predlaganega strika ----------
@@ -487,10 +526,10 @@
     const g=d.g||{}, L=[];
     L.push('PriMont View · '+C+' · '+(d.t ? new Date(d.t).toISOString().replace('T',' ').slice(0,16)+' UTC' : '—'));
     L.push('Cena '+N(d.S, C==='BTC'?0:1)+' · DVOL '+(d.dvol==null?'—':(+d.dvol).toFixed(1))+(d.margin?' · margin '+String(d.margin).slice(0,20):''));
-    L.push('Greki: Net delta '+cn(g.delta)+' ('+sU(g.deltaUsd)+') · Gama 1 % '+sU(g.gamma1)+' · Vega '+sU(g.vega)+' · Theta '+sU(g.theta)+'/d ('+pc(g.thetaPct, 3)+' equity/d)');
+    L.push('Greki (Deribit): Net delta '+cn(g.delta)+' ('+sU(g.deltaUsd)+')'+(g.bsDelta!=null?' · BS delta '+cn(g.bsDelta):'')+' · Gama 1 % '+(g.gamma1c!=null?sigFmt(g.gamma1c, 2, dp)+' '+C+' / ':'')+sU(g.gamma1)+' · Vega '+sU(g.vega)+' · Theta '+sU(g.theta)+'/d ('+pc(g.thetaPct, 3)+' equity/d)');
     const lv=d.lv||{w:80, l:100};
     L.push('MM poraba '+(d.mmPct==null?'—':isFinite(d.mmPct)?(+d.mmPct).toFixed(1)+' %':'∞')+' · LIQ '+N(d.liq)+' ('+pc(d.liqPct,0)+') · MM'+lv.w+' '+N(d.mm80)+' ('+pc(d.mm80Pct,0)+') · equity '+(d.eq==null?'—':'$'+N(d.eq))+'');
-    const c=d.carry||{}; L.push('Carry: Θ short '+sU(c.thS)+'/d · funding 7d '+sU(c.f7==null?null:-c.f7)+'/d · neto '+sU(c.net)+'/d · mesečno '+(c.moPct==null?'—':(+c.moPct).toFixed(2)+' %'));
+    const c=d.carry||{}; L.push('Carry: Θ short '+sU(c.thS)+'/d · funding 7d '+sU(c.f7==null?null:-c.f7)+'/d · neto '+sU(c.net)+'/d · mesečno '+(c.moPct==null?'—':(+c.moPct).toFixed(2)+' %')+(c.thPct!=null?' (theta '+(+c.thPct).toFixed(2)+' %)':'')+' equity');
     const f=d.fund; L.push('Perp funding: '+(f ? (f.ann==null?'—':pc(f.ann*100, 1)+' letno')+(f.perp!=null?' · perp '+(f.perp>=0?'long':'short')+' $'+N(Math.abs(f.perp)):'')+(f.day!=null?' · '+(f.day>0?'plačuješ ':'prejemaš ')+'$'+N(Math.abs(f.day))+'/d':'') : '—'));
     const P=(d.pos||[]).slice(0, 40);
     L.push('Pozicije ('+P.length+'):');
@@ -508,6 +547,6 @@
     greeksAgg, fundDaily, fundAnn, concAgg, concWarn, parseCmd, resolveExp,
     mmPctOf, pctTxt, legInst, legSize, simPositions, pmePositions, pmeMargins, spotApply, legGreeks, LQ_DEF, liqClass, oiRadius, chainExps, chainRows, deribitUrl,
     PAY_DEF, payEntry, payHorizons, payAt, payoff, payZeros, ROLL_DEF, srBand, rollThreat, rollCands,
-    ROI_COLL, roi01, roiIm, roiSession, thetaPct, FUND_PAY, FUND_GET, perpFunding, mmCls, mergePos,
+    ROI_COLL, roi01, roiIm, roiSession, thetaPct, drbGreeks, gamma1, sigFmt, thetaRound, carryPct, FUND_PAY, FUND_GET, perpFunding, mmCls, mergePos,
     legSame, basketHas, basketToggle, basketAdd, basketClean, PALETTES, SET_SCHEMA, setField, setGroup, setDefaults, setValidate, lookVars, copySummary};
 });
