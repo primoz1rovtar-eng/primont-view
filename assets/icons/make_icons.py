@@ -20,7 +20,7 @@ def icon(S, out, pad_frac=0.098, bg=True, safe=1.0, full=False):
     # logo content box (original 156x180 aspect), centred
     c.scale(k,k); c.translate(512,512); c.scale(safe,safe)
     s=690/720   # logo drawn in 624x720 space scaled to 560 tall
-    c.scale(s,s); c.translate(-312,-366)
+    c.scale(s,s); c.translate(-312,-365)
     # house
     c.set_source_rgb(.72,.72,.72); c.set_line_width(52); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
     c.move_to(592,300); c.line_to(318,42); c.line_to(30,300)
@@ -37,5 +37,5 @@ def icon(S, out, pad_frac=0.098, bg=True, safe=1.0, full=False):
     txt("View",312-w/2+20,580,118,(.62,.62,.63),"Poppins Light")
     surf.write_to_png(out)
 for S in (1024,512,192,180,32): icon(S,f"/home/claude/icon/v2-icon-{S}.png",full=True,safe=SAFE)
-icon(512,"/home/claude/icon/v3-icon-maskable-512.png",full=True,safe=SAFE)
-icon(1024,"/home/claude/icon/v3-icon-maskable-1024.png",full=True,safe=SAFE)
+icon(512,"/home/claude/icon/v4-icon-maskable-512.png",full=True,safe=1.07)
+icon(1024,"/home/claude/icon/v4-icon-maskable-1024.png",full=True,safe=1.07)
