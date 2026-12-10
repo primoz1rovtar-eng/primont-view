@@ -1,8 +1,12 @@
 import cairocffi as cairo, math, sys
-def icon(S, out, pad_frac=0.098, bg=True, safe=1.0):
+SAFE=float(sys.argv[1]) if len(sys.argv)>1 else 1.36
+def icon(S, out, pad_frac=0.098, bg=True, safe=1.0, full=False):
     surf=cairo.ImageSurface(cairo.FORMAT_ARGB32,S,S); c=cairo.Context(surf)
     k=S/1024
-    if bg:
+    if full:
+        c.scale(k,k); g=cairo.LinearGradient(0,0,0,1024); g.add_color_stop_rgb(0,.10,.10,.11); g.add_color_stop_rgb(1,0,0,0)
+        c.rectangle(0,0,1024,1024); c.set_source(g); c.fill(); c.identity_matrix()
+    elif bg:
         # macOS-style rounded square (824 of 1024, radius ~185)
         m=1024*pad_frac; w=1024-2*m; r=185
         c.scale(k,k)
@@ -16,7 +20,7 @@ def icon(S, out, pad_frac=0.098, bg=True, safe=1.0):
     # logo content box (original 156x180 aspect), centred
     c.scale(k,k); c.translate(512,512); c.scale(safe,safe)
     s=690/720   # logo drawn in 624x720 space scaled to 560 tall
-    c.scale(s,s); c.translate(-312,-360)
+    c.scale(s,s); c.translate(-312,-366)
     # house
     c.set_source_rgb(.72,.72,.72); c.set_line_width(52); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
     c.move_to(592,300); c.line_to(318,42); c.line_to(30,300)
@@ -32,5 +36,5 @@ def icon(S, out, pad_frac=0.098, bg=True, safe=1.0):
     c.select_font_face("Poppins Light"); c.set_font_size(118); w=c.text_extents("View")[4]
     txt("View",312-w/2+20,580,118,(.62,.62,.63),"Poppins Light")
     surf.write_to_png(out)
-for S in (1024,512,192,180,32): icon(S,f"/home/claude/icon/icon-{S}.png")
-icon(512,"/home/claude/icon/icon-maskable-512.png",pad_frac=0.0,safe=0.78)
+for S in (1024,512,192,180,32): icon(S,f"/home/claude/icon/v2-icon-{S}.png",full=True,safe=SAFE)
+icon(512,"/home/claude/icon/v2-icon-maskable-512.png",full=True,safe=0.95)
