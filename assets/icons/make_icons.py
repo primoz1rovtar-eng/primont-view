@@ -37,4 +37,5 @@ def icon(S, out, pad_frac=0.098, bg=True, safe=1.0, full=False):
     txt("View",312-w/2+20,580,118,(.62,.62,.63),"Poppins Light")
     surf.write_to_png(out)
 for S in (1024,512,192,180,32): icon(S,f"/home/claude/icon/v2-icon-{S}.png",full=True,safe=SAFE)
-icon(512,"/home/claude/icon/v2-icon-maskable-512.png",full=True,safe=0.95)
+icon(512,"/home/claude/icon/v3-icon-maskable-512.png",full=True,safe=SAFE)
+icon(1024,"/home/claude/icon/v3-icon-maskable-1024.png",full=True,safe=SAFE)
