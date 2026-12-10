@@ -198,7 +198,7 @@
     tk=tk||{}; const F=tk.underlying_price||tk.index_price||S;
     if (l.type==='opt'){ const T=(expTs(l.exp)-now)/(365*864e5), iv=(tk.mark_iv||0)/100, g=tk.greeks;
       o.delta = size*(g && g.delta!=null ? g.delta : bsDelta(F,l.K,T,iv,l.cp));
-      o.gamma = size*(g && g.gamma!=null ? g.gamma : bsGamma(F,l.K,T,iv));
+      o.gamma = size*(T>0 && iv>0 ? bsGamma(F,l.K,T,iv) : (g && g.gamma!=null ? g.gamma : 0));   // E2: BS iz mark IV (Deribitova gama je zaokrožena na 5 decimalk)
       o.vega = size*(g && g.vega!=null ? g.vega : bsVega(F,l.K,T,iv));
       o.theta = g && g.theta!=null ? size*g.theta : T>0 ? size*(bsUsd(F,l.K,Math.max(0,T-1/365),iv,l.cp)-bsUsd(F,l.K,T,iv,l.cp)) : 0;   // E1: Deribit ticker theta (USD/dan), BS samo brez tickerja
       const p = size<0 ? tk.best_bid_price : tk.best_ask_price; o.prem = p>0 ? -size*p*F : null; o.notional=Math.abs(size)*F }
@@ -365,6 +365,8 @@
       if (c==='SET' || c==='NASTAVITVE') return {t:'settings'};
       if (c==='COPY' || c==='KOPIRAJ') return {t:'copy'};
       if (c==='CLAUDE') return {t:'claude'};
+      if (c==='SKRIJ' || c==='HIDE') return {t:'priv'};
+      if (c==='SHOT' || c==='SCREENSHOT') return {t:'shot'};
       if (CMD_FOCUS[c]) return {t:'focus', panel:CMD_FOCUS[c]};
     }
     if (c!=='PT') return {t:'err', msg:'Neznan ukaz: '+s.slice(0,40)+' – vpiši HELP'};
@@ -418,7 +420,8 @@
   /* ---------- NASTAVITVE (del D2): ena shema za okno Nastavitve, validacijo in "privzeto" ----------
      polje: k (ključ), lab, t ('n' število | 'b' da/ne | 's' izbira | 'c' barva | 'l' seznam števil | 'u' https URL), def, min, max, st, o (možnosti), u (enota) */
   const PALETTES = {
-    d:    {lab:'D (privzeta)', bg:'#0a0f1c', panel:'#0f1629', panel2:'#131c34', zebra:'#0c1324', line:'#1a2440', line2:'#141d33', text:'#dfe5f2', mute:'#7f8bab', up:'#3ad6a4', dn:'#ff5f73', warn:'#ffb547', acc:'#2b4cff', acc2:'#6d8eff', call:'#3ad6a4', put:'#ff8b9a', sel:'#b98cff', selbg:'#1c1a3a'},
+    d:    {lab:'D', bg:'#0a0f1c', panel:'#0f1629', panel2:'#131c34', zebra:'#0c1324', line:'#1a2440', line2:'#141d33', text:'#dfe5f2', mute:'#7f8bab', up:'#3ad6a4', dn:'#ff5f73', warn:'#ffb547', acc:'#2b4cff', acc2:'#6d8eff', call:'#3ad6a4', put:'#ff8b9a', sel:'#b98cff', selbg:'#1c1a3a'},
+    pm:   {lab:'PriMont (privzeta)', bg:'#000000', panel:'#101010', panel2:'#1a1a1a', zebra:'#0c0c0c', line:'#2b2b2b', line2:'#1c1c1c', text:'#f2f2f2', mute:'#a6a6a6', up:'#2ee06f', dn:'#ff4d4d', warn:'#f5a524', acc:'#ff3131', acc2:'#ff3131', call:'#2ee06f', put:'#ff6b6b', sel:'#ff3131', selbg:'#2a0b0b', glass:'1'},
     tv:   {lab:'TradingView', bg:'#131722', panel:'#1e222d', panel2:'#2a2e39', zebra:'#1a1e29', line:'#2a2e39', line2:'#252935', text:'#d1d4dc', mute:'#787b86', up:'#089981', dn:'#f23645', warn:'#ff9800', acc:'#2962ff', acc2:'#82a6ff', call:'#089981', put:'#f23645', sel:'#ab47bc', selbg:'#2b2140'},
     light:{lab:'Svetla', bg:'#eef0f4', panel:'#ffffff', panel2:'#e6e9f0', zebra:'#f6f7fa', line:'#d3d8e2', line2:'#e3e6ed', text:'#1b2130', mute:'#5d6680', up:'#0a8f6a', dn:'#d6334a', warn:'#b86e00', acc:'#2b4cff', acc2:'#2b4cff', call:'#0a8f6a', put:'#d6334a', sel:'#7b4dd6', selbg:'#ece4fb'}};
   const TFS = ['', '15m', '1h', '4h', 'D', 'W'];
@@ -475,7 +478,7 @@
       {k:'chart.cone', lab:'IV stožec', t:'b', def:true},
       {k:'chart.tf', lab:'Privzeti timeframe ob zagonu', t:'s', def:'', o:TFS.map(x=>[x, x||'zadnji izbrani'])}]},
     {g:'look', lab:'Videz', f:[
-      {k:'look.pal', lab:'Paleta', t:'s', def:'d', o:Object.keys(PALETTES).map(k=>[k, PALETTES[k].lab])},
+      {k:'look.pal', lab:'Paleta', t:'s', def:'pm', o:Object.keys(PALETTES).map(k=>[k, PALETTES[k].lab])},
       {k:'look.up', lab:'Barva gor', t:'c', def:''}, {k:'look.dn', lab:'Barva dol', t:'c', def:''},
       {k:'look.call', lab:'Barva call', t:'c', def:''}, {k:'look.put', lab:'Barva put', t:'c', def:''},
       {k:'look.warn', lab:'Barva opozorila', t:'c', def:''}, {k:'look.bg', lab:'Barva ozadja', t:'c', def:''},
@@ -511,11 +514,30 @@
     if (k==='risk.lvL' && cur['risk.lvW']!=null && x<=cur['risk.lvW']) return bad('mora biti več kot prag opozorila ('+cur['risk.lvW']+' %)');
     return {ok:true, v:x} }
   /* paleta + uporabnikove barve -> CSS spremenljivke (--d-…) */
-  function lookVars(look){ look=look||{}; const P=PALETTES[look.pal] || PALETTES.d, o={};
-    for (const k of Object.keys(P)) if (k!=='lab') o['--d-'+k]=P[k];
+  function lookVars(look){ look=look||{}; const P=PALETTES[look.pal] || PALETTES.pm, o={};
+    for (const k of Object.keys(P)) if (k!=='lab' && k!=='glass') o['--d-'+k]=P[k];
     for (const k of ['up','dn','call','put','warn','bg']){ const c=look[k]; if (typeof c==='string' && /^#[0-9a-f]{6}$/i.test(c)) o['--d-'+k]=c.toLowerCase() }
     const fs=+look.fs; o['--d-fz']=String(fs>=9 && fs<=18 ? +(fs/12).toFixed(4) : 1); o['--d-dz']=({c:'0.45', r:'1.7'})[look.dens] || '1';
     return o }
+
+
+  /* ---------- E2 ---------- */
+  /* gama portfelja po BS iz mark IV (items = riskItem); Deribitov options_gamma je zaokrožen na 5 decimalk (0.00000) */
+  function gammaBsSum(items, base){ let g=0, n=0;
+    for (const it of items||[]) if (it && it.kind==='opt' && it.base===base && it.T>0 && it.iv>0){ g+=it.size*bsGamma(it.F0, it.K, it.T, it.iv); n++ }
+    return n ? g : null }
+  /* net delta v % equityja (coin): nad = delta_total / equity; skupaj long v $ = (equity + delta_total) / equity */
+  function deltaPct(dt, eq){ if (dt==null || !isFinite(dt) || !(eq>0)) return null; return {over:dt/eq*100, tot:(eq+dt)/eq*100} }
+  /* theta v 30 dneh do expirijev (USD): Σ size × (BS vrednost čez min(30 d, T) − vrednost zdaj); + = zaslužek short opcij */
+  function theta30(items, base){ let s=0, n=0;
+    for (const it of items||[]) if (it && it.kind==='opt' && it.base===base && it.T>0){ const v0=bsUsd(it.F0,it.K,it.T,it.iv,it.cp), v1=bsUsd(it.F0,it.K,Math.max(0,it.T-30/365),it.iv,it.cp);
+      s += it.lin ? it.size*(v1-v0) : it.size*(v1-v0); n++ }
+    return n ? s : null }
+  /* stress mreža (E2): cena v %, DVOL relativno v %; razred celice: g < 55, y 55–w, r w–L, L ≥ L (likvidacija) */
+  const STRESS_P = [-90,-70,-50,-40,-30,-15,0,15,30,50,100], STRESS_V = [-80,-40,0,40,80];
+  const stressCls = (x, w, L) => !isFinite(x) || x>=L ? 'L' : x>=w ? 'r' : x>=55 ? 'y' : 'g';
+  /* dv (vol točke) za relativni premik DVOL v % */
+  const stressDv = (dvol, rel) => dvol>0 ? dvol*rel/100 : 0;
 
   /* ---------- KOPIRAJ STANJE (del D2): kratek tekstovni povzetek za Claude – samo izbrana polja (brez ključev, brez ID-jev računa) ---------- */
   function copySummary(d){ d=d||{};
@@ -548,5 +570,5 @@
     mmPctOf, pctTxt, legInst, legSize, simPositions, pmePositions, pmeMargins, spotApply, legGreeks, LQ_DEF, liqClass, oiRadius, chainExps, chainRows, deribitUrl,
     PAY_DEF, payEntry, payHorizons, payAt, payoff, payZeros, ROLL_DEF, srBand, rollThreat, rollCands,
     ROI_COLL, roi01, roiIm, roiSession, thetaPct, drbGreeks, gamma1, sigFmt, thetaRound, carryPct, FUND_PAY, FUND_GET, perpFunding, mmCls, mergePos,
-    legSame, basketHas, basketToggle, basketAdd, basketClean, PALETTES, SET_SCHEMA, setField, setGroup, setDefaults, setValidate, lookVars, copySummary};
+    legSame, basketHas, basketToggle, basketAdd, basketClean, gammaBsSum, deltaPct, theta30, STRESS_P, STRESS_V, stressCls, stressDv, PALETTES, SET_SCHEMA, setField, setGroup, setDefaults, setValidate, lookVars, copySummary};
 });

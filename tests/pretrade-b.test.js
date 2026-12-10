@@ -53,7 +53,8 @@ test('legGreeks: perp delta = USD / cena, spot delta = coin, opcija = ticker gre
   near(sg.delta, 2); near(sg.notional, 7000); near(sg.px, 3500);
   const og = C.legGreeks({type: 'opt', coin: 'BTC', exp: '27DEC26', K: 120000, cp: 'C', dir: 'sell', amt: 0.5},
     {mark_iv: 50, underlying_price: 100000, best_bid_price: 0.01, best_ask_price: 0.011, greeks: {delta: 0.2, gamma: 0.00001, vega: 50}}, 100000, now);
-  near(og.delta, -0.1); near(og.gamma, -0.000005); near(og.vega, -25); near(og.prem, 0.5 * 0.01 * 100000);
+  near(og.delta, -0.1); near(og.gamma, -0.5 * C.bsGamma(100000, 120000, (C.expTs('27DEC26') - now) / (365 * 864e5), 0.5), 1e-15); near(og.vega, -25);   // E2: gama BS iz mark IV (ticker gama je zaokrožena)
+  near(og.prem, 0.5 * 0.01 * 100000);
   assert.ok(og.theta > 0, 'prodana opcija ima pozitivno Θ');
   // brez tickerjevih grekov -> Black-Scholes
   const bg = C.legGreeks({type: 'opt', coin: 'BTC', exp: '27DEC26', K: 100000, cp: 'P', dir: 'buy', amt: 1}, {mark_iv: 50, underlying_price: 100000}, 100000, now);

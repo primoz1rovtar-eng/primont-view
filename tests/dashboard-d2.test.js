@@ -110,14 +110,15 @@ test('stress razredi in roll z nastavljivimi pragovi', () => {
   assert.equal(C.mmCls(Infinity, 90, 110), 3); assert.equal(C.mmCls(40, 50, 100), 1, 'spodnji prag sledi nizkemu opozorilu');
 });
 
-test('CSS spremenljivke palete: privzeta D, TradingView, svetla, lastne barve, pisava in gostota', () => {
+test('CSS spremenljivke palete: privzeta PriMont, D, TradingView, svetla, lastne barve, pisava in gostota', () => {
   const d = C.lookVars({});
-  assert.equal(d['--d-bg'], '#0a0f1c'); assert.equal(d['--d-up'], '#3ad6a4'); assert.equal(d['--d-fz'], '1'); assert.equal(d['--d-dz'], '1');
+  assert.equal(d['--d-bg'], '#000000'); assert.equal(d['--d-acc'], '#ff3131'); assert.equal(d['--d-glass'], undefined);
+  assert.equal(C.lookVars({ pal: 'd' })['--d-bg'], '#0a0f1c'); assert.equal(C.lookVars({ pal: 'd' })['--d-up'], '#3ad6a4'); assert.equal(d['--d-fz'], '1'); assert.equal(d['--d-dz'], '1');
   assert.equal(C.lookVars({ pal: 'tv' })['--d-bg'], '#131722');
   assert.equal(C.lookVars({ pal: 'light' })['--d-text'], '#1b2130');
   const u = C.lookVars({ pal: 'tv', up: '#00FF00', dn: 'rdeča', fs: 15, dens: 'c' });
   assert.equal(u['--d-up'], '#00ff00'); assert.equal(u['--d-dn'], '#f23645', 'neveljavna barva -> paleta'); assert.equal(u['--d-fz'], '1.25'); assert.equal(u['--d-dz'], '0.45');
-  for (const P of Object.values(C.PALETTES)) for (const [k, v] of Object.entries(P)) if (k !== 'lab') assert.match(v, /^#[0-9a-f]{6}$/, k);
+  for (const P of Object.values(C.PALETTES)) for (const [k, v] of Object.entries(P)) if (k !== 'lab' && k !== 'glass') assert.match(v, /^#[0-9a-f]{6}$/, k);
 });
 
 test('COPY povzetek: vsebuje stanje, NE vsebuje ključev ali ID-jev računa', () => {
