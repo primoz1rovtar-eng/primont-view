@@ -7,6 +7,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#000000">
 <title>PriMont View</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+<meta name="application-name" content="PriMont View">
 <style>
 :root{--bg:#000000;--chart:#0f0f0f;--panel:#1e1e1e;--pop:#1e1e1e;--line:#2a2a2a;--hov:#2a2a2a;--ink:#d1d4dc;--mute:#787b86;--acc:#2962ff;--up:#089981;--dn:#f23645}
 *{box-sizing:border-box;min-width:0}
@@ -3778,6 +3782,10 @@ setInterval(checkVersion, 120000); document.addEventListener('visibilitychange',
   setTimeout(bkRemind, 8000);
 })();
 }
+</script>
+<script>
+/* app v Docku: service worker za namestitev (Brave/Chrome → Namesti PriMont View) */
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
